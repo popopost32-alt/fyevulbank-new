@@ -10,6 +10,9 @@
     ],
     "client": [
       "bank.fyevul.BankClient"
+    ],
+    "fabric-gametest": [
+      "bank.fyevul.CardTest"
     ]
   },
   "depends": {

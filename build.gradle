@@ -21,3 +21,13 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 21
 }
+
+loom {
+    runs {
+        gametest {
+            server()
+            vmArg '-Dfabric-api.gametest'
+            runDir 'build/gametest'
+        }
+    }
+}
