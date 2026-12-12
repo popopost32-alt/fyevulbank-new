@@ -11,7 +11,9 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - run: bash ./gradlew build --no-daemon
+      - run: bash ./gradlew -p phones build --no-daemon
+      - run: mkdir dist && cp build/libs/*.jar phones/build/libs/*.jar dist/
       - uses: actions/upload-artifact@v4
         with:
-          name: fyevulbank-jar
-          path: build/libs/*.jar
+          name: fyevul-mods
+          path: dist/*.jar
