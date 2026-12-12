@@ -18,12 +18,13 @@ public final class PhoneMenu extends ScreenHandler {
     // кнопки
     static final int INSERT_SIM = 1, OPEN_SETTINGS = 2, OPEN_STORE = 3, OPEN_ABOUT = 6,
         OPEN_MEMORY = 7, OPEN_SECURITY = 8, EJECT_SIM = 9, SET_PIN = 10, REMOVE_PIN = 11,
-        BACK = 12, ERASE = 13, TARIFF = 60, DIGIT = 20, INSTALL = 30, UNINSTALL = 40, OPEN_APP = 50;
+        BACK = 12, ERASE = 13, TARIFF = 60, CALL = 70, HANGUP = 71, ACCEPT = 72, DIGIT = 20, INSTALL = 30, UNINSTALL = 40, OPEN_APP = 50;
     static final int EMPTY = 0, INSERTED = 1, NO_CARD = 2; // состояние сим-карты
-    static final int WRONG_PIN = 1, MISMATCH = 2, SAVED = 3, NO_SPACE = 4, NO_MONEY = 5, BOUGHT = 6; // сообщения
+    static final int WRONG_PIN = 1, MISMATCH = 2, SAVED = 3, NO_SPACE = 4, NO_MONEY = 5, BOUGHT = 6,
+        NO_TARIFF = 7, NO_NET = 8, UNAVAILABLE = 9, BUSY = 10; // сообщения
     static final int PIN_LENGTH = 4;
     private static final String SIM_KEY = "fyevul_sim";
-    private static final String APPS_KEY = "fyevul_apps";
+    static final String APPS_KEY = "fyevul_apps";
 
     private final Property sim = Property.create();
     private final Property model = Property.create();
@@ -40,6 +41,12 @@ public final class PhoneMenu extends ScreenHandler {
     private final Property numberLow = Property.create();
     private final Property money = Property.create();
     private final Property minutes = Property.create();
+
+    private final Property callState = Property.create();
+    private final Property peerHigh = Property.create();
+    private final Property peerLow = Property.create();
+    private final Property dialHigh = Property.create();
+    private final Property dialLow = Property.create();
 
     private final ItemStack phone; // на клиенте null
     private final Hand hand;
@@ -74,7 +81,8 @@ public final class PhoneMenu extends ScreenHandler {
         this.phone = phone;
         this.hand = hand;
         for (Property property : new Property[] {sim, model, charge, charging, screen, apps,
-                hasPin, typedLength, message, signal, numberHigh, numberLow, money, minutes}) addProperty(property);
+                hasPin, typedLength, message, signal, numberHigh, numberLow, money, minutes,
+                callState, peerHigh, peerLow, dialHigh, dialLow}) addProperty(property);
         model.set(modelIndex);
     }
 
@@ -91,6 +99,42 @@ public final class PhoneMenu extends ScreenHandler {
     int number() { return numberHigh.get() * 1000 + numberLow.get(); }
     int money() { return money.get(); }
     int minutes() { return minutes.get(); }
+    int callState() { return callState.get(); }
+    int peer() { return peerHigh.get() * 1000 + peerLow.get(); }
+    int dialed() { return dialHigh.get() * 1000 + dialLow.get(); }
+
+    /** Показывает экран звонка, когда звонок появляется. */
+    private void updateCall() {
+        if (!(owner instanceof net.minecraft.server.network.ServerPlayerEntity player)) return;
+        int state = Calls.state(player.getUuid());
+        int number = Calls.peer(player.getUuid());
+        boolean appeared = state != Calls.NONE && callState.get() == Calls.NONE;
+        callState.set(state);
+        peerHigh.set(number / 1000);
+        peerLow.set(number % 1000);
+        int current = screen.get();
+        if (appeared && current != LOCK && current != NO_SIM && current != PIN_NEW && current != PIN_REPEAT
+            && PhoneData.installed(apps.get(), PhoneData.CALL_APP)) show(APP + PhoneData.CALL_APP);
+    }
+
+    private void call(PlayerEntity player, int button) {
+        if (!(player instanceof net.minecraft.server.network.ServerPlayerEntity caller) || !hasSim(phone)) return;
+        int state = Calls.state(caller.getUuid());
+        if (button == BACK) show(HOME);
+        else if (button == HANGUP) Calls.end(caller.server, caller.getUuid(), "Звонок завершён.");
+        else if (button == ACCEPT) Calls.accept(caller);
+        else if (state == Calls.NONE) {
+            if (button >= DIGIT && button < DIGIT + 10 && typed.length() < 6) typed += button - DIGIT;
+            else if (button == ERASE && !typed.isEmpty()) typed = typed.substring(0, typed.length() - 1);
+            else if (button == CALL && !typed.isEmpty()) {
+                message.set(Calls.start(caller, phone, Integer.parseInt(typed)));
+            }
+            int number = typed.isEmpty() ? 0 : Integer.parseInt(typed);
+            dialHigh.set(number / 1000);
+            dialLow.set(number % 1000);
+        }
+        updateCall();
+    }
 
     private static net.minecraft.nbt.NbtCompound data(ItemStack stack) {
         return stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).copyNbt();
@@ -114,6 +158,7 @@ public final class PhoneMenu extends ScreenHandler {
             signal.set(hasSim(phone) && world.getTime() % 20 == 0 || signal.get() == 0 && hasSim(phone)
                 ? Towers.signal((net.minecraft.server.world.ServerWorld) world, holderPos) : signal.get());
         }
+        if (phone != null && world != null) updateCall();
         super.sendContentUpdates();
     }
 
@@ -146,6 +191,7 @@ public final class PhoneMenu extends ScreenHandler {
                 } else if (button == BACK) show(SETTINGS);
             }
             case STORE -> store(button);
+            case APP + 4 -> call(player, button);
             case APP + 3 -> {
                 if (button == BACK) show(HOME);
                 else if (button >= TARIFF && button < TARIFF + Account.TARIFFS.length && hasSim(phone)) {
@@ -159,6 +205,8 @@ public final class PhoneMenu extends ScreenHandler {
 
     private void show(int next) {
         typed = "";
+        dialHigh.set(0);
+        dialLow.set(0);
         typedLength.set(0);
         screen.set(next);
     }

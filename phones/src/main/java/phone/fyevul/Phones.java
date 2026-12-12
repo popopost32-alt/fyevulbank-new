@@ -54,6 +54,7 @@ public final class Phones implements ModInitializer {
             PHONES.add(register(MODELS[i], new PhoneItem(new Item.Settings().maxCount(1), i)));
         }
         Towers.register();
+        Calls.register();
         Registry.register(Registries.ITEM_GROUP, id("main"), FabricItemGroup.builder()
             .displayName(Text.translatable("itemGroup.fyevulphone"))
             .icon(() -> new ItemStack(PHONES.get(PHONES.size() - 1)))
