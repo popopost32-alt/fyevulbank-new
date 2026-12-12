@@ -89,4 +89,15 @@ public final class CardTest implements FabricGameTest {
         ctx.assertTrue(p.getInventory().count(Bank.CARD) == 1, "card not returned");
         ctx.complete();
     }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void creativeTab(TestContext ctx) {
+        net.minecraft.item.ItemGroup group = net.minecraft.registry.Registries.ITEM_GROUP
+            .get(net.minecraft.util.Identifier.of("fyevulbank", "main"));
+        ctx.assertTrue(group != null, "tab is missing");
+        group.updateEntries(new net.minecraft.item.ItemGroup.DisplayContext(
+            ctx.getWorld().getEnabledFeatures(), false, ctx.getWorld().getRegistryManager()));
+        ctx.assertTrue(group.getDisplayStacks().size() == 20, "wrong number of items in tab");
+        ctx.complete();
+    }
 }
