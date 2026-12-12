@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "fyevulbank:block/terminal_side",
+    "up": "fyevulbank:block/terminal_side",
+    "north": "fyevulbank:block/terminal_upper",
+    "south": "fyevulbank:block/terminal_side",
+    "west": "fyevulbank:block/terminal_side",
+    "east": "fyevulbank:block/terminal_side",
+    "particle": "fyevulbank:block/terminal_side"
+  }
+}

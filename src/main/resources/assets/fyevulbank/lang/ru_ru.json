@@ -1,0 +1,22 @@
+{
+  "block.fyevulbank.terminal": "Терминал ФьевулБанка",
+  "item.fyevulbank.card": "Карта ФьевулБанка",
+  "item.fyevulbank.coin_1": "1 фьев",
+  "item.fyevulbank.coin_2": "2 фьев",
+  "item.fyevulbank.coin_5": "5 фьев",
+  "item.fyevulbank.coin_10": "10 фьев",
+  "item.fyevulbank.coin_25": "25 фьев",
+  "item.fyevulbank.coin_50": "50 фьев",
+  "item.fyevulbank.bill_1": "1 фьел",
+  "item.fyevulbank.bill_2": "2 фьел",
+  "item.fyevulbank.bill_5": "5 фьел",
+  "item.fyevulbank.bill_10": "10 фьел",
+  "item.fyevulbank.bill_20": "20 фьел",
+  "item.fyevulbank.bill_50": "50 фьел",
+  "item.fyevulbank.bill_100": "100 фьел",
+  "item.fyevulbank.bill_200": "200 фьел",
+  "item.fyevulbank.bill_500": "500 фьел",
+  "item.fyevulbank.bill_1000": "1000 фьел",
+  "item.fyevulbank.bill_2000": "2000 фьел",
+  "item.fyevulbank.bill_5000": "5000 фьел"
+}

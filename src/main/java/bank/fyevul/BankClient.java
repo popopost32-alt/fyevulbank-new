@@ -1,0 +1,86 @@
+package bank.fyevul;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.gui.screen.ingame.HandledScreens;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.text.Text;
+
+public final class BankClient implements ClientModInitializer {
+    @Override public void onInitializeClient() {
+        HandledScreens.register(Bank.MENU, TerminalScreen::new);
+    }
+
+    private static final class TerminalScreen extends HandledScreen<Bank.Menu> {
+        TerminalScreen(Bank.Menu menu, PlayerInventory inventory, Text title) {
+            super(menu, inventory, title);
+            backgroundWidth = 286;
+            backgroundHeight = 210;
+        }
+
+        @Override protected void init() {
+            super.init();
+            button("Закончить операцию", 19, 181, 248, Bank.FINISH);
+            if (handler.page != Bank.MAIN) {
+                button("Вернуться на главный экран", 19, 8, 248, Bank.BACK);
+            }
+            switch (handler.page) {
+                case Bank.MAIN -> {
+                    button("Оплатить услуги", 43, 71, 200, -1).active = false;
+                    button("Пополнить счёт", 43, 98, 200, Bank.DEPOSIT);
+                    button("Снять", 43, 125, 200, Bank.OPEN_WITHDRAW);
+                }
+                case Bank.REVIEW -> {
+                    button("Отменить", 19, 120, 121, Bank.CANCEL);
+                    button("Подтвердить", 146, 120, 121, Bank.CONFIRM)
+                        .active = handler.pending > 0;
+                }
+                case Bank.WITHDRAW -> {
+                    for (int i = 0; i < Bank.denomCount(); i++) {
+                        Bank.Denom d = Bank.denom(i);
+                        button(d.label(), 16 + 86 * (i % 3), 57 + 20 * (i / 3),
+                            82, Bank.TAKE + i).active = handler.balance >= d.value();
+                    }
+                }
+                default -> {}
+            }
+        }
+
+        private ButtonWidget button(String label, int dx, int dy, int w, int id) {
+            return addDrawableChild(ButtonWidget.builder(Text.literal(label), b -> {
+                if (id >= 0 && client != null && client.interactionManager != null) {
+                    client.interactionManager.clickButton(handler.syncId, id);
+                }
+            }).dimensions(x + dx, y + dy, w, 19).build());
+        }
+
+        @Override protected void drawBackground(DrawContext c, float delta, int mx, int my) {
+            c.fill(x, y, x + backgroundWidth, y + backgroundHeight, 0xff172537);
+            c.fill(x, y, x + backgroundWidth, y + 3, 0xff56c9bd);
+            c.fill(x + 12, y + 175, x + 274, y + 176, 0xff385977);
+        }
+
+        @Override protected void drawForeground(DrawContext c, int mx, int my) {
+            if (handler.page == Bank.MAIN) {
+                center(c, "Вас приветствует ФьевулБанк", 19, 0xff8ef2dc);
+                center(c, "Баланс: " + Bank.format(handler.balance), 41, 0xffffffff);
+                if (handler.pending > 0) {
+                    center(c, "Не зачислено: " + Bank.format(handler.pending), 152, 0xfff7d686);
+                }
+            } else if (handler.page == Bank.REVIEW) {
+                center(c, "Проверка взноса", 53, 0xff8ef2dc);
+                center(c, "К зачислению: " + Bank.format(handler.pending), 78, 0xffffffff);
+                center(c, "Баланс: " + Bank.format(handler.balance), 96, 0xffffffff);
+            } else if (handler.page == Bank.WITHDRAW) {
+                center(c, "Снятие · Баланс: " + Bank.format(handler.balance), 38, 0xff8ef2dc);
+            }
+        }
+
+        private void center(DrawContext c, String text, int y, int color) {
+            c.drawCenteredTextWithShadow(textRenderer, Text.literal(text),
+                backgroundWidth / 2, y, color);
+        }
+    }
+}
