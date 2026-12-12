@@ -7,7 +7,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
@@ -73,11 +73,15 @@ public final class Bank implements ModInitializer {
         for (int n : COINS) addMoney(n, false);
         for (int n : BILLS) addMoney(n, true);
 
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(entries -> {
-            entries.add(ATM_ITEM);
-            entries.add(CARD);
-            for (Denom d : MONEY) entries.add(d.item());
-        });
+        Registry.register(Registries.ITEM_GROUP, id("main"), FabricItemGroup.builder()
+            .displayName(Text.translatable("itemGroup.fyevulbank"))
+            .icon(() -> new ItemStack(CARD))
+            .entries((context, entries) -> {
+                entries.add(ATM_ITEM);
+                entries.add(CARD);
+                for (Denom d : MONEY) entries.add(d.item());
+            })
+            .build());
 
         AttackBlockCallback.EVENT.register((player, world, hand, pos, side) -> {
             if (player.isSpectator() || !player.getMainHandStack().isOf(CARD)

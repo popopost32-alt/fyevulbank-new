@@ -18,5 +18,6 @@
   "item.fyevulbank.bill_500": "500 фьел",
   "item.fyevulbank.bill_1000": "1000 фьел",
   "item.fyevulbank.bill_2000": "2000 фьел",
-  "item.fyevulbank.bill_5000": "5000 фьел"
+  "item.fyevulbank.bill_5000": "5000 фьел",
+  "itemGroup.fyevulbank": "ФьевулБанк"
 }
