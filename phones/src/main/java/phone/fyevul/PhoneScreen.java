@@ -1,0 +1,278 @@
+package phone.fyevul;
+
+import java.util.Objects;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.PressableWidget;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.text.OrderedText;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.Direction;
+
+final class PhoneScreen extends HandledScreen<PhoneMenu> {
+    private static final int WHITE = 0xffffffff, GREY = 0xff9aa6b8, RED = 0xffff7070, GREEN = 0xff80f0a0;
+    private int built;
+
+    PhoneScreen(PhoneMenu menu, PlayerInventory inventory, Text title) {
+        super(menu, inventory, title);
+        backgroundWidth = 128;
+        backgroundHeight = 224;
+    }
+
+    private int state() {
+        return Objects.hash(handler.screen(), handler.apps(), handler.hasPin(), handler.charge() == 0);
+    }
+
+    private boolean keypadShown() {
+        int screen = handler.screen();
+        return screen == PhoneMenu.LOCK || screen == PhoneMenu.PIN_NEW || screen == PhoneMenu.PIN_REPEAT;
+    }
+
+    private void click(int id) {
+        if (client != null && client.interactionManager != null) {
+            client.interactionManager.clickButton(handler.syncId, id);
+        }
+    }
+
+    private void button(String label, int dx, int dy, int width, int id) {
+        addDrawableChild(ButtonWidget.builder(Text.literal(label), b -> click(id))
+            .dimensions(x + dx, y + dy, width, 18).build());
+    }
+
+    private void icon(int place, String texture, String label, int id) {
+        addDrawableChild(new AppIcon(x + 14 + 56 * (place % 2), y + 34 + 52 * (place / 2),
+            texture, label, id));
+    }
+
+    @Override protected void init() {
+        super.init();
+        built = state();
+        if (handler.charge() == 0) return;
+        int screen = handler.screen();
+        switch (screen) {
+            case PhoneMenu.NO_SIM -> button("Вставить сим-карту", 7, 102, 114, PhoneMenu.INSERT_SIM);
+            case PhoneMenu.HOME -> {
+                icon(0, "settings", "Настройки", PhoneMenu.OPEN_SETTINGS);
+                icon(1, handler.model() == 0 ? "yabshop" : "storshop",
+                    PhoneData.store(handler.model()), PhoneMenu.OPEN_STORE);
+                int place = 2;
+                for (int app = 0; app < PhoneData.APPS.length; app++) {
+                    if (PhoneData.installed(handler.apps(), app)) {
+                        icon(place++, PhoneData.APP_ICONS[app], PhoneData.APPS[app], PhoneMenu.OPEN_APP + app);
+                    }
+                }
+            }
+            case PhoneMenu.SETTINGS -> {
+                button("Про систему", 7, 46, 114, PhoneMenu.OPEN_ABOUT);
+                button("Память", 7, 68, 114, PhoneMenu.OPEN_MEMORY);
+                button("Безопасность", 7, 90, 114, PhoneMenu.OPEN_SECURITY);
+                button("Вытянуть сим-карту", 7, 112, 114, PhoneMenu.EJECT_SIM);
+            }
+            case PhoneMenu.SECURITY -> {
+                button(handler.hasPin() ? "Изменить пароль" : "Поставить пароль", 7, 66, 114, PhoneMenu.SET_PIN);
+                if (handler.hasPin()) button("Убрать пароль", 7, 88, 114, PhoneMenu.REMOVE_PIN);
+            }
+            case PhoneMenu.STORE -> {
+                for (int app = 0; app < PhoneData.APPS.length; app++) {
+                    boolean has = PhoneData.installed(handler.apps(), app);
+                    button(has ? "Удалить" : "Установить", 19, 64 + 46 * app, 90,
+                        (has ? PhoneMenu.UNINSTALL : PhoneMenu.INSTALL) + app);
+                }
+            }
+            default -> {}
+        }
+        if (keypadShown()) {
+            for (int digit = 1; digit <= 9; digit++) {
+                button(String.valueOf(digit), 16 + 33 * ((digit - 1) % 3), 80 + 22 * ((digit - 1) / 3),
+                    30, PhoneMenu.DIGIT + digit);
+            }
+            button("0", 49, 146, 30, PhoneMenu.DIGIT);
+            button("<", 82, 146, 30, PhoneMenu.ERASE);
+        }
+        if (screen != PhoneMenu.NO_SIM && screen != PhoneMenu.HOME && screen != PhoneMenu.LOCK) {
+            button("Назад", 29, 190, 70, PhoneMenu.BACK);
+        }
+    }
+
+    @Override protected void handledScreenTick() {
+        super.handledScreenTick();
+        if (state() != built) clearAndInit();
+    }
+
+    @Override public boolean charTyped(char chr, int modifiers) {
+        if (keypadShown() && chr >= '0' && chr <= '9') {
+            click(PhoneMenu.DIGIT + chr - '0');
+            return true;
+        }
+        return super.charTyped(chr, modifiers);
+    }
+
+    @Override protected void drawBackground(DrawContext c, float delta, int mx, int my) {
+        c.fill(x + 2, y, x + 126, y + 224, 0xff101014); // корпус
+        c.fill(x, y + 2, x + 128, y + 222, 0xff101014);
+        if (handler.charge() == 0) {
+            c.fill(x + 6, y + 10, x + 122, y + 214, 0xff050506);
+        } else if (handler.screen() == PhoneMenu.NO_SIM) {
+            c.fill(x + 6, y + 10, x + 122, y + 214, 0xff1c2430);
+        } else {
+            c.drawTexture(Phones.id("textures/gui/wallpaper_" + Phones.MODELS[handler.model()] + ".png"),
+                x + 6, y + 10, 0, 0, 116, 204, 116, 204);
+            if (handler.screen() != PhoneMenu.HOME) c.fill(x + 6, y + 26, x + 122, y + 214, 0xea101722);
+        }
+        c.fill(x + 50, y + 4, x + 78, y + 7, 0xff2e2e36); // динамик
+    }
+
+    private void center(DrawContext c, String text, int ty, int color) {
+        c.drawCenteredTextWithShadow(textRenderer, Text.literal(text), 64, ty, color);
+    }
+
+    private void line(DrawContext c, String text, int tx, int ty, int color) {
+        c.drawTextWithShadow(textRenderer, Text.literal(text), tx, ty, color);
+    }
+
+    @Override protected void drawForeground(DrawContext c, int mx, int my) {
+        String battery = (handler.charging() ? "⚡ " : "") + handler.charge() + "%";
+        line(c, battery, 118 - textRenderer.getWidth(battery), 14, handler.charge() > 20 ? WHITE : RED);
+        if (handler.charge() == 0) {
+            center(c, "Разряжен", 100, RED);
+            center(c, "Подключите зарядку", 114, GREY);
+            return;
+        }
+        switch (handler.screen()) {
+            case PhoneMenu.NO_SIM -> {
+                if (handler.sim() == PhoneMenu.NO_CARD) {
+                    center(c, "Нет сим-карты", 130, RED);
+                    center(c, "в инвентаре", 141, RED);
+                }
+            }
+            case PhoneMenu.LOCK -> pin(c, "Введите пароль");
+            case PhoneMenu.PIN_NEW -> pin(c, "Новый пароль");
+            case PhoneMenu.PIN_REPEAT -> pin(c, "Ещё раз");
+            case PhoneMenu.SETTINGS -> center(c, "Настройки", 31, WHITE);
+            case PhoneMenu.ABOUT -> about(c);
+            case PhoneMenu.MEMORY -> memory(c);
+            case PhoneMenu.SECURITY -> {
+                center(c, "Безопасность", 31, WHITE);
+                center(c, handler.hasPin() ? "Пароль стоит" : "Пароля нет", 48, handler.hasPin() ? GREEN : GREY);
+                if (handler.message() == PhoneMenu.SAVED) center(c, "Сохранено", 118, GREEN);
+            }
+            case PhoneMenu.STORE -> {
+                center(c, PhoneData.store(handler.model()), 31, WHITE);
+                for (int app = 0; app < PhoneData.APPS.length; app++) {
+                    center(c, PhoneData.APPS[app] + " · " + PhoneData.APP_GB[app] + " ГБ", 52 + 46 * app, WHITE);
+                }
+                if (handler.message() == PhoneMenu.NO_SPACE) center(c, "Мало памяти", 160, RED);
+            }
+            case PhoneMenu.APP -> clock(c);
+            case PhoneMenu.APP + 1 -> compass(c);
+            default -> {}
+        }
+    }
+
+    private void pin(DrawContext c, String title) {
+        center(c, title, 34, WHITE);
+        for (int i = 0; i < PhoneMenu.PIN_LENGTH; i++) {
+            c.fill(39 + 14 * i, 52, 47 + 14 * i, 60, i < handler.typedLength() ? WHITE : 0xff48505c);
+        }
+        if (handler.message() == PhoneMenu.WRONG_PIN) center(c, "Неверный пароль", 66, RED);
+        if (handler.message() == PhoneMenu.MISMATCH) center(c, "Не совпали", 66, RED);
+    }
+
+    private void about(DrawContext c) {
+        center(c, "Про систему", 31, WHITE);
+        String[] info = PhoneData.ABOUT[handler.model()];
+        int ty = 46;
+        for (int i = 0; i <= info.length; i += 2) {
+            String text = i < info.length ? "§7" + info[i] + ": §f" + info[i + 1]
+                : "§7Память: §f" + PhoneData.CAPACITY[handler.model()] + " ГБ";
+            for (OrderedText part : textRenderer.wrapLines(Text.literal(text), 110)) {
+                c.drawTextWithShadow(textRenderer, part, 10, ty, WHITE);
+                ty += 9;
+            }
+        }
+    }
+
+    private void memory(DrawContext c) {
+        int total = PhoneData.CAPACITY[handler.model()];
+        int used = PhoneData.usedGb(handler.apps());
+        int percent = Math.round(100f * used / total);
+        center(c, "Память", 31, WHITE);
+        center(c, "Всего " + total + " ГБ", 45, GREY);
+        c.fill(10, 58, 118, 66, 0xff48505c);
+        c.fill(10, 58, 10 + 108 * used / total, 66, 0xff50c8ff);
+        line(c, "Занято " + used + " ГБ (" + percent + "%)", 10, 71, WHITE);
+        line(c, "Свободно " + (total - used) + " ГБ", 10, 82, GREEN);
+        int ty = 100;
+        ty = item(c, "Система", PhoneData.SYSTEM_GB, total, ty);
+        ty = item(c, "Настройки", PhoneData.SETTINGS_GB, total, ty);
+        ty = item(c, PhoneData.store(handler.model()), PhoneData.STORE_GB, total, ty);
+        for (int app = 0; app < PhoneData.APPS.length; app++) {
+            if (PhoneData.installed(handler.apps(), app)) {
+                ty = item(c, PhoneData.APPS[app], PhoneData.APP_GB[app], total, ty);
+            }
+        }
+    }
+
+    private int item(DrawContext c, String name, int gb, int total, int ty) {
+        String percent = Math.max(1, Math.round(100f * gb / total)) + "%";
+        line(c, name, 10, ty, GREY);
+        line(c, percent, 118 - textRenderer.getWidth(percent), ty, WHITE);
+        return ty + 11;
+    }
+
+    private void clock(DrawContext c) {
+        if (client == null || client.world == null) return;
+        long time = client.world.getTimeOfDay();
+        long hours = (time / 1000 + 6) % 24, minutes = time % 1000 * 60 / 1000;
+        center(c, "Часы", 31, WHITE);
+        c.getMatrices().push();
+        c.getMatrices().translate(64, 80, 0);
+        c.getMatrices().scale(3, 3, 1);
+        c.drawCenteredTextWithShadow(textRenderer, Text.literal(String.format("%02d:%02d", hours, minutes)), 0, 0, WHITE);
+        c.getMatrices().pop();
+        center(c, "День " + (time / 24000 + 1), 120, GREY);
+    }
+
+    private void compass(DrawContext c) {
+        if (client == null || client.player == null) return;
+        Direction facing = client.player.getHorizontalFacing();
+        String side = switch (facing) {
+            case NORTH -> "Север";
+            case SOUTH -> "Юг";
+            case EAST -> "Восток";
+            default -> "Запад";
+        };
+        center(c, "Компас", 31, WHITE);
+        center(c, side, 60, GREEN);
+        center(c, "X: " + client.player.getBlockX(), 90, WHITE);
+        center(c, "Y: " + client.player.getBlockY(), 104, WHITE);
+        center(c, "Z: " + client.player.getBlockZ(), 118, WHITE);
+    }
+
+    /** Значок приложения с подписью. */
+    private final class AppIcon extends PressableWidget {
+        private final String texture;
+        private final int id;
+
+        AppIcon(int px, int py, String texture, String label, int id) {
+            super(px, py, 44, 44, Text.literal(label));
+            this.texture = texture;
+            this.id = id;
+        }
+
+        @Override public void onPress() { click(id); }
+
+        @Override protected void renderWidget(DrawContext c, int mx, int my, float delta) {
+            if (isSelected()) c.fill(getX() + 4, getY() - 2, getX() + 40, getY() + 34, 0x60ffffff);
+            c.drawTexture(Phones.id("textures/gui/icon_" + texture + ".png"),
+                getX() + 6, getY(), 0, 0, 32, 32, 32, 32);
+            c.drawCenteredTextWithShadow(textRenderer, getMessage(), getX() + 22, getY() + 35, WHITE);
+        }
+
+        @Override protected void appendClickableNarrations(NarrationMessageBuilder builder) {
+            appendDefaultNarrations(builder);
+        }
+    }
+}
