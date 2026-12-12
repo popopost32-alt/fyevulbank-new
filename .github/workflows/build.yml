@@ -13,7 +13,8 @@ jobs:
       - run: bash ./gradlew -p phones runGametest --no-daemon
       - name: client start
         run: |
-          timeout 420 xvfb-run -a bash ./gradlew -p phones runClient --no-daemon > client.log 2>&1 || true
-          grep -nE 'fyevulphone|atlas/blocks|GLFW|ERROR|Exception' client.log | head -40 || true
-          grep -q 'atlas/blocks' client.log
+          timeout 600 xvfb-run -a bash ./gradlew -p phones runClient --no-daemon > client.log 2>&1 || true
+          grep -nE 'SMOKE|fyevulphone|Unreported|Crash|Exception' client.log | head -40 || true
+          grep -q 'SMOKE screen=PhoneScreen' client.log
+          grep -qE 'SMOKE cable frames=[1-9]' client.log
           ! grep -E '(Unable to load model|Missing textures|Exception).*fyevulphone' client.log

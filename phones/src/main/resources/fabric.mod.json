@@ -9,7 +9,8 @@
       "phone.fyevul.Phones"
     ],
     "client": [
-      "phone.fyevul.PhonesClient"
+      "phone.fyevul.PhonesClient",
+      "phone.fyevul.ClientSmoke"
     ],
     "fabric-gametest": [
       "phone.fyevul.PhoneTest"

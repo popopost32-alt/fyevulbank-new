@@ -12,6 +12,7 @@ import org.joml.Matrix4f;
 /** Рисует провисающий кабель от блока зарядки до руки игрока. */
 final class SocketRenderer implements BlockEntityRenderer<SocketEntity> {
     private static final int PARTS = 24;
+    static volatile int frames;
     private static final float HALF = 0.022f;
 
     @Override public void render(SocketEntity socket, float tickDelta, MatrixStack matrices,
@@ -22,6 +23,7 @@ final class SocketRenderer implements BlockEntityRenderer<SocketEntity> {
         PlayerEntity player = socket.getWorld().getPlayerByUuid(socket.holder());
         if (player == null) return;
 
+        frames++;
         Vec3d start = SocketEntity.port(socket.getPos(), socket.getCachedState());
         Vec3d line = player.getLeashPos(tickDelta).subtract(start);
         double slack = Math.max(0, SocketEntity.LENGTH - line.length());
