@@ -1,0 +1,68 @@
+package bank.fyevul;
+
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.enums.DoubleBlockHalf;
+import net.minecraft.item.ItemStack;
+import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.state.property.Properties;
+import net.minecraft.test.GameTest;
+import net.minecraft.test.TestContext;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+
+public final class CardTest implements FabricGameTest {
+    private BlockPos terminal(TestContext ctx) {
+        BlockPos pos = ctx.getAbsolutePos(new BlockPos(2, 2, 2));
+        ctx.getWorld().setBlockState(pos, Bank.ATM.getDefaultState());
+        ctx.getWorld().setBlockState(pos.up(),
+            Bank.ATM.getDefaultState().with(Properties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
+        return pos;
+    }
+
+    private ServerPlayerEntity player(TestContext ctx, BlockPos pos) {
+        ServerPlayerEntity p = ctx.createMockCreativeServerPlayerInWorld();
+        p.refreshPositionAndAngles(pos.getX() + 0.5, pos.getY(), pos.getZ() - 1.0, 0, 0);
+        p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Bank.CARD));
+        return p;
+    }
+
+    private void use(TestContext ctx, ServerPlayerEntity p, BlockPos pos) {
+        p.interactionManager.interactBlock(p, ctx.getWorld(), p.getMainHandStack(), Hand.MAIN_HAND,
+            new BlockHitResult(Vec3d.ofCenter(pos), Direction.NORTH, pos, false));
+    }
+
+    private void leftClick(TestContext ctx, ServerPlayerEntity p, BlockPos pos) {
+        p.interactionManager.processBlockBreakingAction(pos,
+            PlayerActionC2SPacket.Action.START_DESTROY_BLOCK, Direction.NORTH,
+            ctx.getWorld().getTopY(), 0);
+    }
+
+    private void inserted(TestContext ctx, ServerPlayerEntity p, String how) {
+        ctx.assertTrue(p.currentScreenHandler instanceof Bank.Menu, how + ": screen did not open");
+        ctx.assertTrue(p.getMainHandStack().isEmpty(), how + ": card stayed in hand");
+        p.currentScreenHandler.onButtonClick(p, Bank.FINISH);
+        ctx.assertTrue(p.getInventory().count(Bank.CARD) == 1, how + ": card was not returned");
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void leftClickInserts(TestContext ctx) {
+        BlockPos pos = terminal(ctx);
+        ServerPlayerEntity p = player(ctx, pos);
+        leftClick(ctx, p, pos);
+        inserted(ctx, p, "left click");
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void rightClickInserts(TestContext ctx) {
+        BlockPos pos = terminal(ctx);
+        ServerPlayerEntity p = player(ctx, pos);
+        use(ctx, p, pos.up());
+        inserted(ctx, p, "right click");
+        ctx.complete();
+    }
+}
