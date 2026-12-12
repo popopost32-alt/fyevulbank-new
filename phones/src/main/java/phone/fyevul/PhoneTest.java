@@ -92,4 +92,52 @@ public final class PhoneTest implements FabricGameTest {
             ctx.complete();
         });
     }
+
+    private void press(PhoneMenu menu, ServerPlayerEntity p, int... ids) {
+        for (int id : ids) menu.onButtonClick(p, id);
+    }
+
+    private void pin(PhoneMenu menu, ServerPlayerEntity p, String digits) {
+        for (char c : digits.toCharArray()) press(menu, p, PhoneMenu.DIGIT + c - '0');
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void apps(TestContext ctx) {
+        ServerPlayerEntity p = ctx.createMockCreativeServerPlayerInWorld();
+        p.getInventory().clear();
+        p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Phones.PHONES.get(3)));
+        p.getInventory().insertStack(new ItemStack(Phones.SIM));
+        PhoneMenu menu = open(ctx, p);
+        press(menu, p, PhoneMenu.OPEN_SETTINGS);
+        ctx.assertTrue(menu.screen() == PhoneMenu.NO_SIM, "settings opened without sim");
+        press(menu, p, PhoneMenu.INSERT_SIM);
+        ctx.assertTrue(menu.screen() == PhoneMenu.HOME, "no home");
+        press(menu, p, PhoneMenu.OPEN_APP);
+        ctx.assertTrue(menu.screen() == PhoneMenu.HOME, "opened app that is not installed");
+        press(menu, p, PhoneMenu.OPEN_STORE, PhoneMenu.INSTALL, PhoneMenu.INSTALL + 1);
+        ctx.assertTrue(menu.apps() == 3, "apps not installed");
+        press(menu, p, PhoneMenu.UNINSTALL, PhoneMenu.BACK, PhoneMenu.OPEN_APP + 1);
+        ctx.assertTrue(menu.apps() == 2 && menu.screen() == PhoneMenu.APP + 1, "uninstall or open");
+        press(menu, p, PhoneMenu.BACK, PhoneMenu.OPEN_SETTINGS, PhoneMenu.OPEN_SECURITY, PhoneMenu.SET_PIN);
+        pin(menu, p, "1234");
+        pin(menu, p, "1235");
+        ctx.assertTrue(menu.message() == PhoneMenu.MISMATCH && !menu.hasPin(), "mismatch accepted");
+        pin(menu, p, "1234");
+        pin(menu, p, "1234");
+        ctx.assertTrue(menu.hasPin() && menu.screen() == PhoneMenu.SECURITY, "pin not set");
+        p.closeHandledScreen();
+        menu = open(ctx, p);
+        ctx.assertTrue(menu.screen() == PhoneMenu.LOCK, "not locked");
+        press(menu, p, PhoneMenu.BACK, PhoneMenu.OPEN_SETTINGS, PhoneMenu.EJECT_SIM);
+        ctx.assertTrue(menu.screen() == PhoneMenu.LOCK, "lock bypassed");
+        pin(menu, p, "0000");
+        ctx.assertTrue(menu.screen() == PhoneMenu.LOCK && menu.message() == PhoneMenu.WRONG_PIN, "wrong pin");
+        pin(menu, p, "1234");
+        ctx.assertTrue(menu.screen() == PhoneMenu.HOME && menu.apps() == 2, "unlock failed");
+        press(menu, p, PhoneMenu.OPEN_SETTINGS, PhoneMenu.OPEN_SECURITY, PhoneMenu.REMOVE_PIN,
+            PhoneMenu.BACK, PhoneMenu.EJECT_SIM);
+        ctx.assertTrue(menu.screen() == PhoneMenu.NO_SIM && !menu.hasPin(), "eject or remove pin");
+        ctx.assertTrue(p.getInventory().count(Phones.SIM) == 1, "sim not returned");
+        ctx.complete();
+    }
 }

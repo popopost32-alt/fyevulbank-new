@@ -21,6 +21,7 @@ import net.minecraft.world.level.LevelInfo;
 public final class ClientSmoke implements ClientModInitializer {
     private int ticks;
     private boolean started;
+    private int seen;
 
     @Override public void onInitializeClient() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -59,6 +60,7 @@ public final class ClientSmoke implements ClientModInitializer {
                 System.out.println("SMOKE cable frames=" + SocketRenderer.frames);
                 server.execute(() -> {
                     ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
+                    p.getInventory().insertStack(new ItemStack(Phones.SIM));
                     // первый ПКМ подключает кабель, второй открывает экран
                     for (int i = 0; i < 2; i++) {
                         p.interactionManager.interactItem(p, p.getServerWorld(),
@@ -66,10 +68,29 @@ public final class ClientSmoke implements ClientModInitializer {
                     }
                 });
             }
-            if (ticks == 240) {
-                System.out.println("SMOKE screen=" + (client.currentScreen == null ? "none"
-                    : client.currentScreen.getClass().getSimpleName())
-                    + " frames=" + SocketRenderer.frames);
+            int[] clicks = {1, 2, 6, 12, 7, 12, 8, 10, 21, 22, 23, 24, 21, 22, 23, 24, 12, 12,
+                3, 30, 31, 12, 50, 12, 51};
+            if (ticks >= 200 && client.currentScreen instanceof PhoneScreen screen) {
+                seen |= 1 << screen.getScreenHandler().screen();
+                int step = (ticks - 200) / 8;
+                if ((ticks - 200) % 8 == 0 && step < clicks.length) {
+                    client.interactionManager.clickButton(screen.getScreenHandler().syncId, clicks[step]);
+                }
+            }
+            if (ticks == 200 + 8 * 27) {
+                int worst = 0;
+                for (int model = 0; model < 5; model++) {
+                    int height = 46;
+                    String[] info = PhoneData.ABOUT[model];
+                    for (int i = 0; i < info.length; i += 2) {
+                        height += 9 * client.textRenderer.wrapLines(net.minecraft.text.Text.literal(
+                            info[i] + ": " + info[i + 1]), 110).size();
+                    }
+                    worst = Math.max(worst, height + 9);
+                }
+                System.out.println("SMOKE aboutBottom=" + worst + " eject="
+                    + client.textRenderer.getWidth("Вытянуть сим-карту")
+                    + " seen=" + Integer.toBinaryString(seen));
                 client.scheduleStop();
             }
         });

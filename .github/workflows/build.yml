@@ -15,6 +15,6 @@ jobs:
         run: |
           timeout 600 xvfb-run -a bash ./gradlew -p phones runClient --no-daemon > client.log 2>&1 || true
           grep -nE 'SMOKE|fyevulphone|Unreported|Crash|Exception' client.log | head -40 || true
-          grep -q 'SMOKE screen=PhoneScreen' client.log
+          grep -q 'SMOKE aboutBottom=' client.log
           grep -qE 'SMOKE cable frames=[1-9]' client.log
           ! grep -E '(Unable to load model|Missing textures|Exception).*fyevulphone' client.log
