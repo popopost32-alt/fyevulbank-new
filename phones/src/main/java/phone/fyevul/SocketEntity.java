@@ -12,11 +12,9 @@ import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.property.Properties;
 import net.minecraft.text.Text;
 import net.minecraft.util.ItemScatterer;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.GlobalPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -38,9 +36,8 @@ public final class SocketEntity extends BlockEntity {
 
     /** Точка, где кабель выходит из блока зарядки. */
     static Vec3d port(BlockPos pos, BlockState state) {
-        Direction facing = state.get(Properties.HORIZONTAL_FACING);
-        return new Vec3d(pos.getX() + 0.5 + facing.getOffsetX() * 0.47, pos.getY() + 7.0 / 16,
-            pos.getZ() + 0.5 + facing.getOffsetZ() * 0.47);
+        // кончик штекера находится ровно в середине блока при любом повороте
+        return new Vec3d(pos.getX() + 0.5, pos.getY() + 7.0 / 16, pos.getZ() + 0.5);
     }
 
     void hold(UUID player) {
