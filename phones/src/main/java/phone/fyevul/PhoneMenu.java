@@ -18,9 +18,9 @@ public final class PhoneMenu extends ScreenHandler {
     // кнопки
     static final int INSERT_SIM = 1, OPEN_SETTINGS = 2, OPEN_STORE = 3, OPEN_ABOUT = 6,
         OPEN_MEMORY = 7, OPEN_SECURITY = 8, EJECT_SIM = 9, SET_PIN = 10, REMOVE_PIN = 11,
-        BACK = 12, ERASE = 13, DIGIT = 20, INSTALL = 30, UNINSTALL = 40, OPEN_APP = 50;
+        BACK = 12, ERASE = 13, TARIFF = 60, DIGIT = 20, INSTALL = 30, UNINSTALL = 40, OPEN_APP = 50;
     static final int EMPTY = 0, INSERTED = 1, NO_CARD = 2; // состояние сим-карты
-    static final int WRONG_PIN = 1, MISMATCH = 2, SAVED = 3, NO_SPACE = 4; // сообщения
+    static final int WRONG_PIN = 1, MISMATCH = 2, SAVED = 3, NO_SPACE = 4, NO_MONEY = 5, BOUGHT = 6; // сообщения
     static final int PIN_LENGTH = 4;
     private static final String SIM_KEY = "fyevul_sim";
     private static final String APPS_KEY = "fyevul_apps";
@@ -35,9 +35,17 @@ public final class PhoneMenu extends ScreenHandler {
     private final Property typedLength = Property.create();
     private final Property message = Property.create();
 
+    private final Property signal = Property.create();
+    private final Property numberHigh = Property.create();
+    private final Property numberLow = Property.create();
+    private final Property money = Property.create();
+    private final Property minutes = Property.create();
+
     private final ItemStack phone; // на клиенте null
     private final Hand hand;
     private World world;           // только на сервере
+    private net.minecraft.util.math.BlockPos holderPos = net.minecraft.util.math.BlockPos.ORIGIN;
+    private PlayerEntity owner;
     private String typed = "";
     private String firstPin = "";
 
@@ -47,9 +55,12 @@ public final class PhoneMenu extends ScreenHandler {
         charge.set(100);
     }
 
-    PhoneMenu(int syncId, ItemStack phone, Hand hand, int modelIndex, World world) {
+    PhoneMenu(int syncId, ItemStack phone, Hand hand, int modelIndex, World world, PlayerEntity owner) {
         this(syncId, phone, hand, modelIndex);
+        this.owner = owner;
+        this.holderPos = owner.getBlockPos();
         this.world = world;
+        if (hasSim(phone)) Account.ensureNumber(phone, world.getServer());
         charge.set(PhoneItem.charge(phone));
         apps.set(data(phone).getInt(APPS_KEY));
         sim.set(hasSim(phone) ? INSERTED : EMPTY);
@@ -63,7 +74,7 @@ public final class PhoneMenu extends ScreenHandler {
         this.phone = phone;
         this.hand = hand;
         for (Property property : new Property[] {sim, model, charge, charging, screen, apps,
-                hasPin, typedLength, message}) addProperty(property);
+                hasPin, typedLength, message, signal, numberHigh, numberLow, money, minutes}) addProperty(property);
         model.set(modelIndex);
     }
 
@@ -76,6 +87,10 @@ public final class PhoneMenu extends ScreenHandler {
     boolean hasPin() { return hasPin.get() == 1; }
     int typedLength() { return typedLength.get(); }
     int message() { return message.get(); }
+    int signal() { return signal.get(); }
+    int number() { return numberHigh.get() * 1000 + numberLow.get(); }
+    int money() { return money.get(); }
+    int minutes() { return minutes.get(); }
 
     private static net.minecraft.nbt.NbtCompound data(ItemStack stack) {
         return stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).copyNbt();
@@ -87,8 +102,17 @@ public final class PhoneMenu extends ScreenHandler {
 
     @Override public void sendContentUpdates() {
         if (phone != null && world != null) {
+            if (owner != null) holderPos = owner.getBlockPos();
             charge.set(PhoneItem.charge(phone));
             charging.set(PhoneItem.isCharging(phone, world) ? 1 : 0);
+            net.minecraft.nbt.NbtCompound nbt = Account.data(phone);
+            int number = nbt.getInt(Account.NUMBER);
+            numberHigh.set(number / 1000);
+            numberLow.set(number % 1000);
+            money.set((int) Math.min(32000, nbt.getLong(Account.MONEY) / 100));
+            minutes.set((int) Math.min(32000, Account.minutesLeft(phone, world.getServer())));
+            signal.set(hasSim(phone) && world.getTime() % 20 == 0 || signal.get() == 0 && hasSim(phone)
+                ? Towers.signal((net.minecraft.server.world.ServerWorld) world, holderPos) : signal.get());
         }
         super.sendContentUpdates();
     }
@@ -122,6 +146,12 @@ public final class PhoneMenu extends ScreenHandler {
                 } else if (button == BACK) show(SETTINGS);
             }
             case STORE -> store(button);
+            case APP + 3 -> {
+                if (button == BACK) show(HOME);
+                else if (button >= TARIFF && button < TARIFF + Account.TARIFFS.length && hasSim(phone)) {
+                    message.set(Account.buy(phone, button - TARIFF, world.getServer()) ? BOUGHT : NO_MONEY);
+                }
+            }
             default -> { if (button == BACK) show(HOME); }
         }
         return true;
@@ -190,7 +220,9 @@ public final class PhoneMenu extends ScreenHandler {
         for (int i = 0; i < inventory.size(); i++) {
             ItemStack stack = inventory.getStack(i);
             if (!stack.isOf(Phones.SIM)) continue;
+            Account.move(stack, phone);
             stack.decrement(1);
+            Account.ensureNumber(phone, world.getServer());
             NbtComponent.set(DataComponentTypes.CUSTOM_DATA, phone, nbt -> nbt.putBoolean(SIM_KEY, true));
             sim.set(INSERTED);
             show(HOME);
@@ -202,7 +234,11 @@ public final class PhoneMenu extends ScreenHandler {
     private void ejectSim(PlayerEntity player) {
         if (!hasSim(phone)) return;
         NbtComponent.set(DataComponentTypes.CUSTOM_DATA, phone, nbt -> nbt.putBoolean(SIM_KEY, false));
-        player.getInventory().offerOrDrop(new ItemStack(Phones.SIM));
+        ItemStack card = new ItemStack(Phones.SIM);
+        Account.move(phone, card);
+        Account.clear(phone);
+        signal.set(0);
+        player.getInventory().offerOrDrop(card);
         sim.set(EMPTY);
         show(NO_SIM);
     }

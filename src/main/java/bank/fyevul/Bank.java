@@ -38,9 +38,10 @@ import net.minecraft.world.*;
 public final class Bank implements ModInitializer {
     static final int[] COINS = {1, 2, 5, 10, 25, 50};
     static final int[] BILLS = {1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000};
-    static final int MAIN = 0, REVIEW = 1, WITHDRAW = 2, COLLECT = 3;
+    static final int MAIN = 0, REVIEW = 1, WITHDRAW = 2, COLLECT = 3, PHONE = 4;
     static final int FINISH = 1, BACK = 2, DEPOSIT = 3, OPEN_WITHDRAW = 4;
-    static final int CANCEL = 5, CONFIRM = 6, TAKE = 20;
+    static final int CANCEL = 5, CONFIRM = 6, OPEN_PHONE = 7, TOPUP = 10, TAKE = 20;
+    static final int[] TOPUPS = {10, 50, 100, 500};
     static final String CARD_ID = "fyevul_account";
 
     record Denom(Item item, int face, boolean bill) {
@@ -255,10 +256,25 @@ public final class Bank implements ModInitializer {
         held.cash.clear();
     }
 
+    /** Первый телефон с сим-картой в инвентаре (мод телефонов хранит номер в данных предмета). */
+    private static ItemStack findPhone(ServerPlayerEntity p) {
+        for (int i = 0; i < p.getInventory().size(); i++) {
+            ItemStack stack = p.getInventory().getStack(i);
+            NbtComponent data = stack.get(DataComponentTypes.CUSTOM_DATA);
+            if (data != null && data.copyNbt().getBoolean("fyevul_sim")
+                && data.copyNbt().getInt("fyevul_number") != 0) return stack;
+        }
+        return ItemStack.EMPTY;
+    }
+
     private static void open(ServerPlayerEntity p, Session s, int page) {
         s.page = page;
         long balance = ledger(p).balance(account(s.held.card));
-        String data = page + ":" + balance + ":" + s.held.total();
+        ItemStack phone = findPhone(p);
+        NbtCompound nbt = phone.isEmpty() ? new NbtCompound()
+            : phone.get(DataComponentTypes.CUSTOM_DATA).copyNbt();
+        String data = page + ":" + balance + ":" + s.held.total() + ":"
+            + nbt.getInt("fyevul_number") + ":" + nbt.getLong("fyevul_money");
         p.openHandledScreen(new ExtendedScreenHandlerFactory<String>() {
             @Override public String getScreenOpeningData(ServerPlayerEntity ignored) {
                 return data;
@@ -275,7 +291,7 @@ public final class Bank implements ModInitializer {
 
     public static final class Menu extends ScreenHandler {
         final int page;
-        final long balance, pending;
+        final long balance, pending, number, phoneMoney;
 
         Menu(int syncId, PlayerInventory inventory, String data) {
             super(MENU, syncId);
@@ -283,6 +299,8 @@ public final class Bank implements ModInitializer {
             page = Integer.parseInt(fields[0]);
             balance = Long.parseLong(fields[1]);
             pending = Long.parseLong(fields[2]);
+            number = Long.parseLong(fields[3]);
+            phoneMoney = Long.parseLong(fields[4]);
         }
 
         @Override public ItemStack quickMove(PlayerEntity player, int slot) {
@@ -320,6 +338,22 @@ public final class Bank implements ModInitializer {
             }
             if (page == MAIN && button == OPEN_WITHDRAW) {
                 open(p, s, WITHDRAW);
+                return true;
+            }
+            if (page == MAIN && button == OPEN_PHONE) {
+                open(p, s, PHONE);
+                return true;
+            }
+            if (page == PHONE && button >= TOPUP && button < TOPUP + TOPUPS.length) {
+                long amount = TOPUPS[button - TOPUP] * 100L;
+                long current = db.balance(key);
+                ItemStack phone = findPhone(p);
+                if (phone.isEmpty() || current < amount) return false;
+                db.balances.put(key, current - amount);
+                db.markDirty();
+                NbtComponent.set(DataComponentTypes.CUSTOM_DATA, phone,
+                    n -> n.putLong("fyevul_money", n.getLong("fyevul_money") + amount));
+                open(p, s, PHONE);
                 return true;
             }
             if (page == REVIEW && button == CANCEL) {

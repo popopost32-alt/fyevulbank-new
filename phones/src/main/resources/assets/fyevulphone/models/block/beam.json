@@ -1,0 +1,43 @@
+{
+ "textures": {
+  "red": "fyevulphone:block/red",
+  "white": "fyevulphone:block/white",
+  "steel": "fyevulphone:block/steel",
+  "dark": "fyevulphone:block/dark",
+  "particle": "fyevulphone:block/steel"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    6,
+    6.5
+   ],
+   "to": [
+    16,
+    9,
+    9.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#steel"
+    },
+    "south": {
+     "texture": "#steel"
+    },
+    "east": {
+     "texture": "#steel"
+    },
+    "west": {
+     "texture": "#steel"
+    },
+    "up": {
+     "texture": "#steel"
+    },
+    "down": {
+     "texture": "#steel"
+    }
+   }
+  }
+ ]
+}

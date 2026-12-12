@@ -6,9 +6,9 @@ final class PhoneData {
 
     static final int[] CAPACITY = {220, 240, 180, 128, 200}; // гигабайты
     static final int SYSTEM_GB = 24, SETTINGS_GB = 1, STORE_GB = 2;
-    static final String[] APPS = {"Часы", "Компас", "Карта"};
-    static final String[] APP_ICONS = {"clock", "compass", "map"};
-    static final int[] APP_GB = {6, 10, 14};
+    static final String[] APPS = {"Часы", "Компас", "Карта", "ФьевИн"};
+    static final String[] APP_ICONS = {"clock", "compass", "map", "net"};
+    static final int[] APP_GB = {6, 10, 14, 4};
 
     static boolean installed(int mask, int app) { return (mask & (1 << app)) != 0; }
 

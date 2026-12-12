@@ -28,9 +28,16 @@ public final class BankClient implements ClientModInitializer {
             }
             switch (handler.page) {
                 case Bank.MAIN -> {
-                    button("Оплатить услуги", 43, 71, 200, -1).active = false;
-                    button("Пополнить счёт", 43, 98, 200, Bank.DEPOSIT);
-                    button("Снять", 43, 125, 200, Bank.OPEN_WITHDRAW);
+                    button("Оплатить услуги", 43, 62, 200, -1).active = false;
+                    button("Пополнить счёт", 43, 84, 200, Bank.DEPOSIT);
+                    button("Снять", 43, 106, 200, Bank.OPEN_WITHDRAW);
+                    button("Телефон", 43, 128, 200, Bank.OPEN_PHONE);
+                }
+                case Bank.PHONE -> {
+                    for (int i = 0; i < Bank.TOPUPS.length; i++) {
+                        button("+" + Bank.TOPUPS[i] + " фьел", 19 + 63 * i, 125, 59, Bank.TOPUP + i)
+                            .active = handler.number != 0 && handler.balance >= Bank.TOPUPS[i] * 100L;
+                    }
                 }
                 case Bank.REVIEW -> {
                     button("Отменить", 19, 120, 121, Bank.CANCEL);
@@ -69,6 +76,15 @@ public final class BankClient implements ClientModInitializer {
                 if (handler.pending > 0) {
                     center(c, "Не зачислено: " + Bank.format(handler.pending), 152, 0xfff7d686);
                 }
+            } else if (handler.page == Bank.PHONE) {
+                center(c, "Счёт телефона", 44, 0xff8ef2dc);
+                if (handler.number == 0) {
+                    center(c, "Нет телефона с сим-картой", 70, 0xfff7d686);
+                } else {
+                    center(c, "Номер: " + handler.number, 64, 0xffffffff);
+                    center(c, "На телефоне: " + Bank.format(handler.phoneMoney), 82, 0xffffffff);
+                }
+                center(c, "Баланс карты: " + Bank.format(handler.balance), 100, 0xffffffff);
             } else if (handler.page == Bank.REVIEW) {
                 center(c, "Проверка взноса", 53, 0xff8ef2dc);
                 center(c, "К зачислению: " + Bank.format(handler.pending), 78, 0xffffffff);
