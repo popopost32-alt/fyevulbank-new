@@ -137,6 +137,8 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
 
     private void map(DrawContext c) {
         int left = x + 10, top = y + 28;
+        if (client != null && !MapView.ready()) MapView.update(client); // до первого кадра
+        if (!MapView.ready()) return;
         c.drawTexture(MapView.ID, left, top, 0, 0, MapView.WIDTH, MapView.HEIGHT, MapView.WIDTH, MapView.HEIGHT);
         if (client == null || client.player == null) return;
         // стрелка в центре показывает, куда смотрит игрок

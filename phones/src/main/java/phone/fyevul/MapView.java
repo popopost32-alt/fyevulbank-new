@@ -17,6 +17,8 @@ final class MapView {
     static int painted;   // сколько пикселей карты заполнено
     private static NativeImageBackedTexture texture;
 
+    static boolean ready() { return texture != null; }
+
     static void update(MinecraftClient client) {
         ClientWorld world = client.world;
         if (world == null || client.player == null) return;
