@@ -100,4 +100,29 @@ public final class CardTest implements FabricGameTest {
         ctx.assertTrue(group.getDisplayStacks().size() == 20, "wrong number of items in tab");
         ctx.complete();
     }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void phoneTopUp(TestContext ctx) {
+        BlockPos pos = terminal(ctx);
+        ServerPlayerEntity p = player(ctx, pos);
+        p.getInventory().clear();
+        p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Bank.CARD));
+        ItemStack phone = new ItemStack(net.minecraft.item.Items.STICK);
+        net.minecraft.component.type.NbtComponent.set(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+            phone, n -> { n.putBoolean("fyevul_sim", true); n.putInt("fyevul_number", 100001); });
+        p.getInventory().setStack(9, phone);
+        int bill = Bank.COINS.length + 3; // купюра 10 фьел
+        use(ctx, p, pos);
+        menu(p).onButtonClick(p, Bank.DEPOSIT);
+        p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Bank.denom(bill).item()));
+        use(ctx, p, pos);
+        use(ctx, p, pos);
+        menu(p).onButtonClick(p, Bank.CONFIRM);
+        menu(p).onButtonClick(p, Bank.OPEN_PHONE);
+        ctx.assertTrue(menu(p).number == 100001, "phone not found");
+        menu(p).onButtonClick(p, Bank.TOPUP);
+        ctx.assertTrue(menu(p).balance == 0 && menu(p).phoneMoney == 1000, "top up failed");
+        ctx.assertTrue(!menu(p).onButtonClick(p, Bank.TOPUP), "top up without money");
+        ctx.complete();
+    }
 }

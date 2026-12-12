@@ -140,4 +140,56 @@ public final class PhoneTest implements FabricGameTest {
         ctx.assertTrue(p.getInventory().count(Phones.SIM) == 1, "sim not returned");
         ctx.complete();
     }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void towers(TestContext ctx) {
+        net.minecraft.server.world.ServerWorld world = ctx.getWorld();
+        ServerPlayerEntity p = ctx.createMockCreativeServerPlayerInWorld();
+        BlockPos base = ctx.getAbsolutePos(new BlockPos(3, 2, 3));
+        for (int kind = 0; kind < 3; kind++) {
+            net.minecraft.block.BlockState core = Towers.CORES[kind].getDefaultState();
+            world.setBlockState(base, core);
+            Towers.CORES[kind].onPlaced(world, base, core, p, ItemStack.EMPTY);
+            for (var cell : Towers.layout(kind).entrySet()) {
+                ctx.assertTrue(world.getBlockState(base.add(cell.getKey())).isOf(cell.getValue().getBlock()), "part missing");
+            }
+            int far = Towers.RANGE[kind];
+            ctx.assertTrue(Towers.signal(world, base) == 4, "no full signal");
+            ctx.assertTrue(Towers.signal(world, base.add(far * 9 / 10, 0, 0)) == 1, "no weak signal");
+            ctx.assertTrue(Towers.signal(world, base.add(far + 10, 0, 0)) == 0, "signal too far");
+            world.removeBlock(base.add(Towers.layout(kind).keySet().iterator().next()), false);
+            ctx.assertTrue(world.getBlockState(base).isAir(), "tower not dismantled");
+            for (BlockPos offset : Towers.layout(kind).keySet()) {
+                ctx.assertTrue(world.getBlockState(base.add(offset)).isAir(), "part left behind");
+            }
+            ctx.assertTrue(Towers.signal(world, base) == 0, "signal after removal");
+        }
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void account(TestContext ctx) {
+        ServerPlayerEntity p = ctx.createMockCreativeServerPlayerInWorld();
+        p.getInventory().clear();
+        ItemStack phone = new ItemStack(Phones.PHONES.get(0));
+        p.setStackInHand(Hand.MAIN_HAND, phone);
+        p.getInventory().insertStack(new ItemStack(Phones.SIM));
+        PhoneMenu menu = open(ctx, p);
+        press(menu, p, PhoneMenu.INSERT_SIM);
+        int number = Account.data(phone).getInt(Account.NUMBER);
+        ctx.assertTrue(number > 100000, "no number");
+        press(menu, p, PhoneMenu.OPEN_STORE, PhoneMenu.INSTALL + 3, PhoneMenu.BACK, PhoneMenu.OPEN_APP + 3, PhoneMenu.TARIFF);
+        ctx.assertTrue(menu.message() == PhoneMenu.NO_MONEY, "bought without money");
+        net.minecraft.component.type.NbtComponent.set(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+            phone, n -> n.putLong(Account.MONEY, 3000));
+        press(menu, p, PhoneMenu.TARIFF);
+        ctx.assertTrue(menu.message() == PhoneMenu.BOUGHT && Account.data(phone).getLong(Account.MONEY) == 1000, "buy");
+        ctx.assertTrue(Account.minutesLeft(phone, ctx.getWorld().getServer()) == 20, "tariff time");
+        press(menu, p, PhoneMenu.BACK, PhoneMenu.OPEN_SETTINGS, PhoneMenu.EJECT_SIM);
+        ctx.assertTrue(Account.data(phone).getInt(Account.NUMBER) == 0 && Account.data(phone).getLong(Account.MONEY) == 0, "phone kept account");
+        press(menu, p, PhoneMenu.INSERT_SIM);
+        ctx.assertTrue(Account.data(phone).getInt(Account.NUMBER) == number
+            && Account.data(phone).getLong(Account.MONEY) == 1000, "sim lost account");
+        ctx.complete();
+    }
 }

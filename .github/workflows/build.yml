@@ -10,6 +10,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+      - run: bash ./gradlew runGametest --no-daemon
       - run: bash ./gradlew -p phones runGametest --no-daemon
       - name: client start
         run: |
