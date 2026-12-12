@@ -206,8 +206,12 @@ public final class Bank implements ModInitializer {
 
     private static void useTerminal(ServerPlayerEntity p, ServerWorld world, BlockPos pos) {
         Session s = ACTIVE.get(p.getUuid());
+        if (s == null && p.getMainHandStack().isOf(CARD)) {
+            insertCard(p, world, pos);
+            return;
+        }
         if (s == null || s.world != world || !s.pos.equals(pos) || !valid(p, s)) {
-            say(p, "Вставь карту: возьми её в руку и нажми ЛКМ по терминалу.");
+            say(p, "Вставь карту: возьми её в руку и нажми ПКМ по терминалу.");
             return;
         }
         if (s.page != COLLECT) {
