@@ -65,4 +65,28 @@ public final class CardTest implements FabricGameTest {
         inserted(ctx, p, "right click");
         ctx.complete();
     }
+
+    private Bank.Menu menu(ServerPlayerEntity p) { return (Bank.Menu) p.currentScreenHandler; }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void depositAndWithdraw(TestContext ctx) {
+        BlockPos pos = terminal(ctx);
+        ServerPlayerEntity p = player(ctx, pos);
+        int bill = Bank.COINS.length; // купюра 1 фьел
+        use(ctx, p, pos);
+        menu(p).onButtonClick(p, Bank.DEPOSIT);
+        p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Bank.denom(bill).item()));
+        use(ctx, p, pos);
+        ctx.assertTrue(p.getMainHandStack().isEmpty(), "bill was not accepted");
+        use(ctx, p, pos);
+        menu(p).onButtonClick(p, Bank.CONFIRM);
+        ctx.assertTrue(menu(p).balance == 100, "deposit not credited");
+        menu(p).onButtonClick(p, Bank.OPEN_WITHDRAW);
+        menu(p).onButtonClick(p, Bank.TAKE + bill);
+        ctx.assertTrue(menu(p).balance == 0, "withdrawal not debited");
+        ctx.assertTrue(p.getInventory().count(Bank.denom(bill).item()) == 1, "bill not given");
+        menu(p).onButtonClick(p, Bank.FINISH);
+        ctx.assertTrue(p.getInventory().count(Bank.CARD) == 1, "card not returned");
+        ctx.complete();
+    }
 }
