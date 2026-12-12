@@ -53,6 +53,7 @@ public final class Phones implements ModInitializer {
         for (int i = 0; i < MODELS.length; i++) {
             PHONES.add(register(MODELS[i], new PhoneItem(new Item.Settings().maxCount(1), i)));
         }
+        Towers.register();
         Registry.register(Registries.ITEM_GROUP, id("main"), FabricItemGroup.builder()
             .displayName(Text.translatable("itemGroup.fyevulphone"))
             .icon(() -> new ItemStack(PHONES.get(PHONES.size() - 1)))
@@ -62,6 +63,7 @@ public final class Phones implements ModInitializer {
                 entries.add(SOCKET_ITEM);
                 entries.add(CHARGER);
                 entries.add(CABLE);
+                for (Item tower : Towers.ITEMS) entries.add(tower);
             })
             .build());
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {

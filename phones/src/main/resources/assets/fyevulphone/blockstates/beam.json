@@ -1,0 +1,11 @@
+{
+ "variants": {
+  "axis=x": {
+   "model": "fyevulphone:block/beam"
+  },
+  "axis=z": {
+   "model": "fyevulphone:block/beam",
+   "y": 90
+  }
+ }
+}

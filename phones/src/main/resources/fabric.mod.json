@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "fyevulphone",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "name": "ФьевулПхон: телефоны",
   "environment": "*",
   "entrypoints": {

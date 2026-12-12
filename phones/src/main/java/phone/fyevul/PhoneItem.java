@@ -100,7 +100,7 @@ final class PhoneItem extends Item {
                 return TypedActionResult.success(phone, false);
             }
             user.openHandledScreen(new SimpleNamedScreenHandlerFactory(
-                (syncId, inventory, p) -> new PhoneMenu(syncId, phone, hand, model, world),
+                (syncId, inventory, p) -> new PhoneMenu(syncId, phone, hand, model, world, p),
                 phone.getName()));
         }
         return TypedActionResult.success(phone, world.isClient);

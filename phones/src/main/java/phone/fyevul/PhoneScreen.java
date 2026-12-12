@@ -22,7 +22,7 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
     }
 
     private int state() {
-        return Objects.hash(handler.screen(), handler.apps(), handler.hasPin(), handler.charge() == 0);
+        return Objects.hash(handler.screen(), handler.number(), handler.apps(), handler.hasPin(), handler.charge() == 0);
     }
 
     private boolean keypadShown() {
@@ -41,7 +41,7 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
     }
 
     private void icon(int place, String texture, String label, int id) {
-        addDrawableChild(new AppIcon(x + 14 + 56 * (place % 2), y + 34 + 52 * (place / 2),
+        addDrawableChild(new AppIcon(x + 14 + 56 * (place % 2), y + 28 + 46 * (place / 2),
             texture, label, id));
     }
 
@@ -76,8 +76,14 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
             case PhoneMenu.STORE -> {
                 for (int app = 0; app < PhoneData.APPS.length; app++) {
                     boolean has = PhoneData.installed(handler.apps(), app);
-                    button(has ? "Удалить" : "Установить", 19, 64 + 46 * app, 90,
-                        (has ? PhoneMenu.UNINSTALL : PhoneMenu.INSTALL) + app);
+                    button((has ? "× " : "+ ") + PhoneData.APPS[app] + " · " + PhoneData.APP_GB[app] + " ГБ",
+                        7, 46 + 22 * app, 114, (has ? PhoneMenu.UNINSTALL : PhoneMenu.INSTALL) + app);
+                }
+            }
+            case PhoneMenu.APP + 3 -> {
+                for (int i = 0; i < Account.TARIFFS.length; i++) {
+                    button(Account.TARIFFS[i] + " · " + Account.PRICE[i] + " фьел", 7, 112 + 22 * i, 114,
+                        PhoneMenu.TARIFF + i);
                 }
             }
             case PhoneMenu.APP + 2 -> {
@@ -160,6 +166,11 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
     @Override protected void drawForeground(DrawContext c, int mx, int my) {
         String battery = (handler.charging() ? "⚡ " : "") + handler.charge() + "%";
         line(c, battery, 118 - textRenderer.getWidth(battery), 14, handler.charge() > 20 ? WHITE : RED);
+        if (handler.charge() > 0 && handler.screen() != PhoneMenu.NO_SIM && handler.screen() != PhoneMenu.LOCK) {
+            for (int i = 0; i < 4; i++) { // палочки связи
+                c.fill(10 + 4 * i, 19 - 2 * i, 13 + 4 * i, 21, i < handler.signal() ? WHITE : 0x60ffffff);
+            }
+        }
         if (handler.charge() == 0) {
             center(c, "Разряжен", 100, RED);
             center(c, "Подключите зарядку", 114, GREY);
@@ -185,11 +196,11 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
             }
             case PhoneMenu.STORE -> {
                 center(c, PhoneData.store(handler.model()), 31, WHITE);
-                for (int app = 0; app < PhoneData.APPS.length; app++) {
-                    center(c, PhoneData.APPS[app] + " · " + PhoneData.APP_GB[app] + " ГБ", 52 + 46 * app, WHITE);
-                }
-                if (handler.message() == PhoneMenu.NO_SPACE) center(c, "Мало памяти", 178, RED);
+                center(c, "+ поставить", 162, GREY);
+                center(c, "× удалить", 172, GREY);
+                if (handler.message() == PhoneMenu.NO_SPACE) center(c, "Мало памяти", 182, RED);
             }
+            case PhoneMenu.APP + 3 -> internet(c);
             case PhoneMenu.APP -> clock(c);
             case PhoneMenu.APP + 1 -> compass(c);
             case PhoneMenu.APP + 2 -> {
@@ -199,6 +210,17 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
             }
             default -> {}
         }
+    }
+
+    private void internet(DrawContext c) {
+        center(c, "ФьевИн", 31, WHITE);
+        center(c, "Номер " + handler.number(), 45, GREY);
+        center(c, "Счёт " + handler.money() + " фьел", 58, WHITE);
+        center(c, handler.minutes() > 0 ? "Тариф: " + handler.minutes() + " мин" : "Тарифа нет", 71,
+            handler.minutes() > 0 ? GREEN : RED);
+        center(c, handler.signal() > 0 ? "Связь " + handler.signal() + "/4" : "Нет сети", 84, GREY);
+        if (handler.message() == PhoneMenu.NO_MONEY) center(c, "Мало денег", 98, RED);
+        if (handler.message() == PhoneMenu.BOUGHT) center(c, "Подключено", 98, GREEN);
     }
 
     private void pin(DrawContext c, String title) {
