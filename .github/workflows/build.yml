@@ -10,8 +10,10 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - run: bash ./gradlew runGametest --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: fyevulbank-jar
-          path: build/libs/*.jar
+      - run: bash ./gradlew -p phones runGametest --no-daemon
+      - name: client start
+        run: |
+          timeout 420 xvfb-run -a bash ./gradlew -p phones runClient --no-daemon > client.log 2>&1 || true
+          grep -nE 'fyevulphone|atlas/blocks|GLFW|ERROR|Exception' client.log | head -40 || true
+          grep -q 'atlas/blocks' client.log
+          ! grep -E '(Unable to load model|Missing textures|Exception).*fyevulphone' client.log
