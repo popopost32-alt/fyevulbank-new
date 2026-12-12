@@ -22,12 +22,13 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
     }
 
     private int state() {
-        return Objects.hash(handler.screen(), handler.number(), handler.apps(), handler.hasPin(), handler.charge() == 0);
+        return Objects.hash(handler.screen(), handler.callState(), handler.number(), handler.apps(), handler.hasPin(), handler.charge() == 0);
     }
 
     private boolean keypadShown() {
         int screen = handler.screen();
-        return screen == PhoneMenu.LOCK || screen == PhoneMenu.PIN_NEW || screen == PhoneMenu.PIN_REPEAT;
+        return screen == PhoneMenu.LOCK || screen == PhoneMenu.PIN_NEW || screen == PhoneMenu.PIN_REPEAT
+            || screen == PhoneMenu.APP + 4 && handler.callState() == Calls.NONE;
     }
 
     private void click(int id) {
@@ -93,6 +94,24 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
                         MapView.scale = MapView.scale >= 4 ? 1 : MapView.scale * 2;
                         clearAndInit();
                     }));
+            }
+            case PhoneMenu.APP + 4 -> {
+                switch (handler.callState()) {
+                    case Calls.NONE -> button("Вызвать", 29, 168, 70, PhoneMenu.CALL);
+                    case Calls.INCOMING -> {
+                        button("Принять", 7, 112, 114, PhoneMenu.ACCEPT);
+                        button("Отклонить", 7, 134, 114, PhoneMenu.HANGUP);
+                    }
+                    case Calls.ACTIVE -> {
+                        addDrawableChild(new PhoneButton(x + 7, y + 112, 114,
+                            VoiceClient.muted ? "Включить микр." : "Выключить микр.", handler.model(), () -> {
+                                VoiceClient.muted = !VoiceClient.muted;
+                                clearAndInit();
+                            }));
+                        button("Завершить", 7, 134, 114, PhoneMenu.HANGUP);
+                    }
+                    default -> button("Сбросить", 7, 134, 114, PhoneMenu.HANGUP);
+                }
             }
             default -> {}
         }
@@ -201,6 +220,7 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
                 if (handler.message() == PhoneMenu.NO_SPACE) center(c, "Мало памяти", 182, RED);
             }
             case PhoneMenu.APP + 3 -> internet(c);
+            case PhoneMenu.APP + 4 -> call(c);
             case PhoneMenu.APP -> clock(c);
             case PhoneMenu.APP + 1 -> compass(c);
             case PhoneMenu.APP + 2 -> {
@@ -210,6 +230,32 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
             }
             default -> {}
         }
+    }
+
+    private void call(DrawContext c) {
+        center(c, "Звонок", 31, WHITE);
+        center(c, "Мой: " + handler.number(), 45, GREY);
+        if (handler.callState() == Calls.NONE) {
+            center(c, handler.dialed() == 0 ? "Наберите номер" : String.valueOf(handler.dialed()), 63,
+                handler.dialed() == 0 ? GREY : WHITE);
+            String error = switch (handler.message()) {
+                case PhoneMenu.NO_TARIFF -> "Нет тарифа";
+                case PhoneMenu.NO_NET -> "Нет сети";
+                case PhoneMenu.UNAVAILABLE -> "Недоступен";
+                case PhoneMenu.BUSY -> "Занято";
+                default -> "";
+            };
+            center(c, error, 73, RED);
+            return;
+        }
+        String title = switch (handler.callState()) {
+            case Calls.OUTGOING -> "Звоним...";
+            case Calls.INCOMING -> "Вам звонит";
+            default -> "Разговор";
+        };
+        center(c, title, 68, GREEN);
+        center(c, String.valueOf(handler.peer()), 82, WHITE);
+        if (handler.callState() == Calls.ACTIVE && VoiceClient.noMicrophone) center(c, "Нет микрофона", 96, RED);
     }
 
     private void internet(DrawContext c) {

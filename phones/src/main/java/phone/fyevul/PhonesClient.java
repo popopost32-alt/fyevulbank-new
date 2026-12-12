@@ -6,6 +6,7 @@ import net.minecraft.client.gui.screen.ingame.HandledScreens;
 
 public final class PhonesClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
+        VoiceClient.register();
         HandledScreens.register(Phones.MENU, PhoneScreen::new);
         BlockEntityRendererFactories.register(Phones.SOCKET_ENTITY, context -> new SocketRenderer());
     }
