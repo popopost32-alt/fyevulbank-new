@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "facing=north,charger=false,cable=false": {
+      "model": "fyevulphone:block/socket",
+      "y": 0
+    },
+    "facing=north,charger=false,cable=true": {
+      "model": "fyevulphone:block/socket",
+      "y": 0
+    },
+    "facing=north,charger=true,cable=false": {
+      "model": "fyevulphone:block/socket_charger",
+      "y": 0
+    },
+    "facing=north,charger=true,cable=true": {
+      "model": "fyevulphone:block/socket_cable",
+      "y": 0
+    },
+    "facing=east,charger=false,cable=false": {
+      "model": "fyevulphone:block/socket",
+      "y": 90
+    },
+    "facing=east,charger=false,cable=true": {
+      "model": "fyevulphone:block/socket",
+      "y": 90
+    },
+    "facing=east,charger=true,cable=false": {
+      "model": "fyevulphone:block/socket_charger",
+      "y": 90
+    },
+    "facing=east,charger=true,cable=true": {
+      "model": "fyevulphone:block/socket_cable",
+      "y": 90
+    },
+    "facing=south,charger=false,cable=false": {
+      "model": "fyevulphone:block/socket",
+      "y": 180
+    },
+    "facing=south,charger=false,cable=true": {
+      "model": "fyevulphone:block/socket",
+      "y": 180
+    },
+    "facing=south,charger=true,cable=false": {
+      "model": "fyevulphone:block/socket_charger",
+      "y": 180
+    },
+    "facing=south,charger=true,cable=true": {
+      "model": "fyevulphone:block/socket_cable",
+      "y": 180
+    },
+    "facing=west,charger=false,cable=false": {
+      "model": "fyevulphone:block/socket",
+      "y": 270
+    },
+    "facing=west,charger=false,cable=true": {
+      "model": "fyevulphone:block/socket",
+      "y": 270
+    },
+    "facing=west,charger=true,cable=false": {
+      "model": "fyevulphone:block/socket_charger",
+      "y": 270
+    },
+    "facing=west,charger=true,cable=true": {
+      "model": "fyevulphone:block/socket_cable",
+      "y": 270
+    }
+  }
+}

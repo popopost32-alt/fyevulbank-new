@@ -5,5 +5,8 @@
   "item.fyevulphone.samfon": "Самфон",
   "item.fyevulphone.huafon": "Хуафон",
   "item.fyevulphone.tehfon": "Техфон",
-  "item.fyevulphone.fyevulphon": "ФьевулПхон"
+  "item.fyevulphone.fyevulphon": "ФьевулПхон",
+  "block.fyevulphone.socket": "Розетка",
+  "item.fyevulphone.charger": "Блок зарядки",
+  "item.fyevulphone.cable": "Кабель зарядки"
 }
