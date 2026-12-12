@@ -69,7 +69,7 @@ public final class ClientSmoke implements ClientModInitializer {
                 });
             }
             int[] clicks = {1, 2, 6, 12, 7, 12, 8, 10, 21, 22, 23, 24, 21, 22, 23, 24, 12, 12,
-                3, 30, 31, 12, 50, 12, 51, 12, 3, 32, 12, 52, 12, 3, 33, 12, 53, 60, 12};
+                3, 30, 31, 12, 50, 12, 51, 12, 3, 32, 12, 52, 12, 3, 33, 12, 53, 60, 12, 3, 34, 12, 54, 21, 22, 23, 70, 13, 12};
             if (ticks >= 200 && client.currentScreen instanceof PhoneScreen screen) {
                 seen |= 1 << screen.getScreenHandler().screen();
                 int step = (ticks - 200) / 8;
@@ -77,7 +77,7 @@ public final class ClientSmoke implements ClientModInitializer {
                     client.interactionManager.clickButton(screen.getScreenHandler().syncId, clicks[step]);
                 }
             }
-            if (ticks == 200 + 8 * 46) {
+            if (ticks == 200 + 8 * 55) {
                 int worst = 0;
                 for (int model = 0; model < 5; model++) {
                     int height = 46;
@@ -91,6 +91,9 @@ public final class ClientSmoke implements ClientModInitializer {
                 System.out.println("SMOKE aboutBottom=" + worst + " eject="
                     + client.textRenderer.getWidth("Вытянуть сим-карту")
                     + " map=" + MapView.painted + " seen=" + Integer.toBinaryString(seen));
+                VoiceClient.set(client, true);
+                VoiceClient.set(client, false);
+                System.out.println("SMOKE voice ok");
                 client.scheduleStop();
             }
         });

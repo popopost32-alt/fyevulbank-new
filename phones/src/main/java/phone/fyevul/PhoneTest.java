@@ -192,4 +192,51 @@ public final class PhoneTest implements FabricGameTest {
             && Account.data(phone).getLong(Account.MONEY) == 1000, "sim lost account");
         ctx.complete();
     }
+
+    private ServerPlayerEntity caller(TestContext ctx, BlockPos at, boolean tariff) {
+        ServerPlayerEntity p = ctx.createMockCreativeServerPlayerInWorld();
+        p.getInventory().clear();
+        p.setNoGravity(true);
+        p.refreshPositionAndAngles(at.getX(), at.getY(), at.getZ(), 0, 0);
+        ItemStack phone = new ItemStack(Phones.PHONES.get(1));
+        p.setStackInHand(Hand.MAIN_HAND, phone);
+        p.getInventory().insertStack(new ItemStack(Phones.SIM));
+        PhoneMenu menu = open(ctx, p);
+        press(menu, p, PhoneMenu.INSERT_SIM, PhoneMenu.OPEN_STORE, PhoneMenu.INSTALL + 4,
+            PhoneMenu.BACK, PhoneMenu.OPEN_APP + 4);
+        if (tariff) {
+            net.minecraft.component.type.NbtComponent.set(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+                phone, n -> n.putLong(Account.UNTIL, 1_000_000_000L));
+        }
+        return p;
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "calls", tickLimit = 200)
+    public void calls(TestContext ctx) {
+        BlockPos base = ctx.getAbsolutePos(new BlockPos(3, 2, 3));
+        net.minecraft.server.world.ServerWorld world = ctx.getWorld();
+        ServerPlayerEntity a = caller(ctx, base.add(2, 0, 0), true);
+        ServerPlayerEntity b = caller(ctx, base.add(0, 0, 2), false);
+        PhoneMenu menu = (PhoneMenu) a.currentScreenHandler;
+        int number = Account.data(b.getMainHandStack()).getInt(Account.NUMBER);
+        for (char c : String.valueOf(number).toCharArray()) press(menu, a, PhoneMenu.DIGIT + c - '0');
+        press(menu, a, PhoneMenu.CALL);
+        ctx.assertTrue(menu.message() == PhoneMenu.NO_NET, "call without towers");
+        world.setBlockState(base, Towers.CORES[0].getDefaultState());
+        Towers.CORES[0].onPlaced(world, base, Towers.CORES[0].getDefaultState(), a, ItemStack.EMPTY);
+        press(menu, a, PhoneMenu.CALL);
+        ctx.assertTrue(Calls.state(a.getUuid()) == Calls.OUTGOING, "no outgoing: " + menu.message());
+        ctx.assertTrue(Calls.state(b.getUuid()) == Calls.INCOMING, "no incoming");
+        press((PhoneMenu) b.currentScreenHandler, b, PhoneMenu.ACCEPT);
+        ctx.assertTrue(Calls.state(a.getUuid()) == Calls.ACTIVE, "not accepted");
+        ctx.runAtTick(45, () -> {
+            ctx.assertTrue(Calls.state(a.getUuid()) == Calls.ACTIVE, "call dropped by itself");
+            world.removeBlock(base, false);
+        });
+        ctx.runAtTick(90, () -> {
+            ctx.assertTrue(Calls.state(a.getUuid()) == Calls.NONE && Calls.state(b.getUuid()) == Calls.NONE,
+                "call survived without signal");
+            ctx.complete();
+        });
+    }
 }
