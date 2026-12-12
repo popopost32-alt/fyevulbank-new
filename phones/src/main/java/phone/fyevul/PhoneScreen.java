@@ -4,12 +4,12 @@ import java.util.Objects;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.PressableWidget;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.RotationAxis;
 
 final class PhoneScreen extends HandledScreen<PhoneMenu> {
     private static final int WHITE = 0xffffffff, GREY = 0xff9aa6b8, RED = 0xffff7070, GREEN = 0xff80f0a0;
@@ -37,8 +37,7 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
     }
 
     private void button(String label, int dx, int dy, int width, int id) {
-        addDrawableChild(ButtonWidget.builder(Text.literal(label), b -> click(id))
-            .dimensions(x + dx, y + dy, width, 18).build());
+        addDrawableChild(new PhoneButton(x + dx, y + dy, width, label, handler.model(), () -> click(id)));
     }
 
     private void icon(int place, String texture, String label, int id) {
@@ -81,6 +80,14 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
                         (has ? PhoneMenu.UNINSTALL : PhoneMenu.INSTALL) + app);
                 }
             }
+            case PhoneMenu.APP + 2 -> {
+                if (client != null) MapView.update(client);
+                addDrawableChild(new PhoneButton(x + 29, y + 172, 70,
+                    "1:" + MapView.scale, handler.model(), () -> {
+                        MapView.scale = MapView.scale >= 4 ? 1 : MapView.scale * 2;
+                        clearAndInit();
+                    }));
+            }
             default -> {}
         }
         if (keypadShown()) {
@@ -99,6 +106,9 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
     @Override protected void handledScreenTick() {
         super.handledScreenTick();
         if (state() != built) clearAndInit();
+        // карта обновляется дважды в секунду
+        if (handler.screen() == PhoneMenu.APP + 2 && client != null && client.world != null
+            && client.world.getTime() % 10 == 0) MapView.update(client);
     }
 
     @Override public boolean charTyped(char chr, int modifiers) {
@@ -121,7 +131,20 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
                 x + 6, y + 10, 0, 0, 116, 204, 116, 204);
             if (handler.screen() != PhoneMenu.HOME) c.fill(x + 6, y + 26, x + 122, y + 214, 0xea101722);
         }
+        if (handler.screen() == PhoneMenu.APP + 2 && handler.charge() > 0) map(c);
         c.fill(x + 50, y + 4, x + 78, y + 7, 0xff2e2e36); // динамик
+    }
+
+    private void map(DrawContext c) {
+        int left = x + 10, top = y + 28;
+        c.drawTexture(MapView.ID, left, top, 0, 0, MapView.WIDTH, MapView.HEIGHT, MapView.WIDTH, MapView.HEIGHT);
+        if (client == null || client.player == null) return;
+        // стрелка в центре показывает, куда смотрит игрок
+        c.getMatrices().push();
+        c.getMatrices().translate(left + MapView.WIDTH / 2f, top + MapView.HEIGHT / 2f, 0);
+        c.getMatrices().multiply(RotationAxis.POSITIVE_Z.rotationDegrees(client.player.getYaw() + 180));
+        for (int i = 0; i < 6; i++) c.fill(-i / 2 - 1, i - 4, i / 2 + 1, i - 3, 0xffff3030);
+        c.getMatrices().pop();
     }
 
     private void center(DrawContext c, String text, int ty, int color) {
@@ -163,10 +186,15 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
                 for (int app = 0; app < PhoneData.APPS.length; app++) {
                     center(c, PhoneData.APPS[app] + " · " + PhoneData.APP_GB[app] + " ГБ", 52 + 46 * app, WHITE);
                 }
-                if (handler.message() == PhoneMenu.NO_SPACE) center(c, "Мало памяти", 160, RED);
+                if (handler.message() == PhoneMenu.NO_SPACE) center(c, "Мало памяти", 178, RED);
             }
             case PhoneMenu.APP -> clock(c);
             case PhoneMenu.APP + 1 -> compass(c);
+            case PhoneMenu.APP + 2 -> {
+                if (client != null && client.player != null) {
+                    center(c, client.player.getBlockX() + "  " + client.player.getBlockZ(), 162, WHITE);
+                }
+            }
             default -> {}
         }
     }
