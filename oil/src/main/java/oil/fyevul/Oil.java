@@ -68,6 +68,9 @@ public final class Oil implements ModInitializer {
         String[] names = {"asphalt_unit", "diesel_unit", "kerosene_unit", "fuel_unit", "bitumen_unit"};
         for (int i = 0; i < 5; i++) MACHINES[i] = placed(names[i], new Big.Core(metal(), Big.MACHINE + i));
     }
+    static final Road ASPHALT = placed("asphalt", new Road(AbstractBlock.Settings.create().strength(1.5f)));
+    static final Item PAINT_CAN = item("paint_can", new Paint.Can(new Item.Settings().maxCount(1)));
+    static final Item BRUSH = item("paint_brush", new Paint.Brush(new Item.Settings().maxCount(1)));
     static final Item SCANNER = item("scanner", new ScannerItem(new Item.Settings().maxCount(1)));
     static final Item REFINERY = item("refinery", new Refinery.RefineryItem(new Item.Settings().maxCount(1)));
 
@@ -95,6 +98,9 @@ public final class Oil implements ModInitializer {
                 entries.add(TANK);
                 entries.add(CHIMNEY);
                 entries.add(REFINERY);
+                entries.add(ASPHALT);
+                entries.add(PAINT_CAN);
+                entries.add(BRUSH);
                 entries.add(OIL_SAND);
             })
             .build());

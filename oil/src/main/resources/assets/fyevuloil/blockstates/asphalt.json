@@ -1,0 +1,124 @@
+{
+ "variants": {
+  "facing=north,mark=0": {
+   "model": "fyevuloil:block/asphalt"
+  },
+  "facing=east,mark=0": {
+   "model": "fyevuloil:block/asphalt",
+   "y": 90
+  },
+  "facing=south,mark=0": {
+   "model": "fyevuloil:block/asphalt",
+   "y": 180
+  },
+  "facing=west,mark=0": {
+   "model": "fyevuloil:block/asphalt",
+   "y": 270
+  },
+  "facing=north,mark=1": {
+   "model": "fyevuloil:block/asphalt_1"
+  },
+  "facing=east,mark=1": {
+   "model": "fyevuloil:block/asphalt_1",
+   "y": 90
+  },
+  "facing=south,mark=1": {
+   "model": "fyevuloil:block/asphalt_1",
+   "y": 180
+  },
+  "facing=west,mark=1": {
+   "model": "fyevuloil:block/asphalt_1",
+   "y": 270
+  },
+  "facing=north,mark=2": {
+   "model": "fyevuloil:block/asphalt_2"
+  },
+  "facing=east,mark=2": {
+   "model": "fyevuloil:block/asphalt_2",
+   "y": 90
+  },
+  "facing=south,mark=2": {
+   "model": "fyevuloil:block/asphalt_2",
+   "y": 180
+  },
+  "facing=west,mark=2": {
+   "model": "fyevuloil:block/asphalt_2",
+   "y": 270
+  },
+  "facing=north,mark=3": {
+   "model": "fyevuloil:block/asphalt_3"
+  },
+  "facing=east,mark=3": {
+   "model": "fyevuloil:block/asphalt_3",
+   "y": 90
+  },
+  "facing=south,mark=3": {
+   "model": "fyevuloil:block/asphalt_3",
+   "y": 180
+  },
+  "facing=west,mark=3": {
+   "model": "fyevuloil:block/asphalt_3",
+   "y": 270
+  },
+  "facing=north,mark=4": {
+   "model": "fyevuloil:block/asphalt_4"
+  },
+  "facing=east,mark=4": {
+   "model": "fyevuloil:block/asphalt_4",
+   "y": 90
+  },
+  "facing=south,mark=4": {
+   "model": "fyevuloil:block/asphalt_4",
+   "y": 180
+  },
+  "facing=west,mark=4": {
+   "model": "fyevuloil:block/asphalt_4",
+   "y": 270
+  },
+  "facing=north,mark=5": {
+   "model": "fyevuloil:block/asphalt_5"
+  },
+  "facing=east,mark=5": {
+   "model": "fyevuloil:block/asphalt_5",
+   "y": 90
+  },
+  "facing=south,mark=5": {
+   "model": "fyevuloil:block/asphalt_5",
+   "y": 180
+  },
+  "facing=west,mark=5": {
+   "model": "fyevuloil:block/asphalt_5",
+   "y": 270
+  },
+  "facing=north,mark=6": {
+   "model": "fyevuloil:block/asphalt_6"
+  },
+  "facing=east,mark=6": {
+   "model": "fyevuloil:block/asphalt_6",
+   "y": 90
+  },
+  "facing=south,mark=6": {
+   "model": "fyevuloil:block/asphalt_6",
+   "y": 180
+  },
+  "facing=west,mark=6": {
+   "model": "fyevuloil:block/asphalt_6",
+   "y": 270
+  },
+  "facing=north,mark=7": {
+   "model": "fyevuloil:block/asphalt_7"
+  },
+  "facing=east,mark=7": {
+   "model": "fyevuloil:block/asphalt_7",
+   "y": 90
+  },
+  "facing=south,mark=7": {
+   "model": "fyevuloil:block/asphalt_7",
+   "y": 180
+  },
+  "facing=west,mark=7": {
+   "model": "fyevuloil:block/asphalt_7",
+   "y": 270
+  }
+ }
+}

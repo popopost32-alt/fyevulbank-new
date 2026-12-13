@@ -1,0 +1,12 @@
+{
+ "parent": "minecraft:block/cube",
+ "textures": {
+  "particle": "fyevuloil:block/asphalt",
+  "up": "fyevuloil:block/asphalt",
+  "down": "fyevuloil:block/asphalt",
+  "north": "fyevuloil:block/asphalt",
+  "south": "fyevuloil:block/asphalt",
+  "east": "fyevuloil:block/asphalt",
+  "west": "fyevuloil:block/asphalt"
+ }
+}

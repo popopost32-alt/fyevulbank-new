@@ -49,7 +49,7 @@ public final class OilClient implements ClientModInitializer {
             matrices.pop();
         });
         BuiltinItemRendererRegistry.INSTANCE.register(Oil.REFINERY, (stack, mode, matrices, consumers, light, overlay) -> {
-            fit(matrices, 1f / 270, 1f / 140, 0, 25, 125);
+            fit(matrices, 1f / 165, 1f / 100, 0, 25, 75);
             draw(plant, matrices, consumers, light, overlay);
             matrices.pop();
         });

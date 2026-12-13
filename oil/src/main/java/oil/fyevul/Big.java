@@ -170,7 +170,15 @@ final class Big {
 
         void use(ServerWorld world, BlockPos pos, PlayerEntity player) {
             if (world.getBlockEntity(pos) instanceof TankEntity tank) {
+                ItemStack hand = player.getMainHandStack();
                 if (player.isSneaking()) tank.drain();
+                else if (tank.fluid == Fluid.ASPHALT && tank.amount >= TankEntity.PER_BLOCKS
+                        && (hand.isEmpty() || hand.isOf(Oil.ASPHALT.asItem()))) {
+                    tank.take(TankEntity.PER_BLOCKS);
+                    player.getInventory().offerOrDrop(new ItemStack(Oil.ASPHALT, 16));
+                    player.sendMessage(Text.literal("Получено 16 блоков асфальта. В башне " + tank.amount + " л"), true);
+                    return;
+                }
                 player.sendMessage(Text.literal("Резервуар: " + tank.fluid.title + " " + tank.amount + " / "
                     + TankEntity.CAPACITY + " л §7(присядь и нажми, чтобы слить)"), true);
             } else if (world.getBlockEntity(pos) instanceof WellEntity well) {
@@ -281,7 +289,7 @@ final class Big {
     }
 
     static final class TankEntity extends BlockEntity implements Pipes.Port {
-        static final int CAPACITY = 64000;
+        static final int CAPACITY = 64000, PER_BLOCKS = 100;
         Fluid fluid = Fluid.NONE;
         int amount;
 
@@ -309,6 +317,15 @@ final class Big {
                 if (amount == 0) fluid = Fluid.NONE;
                 changed();
             }
+        }
+
+        void take(int liters) {
+            amount -= liters;
+            if (amount <= 0) {
+                amount = 0;
+                fluid = Fluid.NONE;
+            }
+            changed();
         }
 
         void drain() {
