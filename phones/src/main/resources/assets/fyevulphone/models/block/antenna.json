@@ -1,10 +1,8 @@
 {
  "textures": {
-  "red": "fyevulphone:block/red",
-  "white": "fyevulphone:block/white",
-  "steel": "fyevulphone:block/steel",
-  "dark": "fyevulphone:block/dark",
-  "particle": "fyevulphone:block/steel"
+  "c": "minecraft:block/light_gray_concrete",
+  "d": "fyevulphone:block/dark",
+  "particle": "minecraft:block/light_gray_concrete"
  },
  "elements": [
   {
@@ -15,59 +13,27 @@
    ],
    "to": [
     13,
-    3,
+    2.5,
     13
    ],
    "faces": {
     "north": {
-     "texture": "#dark"
+     "texture": "#c"
     },
     "south": {
-     "texture": "#dark"
+     "texture": "#c"
     },
     "east": {
-     "texture": "#dark"
+     "texture": "#c"
     },
     "west": {
-     "texture": "#dark"
+     "texture": "#c"
     },
     "up": {
-     "texture": "#dark"
+     "texture": "#c"
     },
     "down": {
-     "texture": "#dark"
-    }
-   }
-  },
-  {
-   "from": [
-    6.5,
-    3,
-    6.5
-   ],
-   "to": [
-    9.5,
-    16,
-    9.5
-   ],
-   "faces": {
-    "north": {
-     "texture": "#steel"
-    },
-    "south": {
-     "texture": "#steel"
-    },
-    "east": {
-     "texture": "#steel"
-    },
-    "west": {
-     "texture": "#steel"
-    },
-    "up": {
-     "texture": "#steel"
-    },
-    "down": {
-     "texture": "#steel"
+     "texture": "#c"
     }
    }
   }
