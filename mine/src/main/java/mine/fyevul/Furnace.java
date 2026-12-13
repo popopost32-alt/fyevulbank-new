@@ -38,7 +38,7 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.World;
 
-/** Огромная доменная печь: постройка из блоков и пульт с меню впереди. */
+/** Огромные печи (доменная и алюминиевая): постройка из блоков и пульт с меню впереди. */
 final class Furnace {
     static final int TIME = 80; // тиков на один слиток
     static final DirectionProperty FACING = Properties.HORIZONTAL_FACING;
@@ -63,7 +63,71 @@ final class Furnace {
         }
     }
 
-    static Map<Cell, Block> plan() {
+    static Map<Cell, Block> plan(Core panel) {
+        Map<Cell, Block> p = panel.alu ? potroom() : blast();
+        p.put(new Cell(-1, 1, 0), Blocks.POLISHED_BLACKSTONE);
+        p.put(new Cell(1, 1, 0), Blocks.POLISHED_BLACKSTONE);
+        p.put(new Cell(0, 1, 0), panel);
+        return p;
+    }
+
+    /** Алюминиевая печь: цех с электролизными ваннами, подстанция и силосы. */
+    private static Map<Cell, Block> potroom() {
+        Map<Cell, Block> p = new LinkedHashMap<>();
+        for (int u = -10; u <= 10; u++) {
+            for (int v = 0; v <= 18; v++) p.put(new Cell(u, 0, v), Blocks.SMOOTH_STONE);
+        }
+        for (int u = -6; u <= 6; u++) {
+            for (int v = 2; v <= 16; v++) {
+                boolean side = Math.abs(u) == 6, end = v == 2 || v == 16;
+                for (int h = 1; h <= 8; h++) {
+                    if (!side && !end) continue;
+                    if (v == 2 && Math.abs(u) <= 4 && h <= 6) continue; // открытый фасад, видно ванны
+                    Block wall = h == 7 ? Blocks.BLUE_CONCRETE
+                        : h >= 3 && h <= 5 && (u + v) % 3 != 0 ? Blocks.LIGHT_BLUE_STAINED_GLASS : Blocks.WHITE_CONCRETE;
+                    p.put(new Cell(u, h, v), wall);
+                }
+                p.put(new Cell(u, 9, v), Blocks.LIGHT_GRAY_CONCRETE);
+                if (Math.abs(u) <= 2) { // вытяжной фонарь на крыше
+                    if (Math.abs(u) == 2 || end) p.put(new Cell(u, 10, v), Blocks.IRON_BLOCK);
+                    p.put(new Cell(u, 11, v), Blocks.GRAY_CONCRETE);
+                }
+            }
+        }
+        for (int side : new int[] {-1, 1}) { // ванны и медные шины
+            for (int v = 4; v <= 13; v += 3) {
+                for (int u = 2; u <= 4; u++) {
+                    for (int dv = 0; dv <= 1; dv++) {
+                        p.put(new Cell(side * u, 1, v + dv), Blocks.POLISHED_ANDESITE);
+                        p.put(new Cell(side * u, 2, v + dv), u == 3 ? Blocks.SHROOMLIGHT : Blocks.IRON_BLOCK);
+                    }
+                }
+            }
+            for (int v = 3; v <= 15; v++) p.put(new Cell(side * 5, 3, v), Blocks.CUT_COPPER);
+        }
+        for (int v = 5; v <= 11; v += 3) { // подстанция
+            for (int u = -10; u <= -8; u++) {
+                p.put(new Cell(u, 1, v), Blocks.GRAY_CONCRETE);
+                p.put(new Cell(u, 2, v), Blocks.IRON_BLOCK);
+            }
+            p.put(new Cell(-9, 3, v), Blocks.CUT_COPPER);
+            p.put(new Cell(-9, 4, v), Blocks.LIGHTNING_ROD);
+            p.put(new Cell(-7, 3, v), Blocks.CUT_COPPER);
+        }
+        for (int v : new int[] {5, 11}) { // силосы с глинозёмом
+            disc(p, 9, v, 1.5, 1, 13, Blocks.WHITE_CONCRETE);
+            disc(p, 9, v, 1.5, 7, 7, Blocks.IRON_BLOCK);
+            disc(p, 9, v, 1, 14, 14, Blocks.LIGHT_GRAY_CONCRETE);
+        }
+        for (int h = 1; h <= 22; h++) { // труба
+            disc(p, 0, 18, 0.5, h, h, (h / 3) % 2 == 0 ? Blocks.RED_CONCRETE : Blocks.WHITE_CONCRETE);
+        }
+        p.put(new Cell(0, 23, 18), Blocks.HAY_BLOCK);
+        p.put(new Cell(0, 24, 18), Blocks.CAMPFIRE);
+        return p;
+    }
+
+    private static Map<Cell, Block> blast() {
         Map<Cell, Block> p = new LinkedHashMap<>();
         for (int u = -7; u <= 7; u++) {
             for (int v = 0; v <= 13; v++) p.put(new Cell(u, 0, v), Blocks.POLISHED_DEEPSLATE);
@@ -98,30 +162,30 @@ final class Furnace {
                     : Blocks.MAGMA_BLOCK);
             }
         }
-        p.put(new Cell(-1, 1, 0), Blocks.POLISHED_BLACKSTONE);
-        p.put(new Cell(1, 1, 0), Blocks.POLISHED_BLACKSTONE);
-        p.put(new Cell(0, 1, 0), Mine.FURNACE);
         return p;
     }
 
     /** false — мешают блоки. */
-    static boolean build(World world, BlockPos ground, Direction forward) {
-        Map<Cell, Block> plan = plan();
+    static boolean build(World world, BlockPos ground, Direction forward, Core panel) {
+        Map<Cell, Block> plan = plan(panel);
         for (Cell cell : plan.keySet()) {
             BlockPos at = cell.at(ground, forward);
             if (cell.h > 0 ? !world.getBlockState(at).isReplaceable() : world.getBlockEntity(at) != null) return false;
         }
         plan.forEach((cell, block) -> {
             BlockState state = block.getDefaultState();
-            if (block == Mine.FURNACE) state = state.with(FACING, forward.getOpposite());
+            if (block == panel) state = state.with(FACING, forward.getOpposite());
             world.setBlockState(cell.at(ground, forward), state, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
         });
         return true;
     }
 
     static final class Core extends Block implements BlockEntityProvider {
-        Core(Settings settings) {
+        final boolean alu;
+
+        Core(boolean alu, Settings settings) {
             super(settings);
+            this.alu = alu;
             setDefaultState(getDefaultState().with(FACING, Direction.NORTH).with(LIT, false));
         }
 
@@ -150,7 +214,7 @@ final class Furnace {
             if (!world.isClient && player.isCreative()) {
                 Direction forward = state.get(FACING).getOpposite();
                 BlockPos ground = pos.down();
-                plan().forEach((cell, block) -> {
+                plan(this).forEach((cell, block) -> {
                     BlockPos at = cell.at(ground, forward);
                     if (cell.h > 0 && !at.equals(pos) && world.getBlockState(at).isOf(block)) {
                         world.setBlockState(at, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
@@ -180,10 +244,10 @@ final class Furnace {
         }
     }
 
-    static ItemStack result(ItemStack ore) {
-        if (ore.isOf(Items.RAW_IRON) || ore.isOf(Items.IRON_INGOT)) return new ItemStack(Mine.STEEL);
-        if (ore.isOf(Mine.RAW_BAUXITE)) return new ItemStack(Mine.ALUMINIUM);
-        return ItemStack.EMPTY;
+    static ItemStack result(boolean alu, ItemStack ore) {
+        if (alu) return ore.isOf(Mine.RAW_BAUXITE) ? new ItemStack(Mine.ALUMINIUM) : ItemStack.EMPTY;
+        boolean iron = ore.isOf(Items.RAW_IRON) || ore.isOf(Items.IRON_INGOT);
+        return iron ? new ItemStack(Mine.STEEL) : ItemStack.EMPTY;
     }
 
     static boolean isFuel(ItemStack stack) { return stack.isOf(Items.COAL) || stack.isOf(Items.CHARCOAL); }
@@ -197,10 +261,12 @@ final class Furnace {
         };
         int progress;
 
+        private boolean alu() { return getCachedState().getBlock() instanceof Core core && core.alu; }
+
         Entity(BlockPos pos, BlockState state) { super(Mine.FURNACE_ENTITY, pos, state); }
 
         void tick() {
-            ItemStack out = result(items.getStack(0)), have = items.getStack(2);
+            ItemStack out = result(alu(), items.getStack(0)), have = items.getStack(2);
             boolean work = !out.isEmpty() && isFuel(items.getStack(1))
                 && (have.isEmpty() || have.isOf(out.getItem()) && have.getCount() < have.getMaxCount());
             progress = work ? progress + 1 : 0;
@@ -216,10 +282,10 @@ final class Furnace {
             if (state.get(LIT) != work) world.setBlockState(pos, state.with(LIT, work));
         }
 
-        @Override public Text getDisplayName() { return Text.literal("Доменная печь"); }
+        @Override public Text getDisplayName() { return Text.literal(alu() ? "Алюминиевая печь" : "Доменная печь"); }
 
         @Override public ScreenHandler createMenu(int syncId, PlayerInventory inventory, PlayerEntity player) {
-            return new Menu(syncId, inventory, items, new PropertyDelegate() {
+            return new Menu(syncId, inventory, alu(), items, new PropertyDelegate() {
                 @Override public int get(int index) { return progress; }
                 @Override public void set(int index, int value) {}
                 @Override public int size() { return 1; }
@@ -242,18 +308,20 @@ final class Furnace {
         private final Inventory items;
         final PropertyDelegate data;
         private final BlockPos pos;
+        final boolean alu;
 
-        Menu(int syncId, PlayerInventory inventory) {
-            this(syncId, inventory, new SimpleInventory(3), new ArrayPropertyDelegate(1), null);
+        Menu(int syncId, PlayerInventory inventory, boolean alu) {
+            this(syncId, inventory, alu, new SimpleInventory(3), new ArrayPropertyDelegate(1), null);
         }
 
-        Menu(int syncId, PlayerInventory inventory, Inventory items, PropertyDelegate data, BlockPos pos) {
-            super(Mine.FURNACE_MENU, syncId);
+        Menu(int syncId, PlayerInventory inventory, boolean alu, Inventory items, PropertyDelegate data, BlockPos pos) {
+            super(alu ? Mine.ALU_MENU : Mine.FURNACE_MENU, syncId);
+            this.alu = alu;
             this.items = items;
             this.data = data;
             this.pos = pos;
             addSlot(new Slot(items, 0, 44, 22) {
-                @Override public boolean canInsert(ItemStack stack) { return !result(stack).isEmpty(); }
+                @Override public boolean canInsert(ItemStack stack) { return !result(alu, stack).isEmpty(); }
             });
             addSlot(new Slot(items, 1, 44, 52) {
                 @Override public boolean canInsert(ItemStack stack) { return isFuel(stack); }
@@ -276,7 +344,7 @@ final class Furnace {
             ItemStack stack = slot.getStack(), before = stack.copy();
             if (index < 3) {
                 if (!insertItem(stack, 3, slots.size(), true)) return ItemStack.EMPTY;
-            } else if (!result(stack).isEmpty()) {
+            } else if (!result(alu, stack).isEmpty()) {
                 if (!insertItem(stack, 0, 1, false)) return ItemStack.EMPTY;
             } else if (!isFuel(stack) || !insertItem(stack, 1, 2, false)) {
                 return ItemStack.EMPTY;
@@ -287,21 +355,26 @@ final class Furnace {
         }
 
         @Override public boolean canUse(PlayerEntity player) {
-            return pos == null || player.getWorld().getBlockState(pos).isOf(Mine.FURNACE)
+            return pos == null || player.getWorld().getBlockState(pos).getBlock() instanceof Core
                 && player.squaredDistanceTo(pos.toCenterPos()) < 64;
         }
     }
 
     static final class FurnaceItem extends net.minecraft.item.Item {
-        FurnaceItem(Settings settings) { super(settings); }
+        private final Core panel;
+
+        FurnaceItem(Core panel, Settings settings) {
+            super(settings);
+            this.panel = panel;
+        }
 
         @Override public ActionResult useOnBlock(ItemUsageContext context) {
             PlayerEntity player = context.getPlayer();
             if (player == null || context.getWorld().isClient) return ActionResult.SUCCESS;
             if (!player.isCreative()) {
                 player.sendMessage(Text.literal("Печь ставится только в творческом режиме"), false);
-            } else if (!build(context.getWorld(), context.getBlockPos(), context.getHorizontalPlayerFacing())) {
-                player.sendMessage(Text.literal("Здесь мешают блоки: нужно свободное место 15×14 и 27 в высоту"), false);
+            } else if (!build(context.getWorld(), context.getBlockPos(), context.getHorizontalPlayerFacing(), panel)) {
+                player.sendMessage(Text.literal("Здесь мешают блоки: нужно свободное место примерно 21×19 и 27 в высоту"), false);
             }
             return ActionResult.SUCCESS;
         }

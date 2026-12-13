@@ -25,8 +25,14 @@ public final class Mine implements ModInitializer {
         return Registry.register(Registries.ITEM, id(name), item);
     }
 
-    static final Item COAL = item("coal_quarry", new Quarry.QuarryItem(false, new Item.Settings().maxCount(1)));
-    static final Item IRON = item("iron_quarry", new Quarry.QuarryItem(true, new Item.Settings().maxCount(1)));
+    static final Item COAL = item("coal_quarry", new Quarry.QuarryItem(Quarry.Type.COAL, new Item.Settings().maxCount(1)));
+    static final Item IRON = item("iron_quarry", new Quarry.QuarryItem(Quarry.Type.IRON, new Item.Settings().maxCount(1)));
+
+    private static Furnace.Core panel(String name, boolean alu) {
+        return Registry.register(Registries.BLOCK, id(name), new Furnace.Core(alu,
+            AbstractBlock.Settings.copy(Blocks.IRON_BLOCK).strength(-1, 3600000).dropsNothing()
+                .luminance(state -> state.get(Furnace.LIT) ? 13 : 0)));
+    }
 
     private static Ores.Ore ore(String name, String spentName, Block like) {
         Ores.Ore ore = Registry.register(Registries.BLOCK, id(name), new Ores.Ore(AbstractBlock.Settings.copy(like)));
@@ -44,14 +50,22 @@ public final class Mine implements ModInitializer {
     static final Item ALUMINIUM = item("aluminium_ingot", new Item(new Item.Settings()));
     static final Item RAW_BAUXITE = item("raw_bauxite", new Item(new Item.Settings()));
     static final Ores.Ore BAUXITE_ORE = ore("bauxite_ore", "spent_bauxite", Blocks.IRON_ORE);
-    static final Furnace.Core FURNACE = Registry.register(Registries.BLOCK, id("furnace"), new Furnace.Core(
-        AbstractBlock.Settings.copy(Blocks.IRON_BLOCK).strength(-1, 3600000).dropsNothing()
-            .luminance(state -> state.get(Furnace.LIT) ? 13 : 0)));
+    static final Item BAUXITE_QUARRY = item("bauxite_quarry",
+        new Quarry.QuarryItem(Quarry.Type.BAUXITE, new Item.Settings().maxCount(1)));
+    static final Furnace.Core FURNACE = panel("furnace", false);
+    static final Furnace.Core ALU_FURNACE = panel("alu_furnace", true);
     static final BlockEntityType<Furnace.Entity> FURNACE_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE,
-        id("furnace"), BlockEntityType.Builder.create(Furnace.Entity::new, FURNACE).build(null));
+        id("furnace"), BlockEntityType.Builder.create(Furnace.Entity::new, FURNACE, ALU_FURNACE).build(null));
     static final ScreenHandlerType<Furnace.Menu> FURNACE_MENU = Registry.register(Registries.SCREEN_HANDLER,
-        id("furnace"), new ScreenHandlerType<>(Furnace.Menu::new, FeatureFlags.VANILLA_FEATURES));
-    static final Item STEEL_FURNACE = item("steel_furnace", new Furnace.FurnaceItem(new Item.Settings().maxCount(1)));
+        id("furnace"), new ScreenHandlerType<>((syncId, inventory) -> new Furnace.Menu(syncId, inventory, false),
+            FeatureFlags.VANILLA_FEATURES));
+    static final ScreenHandlerType<Furnace.Menu> ALU_MENU = Registry.register(Registries.SCREEN_HANDLER,
+        id("alu_furnace"), new ScreenHandlerType<>((syncId, inventory) -> new Furnace.Menu(syncId, inventory, true),
+            FeatureFlags.VANILLA_FEATURES));
+    static final Item STEEL_FURNACE = item("steel_furnace", new Furnace.FurnaceItem(FURNACE,
+        new Item.Settings().maxCount(1)));
+    static final Item ALU_FURNACE_ITEM = item("aluminium_furnace", new Furnace.FurnaceItem(ALU_FURNACE,
+        new Item.Settings().maxCount(1)));
 
     @Override public void onInitialize() {
         Registry.register(Registries.ITEM_GROUP, id("main"), FabricItemGroup.builder()
@@ -60,10 +74,12 @@ public final class Mine implements ModInitializer {
             .entries((context, entries) -> {
                 entries.add(COAL);
                 entries.add(IRON);
+                entries.add(BAUXITE_QUARRY);
                 entries.add(COAL_ORE);
                 entries.add(IRON_ORE);
                 entries.add(DEEP_IRON_ORE);
                 entries.add(STEEL_FURNACE);
+                entries.add(ALU_FURNACE_ITEM);
                 entries.add(STEEL);
                 entries.add(BAUXITE_ORE);
                 entries.add(RAW_BAUXITE);
