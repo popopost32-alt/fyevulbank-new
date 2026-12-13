@@ -1,24 +1,25 @@
 {
-  "schemaVersion": 1,
-  "id": "fyevulbank",
-  "version": "0.3.0",
-  "name": "ФьевулБанк",
-  "environment": "*",
-  "entrypoints": {
-    "main": [
-      "bank.fyevul.Bank"
-    ],
-    "client": [
-      "bank.fyevul.BankClient"
-    ],
-    "fabric-gametest": [
-      "bank.fyevul.CardTest"
-    ]
-  },
-  "depends": {
-    "fabricloader": ">=0.16.14",
-    "fabric-api": ">=0.116.6",
-    "minecraft": "1.21.1",
-    "java": ">=21"
-  }
+ "schemaVersion": 1,
+ "id": "fyevulbank",
+ "version": "0.3.0",
+ "name": "ФьевулБанк",
+ "environment": "*",
+ "entrypoints": {
+  "main": [
+   "bank.fyevul.Bank"
+  ],
+  "client": [
+   "bank.fyevul.BankClient",
+   "oil.fyevul.OilSmoke"
+  ],
+  "fabric-gametest": [
+   "oil.fyevul.OilTest"
+  ]
+ },
+ "depends": {
+  "fabricloader": ">=0.16.14",
+  "fabric-api": ">=0.116.6",
+  "minecraft": "1.21.1",
+  "java": ">=21"
+ }
 }

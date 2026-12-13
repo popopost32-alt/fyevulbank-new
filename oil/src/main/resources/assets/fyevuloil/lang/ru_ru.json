@@ -1,0 +1,16 @@
+{
+ "itemGroup.fyevuloil": "ФьевулНефть",
+ "item.fyevuloil.scanner": "Сканер нефти",
+ "item.fyevuloil.refinery": "Нефтезавод (250×250)",
+ "block.fyevuloil.well": "Нефтяная скважина",
+ "block.fyevuloil.tank": "Башня-резервуар",
+ "block.fyevuloil.pipe": "Труба",
+ "block.fyevuloil.chimney": "Дымовая труба",
+ "block.fyevuloil.oil_sand": "Нефтяной пласт",
+ "block.fyevuloil.part": "Часть конструкции",
+ "block.fyevuloil.asphalt_unit": "Станок: асфальт",
+ "block.fyevuloil.diesel_unit": "Станок: дизель",
+ "block.fyevuloil.kerosene_unit": "Станок: керосин",
+ "block.fyevuloil.fuel_unit": "Станок: топливо",
+ "block.fyevuloil.bitumen_unit": "Станок: битум"
+}

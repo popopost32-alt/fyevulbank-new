@@ -1,0 +1,127 @@
+package oil.fyevul;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
+import net.minecraft.client.gui.screen.ingame.HandledScreens;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.block.entity.BlockEntityRenderer;
+import net.minecraft.client.render.block.entity.BlockEntityRendererFactories;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.state.property.Properties;
+import net.minecraft.util.math.RotationAxis;
+
+public final class OilClient implements ClientModInitializer {
+    static volatile int wellFrames, tankFrames; // для проверки, что всё рисуется
+
+    private static final Shapes BASE = Shapes.wellBase(), BEAM = Shapes.wellBeam(), CRANK = Shapes.wellCrank();
+
+    @Override public void onInitializeClient() {
+        HandledScreens.register(Oil.MENU, MachineScreen::new);
+        BlockEntityRendererFactories.register(Oil.WELL_ENTITY, context -> new WellRenderer());
+        BlockEntityRendererFactories.register(Oil.TANK_ENTITY, context -> new TankRenderer());
+
+        Shapes tank = Shapes.tank(Shapes.STEEL, 0), plant = Shapes.refinery();
+        BuiltinItemRendererRegistry.INSTANCE.register(Oil.WELL.asItem(), (stack, mode, matrices, consumers, light, overlay) -> {
+            fit(matrices, 1f / 10, 1f / 10, 0, 2.4f, 4.75f);
+            well(matrices, consumers, light, overlay, 0.6);
+            matrices.pop();
+        });
+        BuiltinItemRendererRegistry.INSTANCE.register(Oil.TANK.asItem(), (stack, mode, matrices, consumers, light, overlay) -> {
+            fit(matrices, 1f / 14, 1f / 14, 0, 7, 2);
+            draw(tank, matrices, consumers, light, overlay);
+            matrices.pop();
+        });
+        BuiltinItemRendererRegistry.INSTANCE.register(Oil.REFINERY, (stack, mode, matrices, consumers, light, overlay) -> {
+            fit(matrices, 1f / 270, 1f / 140, 0, 25, 125);
+            draw(plant, matrices, consumers, light, overlay);
+            matrices.pop();
+        });
+    }
+
+    private static void fit(MatrixStack matrices, float scale, float tall, float x, float y, float z) {
+        matrices.push();
+        matrices.translate(0.5, 0.5, 0.5);
+        matrices.scale(scale, tall, scale);
+        matrices.translate(-x, -y, -z);
+    }
+
+    private static void draw(Shapes shapes, MatrixStack matrices, VertexConsumerProvider consumers,
+                             int light, int overlay) {
+        VertexConsumer buffer = consumers.getBuffer(
+            RenderLayer.getEntityCutoutNoCull(Oil.id("textures/block/flat.png")));
+        MatrixStack.Entry entry = matrices.peek();
+        for (Shapes.Quad quad : shapes.quads) {
+            float[] p = quad.points();
+            float ax = p[6] - p[0], ay = p[7] - p[1], az = p[8] - p[2];
+            float bx = p[9] - p[3], by = p[10] - p[4], bz = p[11] - p[5];
+            float nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+            float length = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+            if (length < 1.0e-8f) continue;
+            float r = (quad.color() >> 16 & 255) / 255f, g = (quad.color() >> 8 & 255) / 255f,
+                b = (quad.color() & 255) / 255f;
+            for (int i = 0; i < 4; i++) {
+                buffer.vertex(entry.getPositionMatrix(), p[i * 3], p[i * 3 + 1], p[i * 3 + 2])
+                    .color(r, g, b, 1f).texture(i == 1 || i == 2 ? 1 : 0, i > 1 ? 1 : 0)
+                    .overlay(overlay).light(light).normal(entry, nx / length, ny / length, nz / length);
+            }
+        }
+    }
+
+    private static void well(MatrixStack matrices, VertexConsumerProvider consumers, int light, int overlay,
+                             double theta) {
+        double phi = Shapes.beamAngle(theta);
+        draw(BASE, matrices, consumers, light, overlay);
+        draw(Shapes.wellLinks(theta, phi), matrices, consumers, light, overlay);
+        matrices.push();
+        matrices.translate(0, Shapes.PIVOT_Y, Shapes.PIVOT_Z);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotation((float) -phi));
+        draw(BEAM, matrices, consumers, light, overlay);
+        matrices.pop();
+        matrices.push();
+        matrices.translate(0, Shapes.CRANK_Y, Shapes.CRANK_Z);
+        matrices.multiply(RotationAxis.POSITIVE_X.rotation((float) -theta));
+        draw(CRANK, matrices, consumers, light, overlay);
+        matrices.pop();
+    }
+
+    private static void turn(MatrixStack matrices, net.minecraft.block.entity.BlockEntity entity) {
+        matrices.push();
+        matrices.translate(0.5, 0, 0.5);
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(
+            -entity.getCachedState().get(Properties.HORIZONTAL_FACING).asRotation()));
+    }
+
+    private static final class WellRenderer implements BlockEntityRenderer<Big.WellEntity> {
+        @Override public void render(Big.WellEntity entity, float tickDelta, MatrixStack matrices,
+                                     VertexConsumerProvider consumers, int light, int overlay) {
+            if (!entity.getCachedState().contains(Properties.LIT) || entity.getWorld() == null) return;
+            wellFrames++;
+            turn(matrices, entity);
+            double theta = entity.getCachedState().get(Properties.LIT)
+                ? (entity.getWorld().getTime() % 100000 + tickDelta) * 0.12 : 0.6;
+            well(matrices, consumers, light, overlay, theta);
+            matrices.pop();
+        }
+
+        @Override public boolean rendersOutsideBoundingBox(Big.WellEntity entity) { return true; }
+        @Override public int getRenderDistance() { return 128; }
+    }
+
+    private static final class TankRenderer implements BlockEntityRenderer<Big.TankEntity> {
+        @Override public void render(Big.TankEntity entity, float tickDelta, MatrixStack matrices,
+                                     VertexConsumerProvider consumers, int light, int overlay) {
+            if (!entity.getCachedState().contains(Properties.HORIZONTAL_FACING)) return;
+            tankFrames++;
+            turn(matrices, entity);
+            int color = entity.fluid == Fluid.NONE ? Shapes.STEEL : entity.fluid.color;
+            draw(Shapes.tank(color, (double) entity.amount / Big.TankEntity.CAPACITY),
+                matrices, consumers, light, overlay);
+            matrices.pop();
+        }
+
+        @Override public boolean rendersOutsideBoundingBox(Big.TankEntity entity) { return true; }
+        @Override public int getRenderDistance() { return 192; }
+    }
+}
