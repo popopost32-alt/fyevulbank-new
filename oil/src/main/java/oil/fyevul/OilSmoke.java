@@ -50,12 +50,12 @@ public final class OilSmoke implements ClientModInitializer {
                 p.teleport(w, p.getX(), 150, p.getZ(), 0, 10);
                 BlockPos at = p.getBlockPos().add(0, 0, 6);
                 for (var block : new Big.Core[] {Oil.WELL, Oil.TANK}) {
-                    BlockPos core = at.add(block == Oil.WELL ? 3 : -3, 0, 0);
+                    BlockPos core = block == Oil.WELL ? at.add(3, 0, 0) : at.add(-3, 0, 1);
                     var state = block.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.SOUTH);
                     w.setBlockState(core, state);
                     block.onPlaced(w, core, state, p, ItemStack.EMPTY);
                 }
-                for (int x = -2; x <= 2; x++) w.setBlockState(at.add(x, 0, 0), Oil.PIPE.getDefaultState());
+                for (int x = -3; x <= 2; x++) w.setBlockState(at.add(x, 0, 0), Oil.PIPE.getDefaultState());
                 w.setBlockState(at, Oil.MACHINES[1].getDefaultState());
                 w.setBlockState(at.add(0, 0, 2), Oil.CHIMNEY.getDefaultState());
                 ((MachineBlock.MachineEntity) w.getBlockEntity(at)).accept(Fluid.OIL, 2000);
