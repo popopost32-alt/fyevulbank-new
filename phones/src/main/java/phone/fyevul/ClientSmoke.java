@@ -75,15 +75,17 @@ public final class ClientSmoke implements ClientModInitializer {
                 });
             }
             int[] clicks = {1, 2, 6, 12, 7, 12, 8, 10, 21, 22, 23, 24, 21, 22, 23, 24, 12, 12,
-                3, 30, 31, 12, 50, 12, 51, 12, 3, 32, 12, 52, 12, 3, 33, 12, 53, 60, 12, 3, 34, 12, 54, 21, 22, 23, 70, 13, 12};
+                3, 30, 31, 12, 50, 12, 51, 12, 3, 32, 12, 52, 12, 3, 33, 12, 53, 60, 12, 3, 34, 12, 54, 21, 22, 23, 70, 13, 12,
+                3, 35, 36, 37, 38, 12, 4, 55, 12, 56, 12, 57, 12, 58, 12, 12};
             if (ticks >= 200 && client.currentScreen instanceof PhoneScreen screen) {
                 seen |= 1 << screen.getScreenHandler().screen();
                 int step = (ticks - 200) / 8;
+                if ((ticks - 200) % 8 == 4) screen.keyPressed(262, 0, 0); // стрелка вправо
                 if ((ticks - 200) % 8 == 0 && step < clicks.length) {
                     client.interactionManager.clickButton(screen.getScreenHandler().syncId, clicks[step]);
                 }
             }
-            if (ticks == 200 + 8 * 55) {
+            if (ticks == 200 + 8 * 68) {
                 int worst = 0;
                 for (int model = 0; model < 5; model++) {
                     int height = 46;
@@ -97,6 +99,9 @@ public final class ClientSmoke implements ClientModInitializer {
                 System.out.println("SMOKE aboutBottom=" + worst + " eject="
                     + client.textRenderer.getWidth("Вытянуть сим-карту")
                     + " map=" + MapView.painted + " seen=" + Integer.toBinaryString(seen));
+                if ((seen >> 15 & 31) == 31 && GameView.tetris.started && !GameView.cards.mine.isEmpty()) {
+                    System.out.println("SMOKE games ok");
+                }
                 VoiceClient.set(client, true);
                 VoiceClient.set(client, false);
                 System.out.println("SMOKE voice ok towers=" + TowerRenderer.frames);

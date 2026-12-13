@@ -19,4 +19,5 @@ jobs:
           grep -qE 'SMOKE aboutBottom=.* map=[1-9]' client.log
           grep -qE 'SMOKE cable frames=[1-9]' client.log
           grep -qE 'SMOKE voice ok towers=[1-9]' client.log
+          grep -q 'SMOKE games ok' client.log
           ! grep -E '(Unable to load model|Missing textures|Exception).*fyevulphone' client.log
