@@ -13,18 +13,25 @@ public final class OilTest implements FabricGameTest {
     public void refine(TestContext ctx) {
         ServerWorld w = ctx.getWorld();
         BlockPos a = ctx.getAbsolutePos(new BlockPos(1, 2, 1));
+        Pipes.PipeBlock oil = Oil.PIPES[0], diesel = Oil.PIPES[Fluid.DIESEL.ordinal() - 1];
         w.setBlockState(a, Oil.TANK.getDefaultState());
-        w.setBlockState(a.east(1), Oil.PIPE.getDefaultState());
-        w.setBlockState(a.east(2), Oil.PIPE.getDefaultState());
+        w.setBlockState(a.east(1), oil.getDefaultState());
+        w.setBlockState(a.east(2), oil.getDefaultState());
         w.setBlockState(a.east(3), Oil.MACHINES[1].getDefaultState());
-        w.setBlockState(a.east(4), Oil.PIPE.getDefaultState());
+        w.setBlockState(a.east(4), diesel.getDefaultState());
         w.setBlockState(a.east(5), Oil.TANK.getDefaultState());
+        w.setBlockState(a.east(2).south(), Oil.MACHINES[3].getDefaultState()); // второй станок на той же трубе
         Big.TankEntity raw = (Big.TankEntity) w.getBlockEntity(a);
         Big.TankEntity product = (Big.TankEntity) w.getBlockEntity(a.east(5));
-        var machine = (MachineBlock.MachineEntity) w.getBlockEntity(a.east(3));
+        var machine = (MachineEntity) w.getBlockEntity(a.east(3));
+        var second = (MachineEntity) w.getBlockEntity(a.east(2).south());
         raw.accept(Fluid.OIL, 1200);
         for (int i = 0; i < 6; i++) raw.supply();
-        ctx.assertTrue(machine.oil == 1200, "oil in machine " + machine.oil);
+        ctx.assertTrue(machine.oil == 600 && second.oil == 600, "split " + machine.oil + " " + second.oil);
+        raw.accept(Fluid.OIL, 1200);
+        for (int i = 0; i < 6; i++) raw.supply();
+        ctx.assertTrue(!Pipes.connects(oil.getDefaultState(), Fluid.DIESEL), "pipe kinds mix");
+        ctx.assertTrue(Pipes.push(w, a.east(3), Fluid.KEROSENE, 100, 1) == 0, "wrong pipe carried kerosene");
         ctx.assertTrue(machine.start(), "start");
         Cooking c = machine.cooking;
         while (c.state == Cooking.COOKING) {
@@ -51,17 +58,19 @@ public final class OilTest implements FabricGameTest {
         w.setBlockState(at.south(), Oil.PIPE.getDefaultState());
         w.setBlockState(at.south(2), Oil.TANK.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.SOUTH));
         Big.WellEntity well = (Big.WellEntity) w.getBlockEntity(at);
-        int before = Deposits.get(w).left(d);
         well.pump();
         well.pump();
         Big.TankEntity tank = (Big.TankEntity) w.getBlockEntity(at.south(2));
         ctx.assertTrue(tank.fluid == Fluid.OIL && tank.amount >= 200, "tank " + tank.amount);
-        ctx.assertTrue(Deposits.get(w).left(d) < before, "deposit not used");
-        BlockPos part = at.add(Big.cells(Big.WELL, Direction.NORTH).get(0));
+        w.removeBlock(at.south(), false);
+        well.pump();
+        ctx.assertTrue(well.stored >= 100, "reservoir " + well.stored);
+        var cells = Big.cells(Big.WELL, Direction.NORTH);
+        BlockPos part = at.add(cells.get(cells.size() - 1)); // клетка резервуара
         ctx.assertTrue(w.getBlockState(part).isOf(Oil.PART), "no parts");
         w.removeBlock(part, false);
         ctx.assertTrue(w.getBlockState(at).isAir(), "core not removed");
-        for (BlockPos cell : Big.cells(Big.WELL, Direction.NORTH)) {
+        for (BlockPos cell : cells) {
             ctx.assertTrue(!w.getBlockState(at.add(cell)).isOf(Oil.PART), "part left");
         }
         ctx.complete();
@@ -76,9 +85,28 @@ public final class OilTest implements FabricGameTest {
         ctx.addInstantFinalTask(() -> {
             ctx.assertTrue(!Refinery.building(), "still building");
             // смотрит на юг: u растёт на восток, v — на юг
-            ctx.assertTrue(w.getBlockState(at.add(-115, 3, 30)).isOf(net.minecraft.block.Blocks.BRICKS), "no hall wall");
-            ctx.assertTrue(w.getBlockState(at.add(60, 49, 190)).isOf(Oil.CHIMNEY), "no chimney");
-            ctx.assertTrue(w.getBlockState(at.add(-60, 5, 60)).isAir(), "hall not empty");
+            ctx.assertTrue(w.getBlockState(at.add(-118, 3, 30)).isOf(net.minecraft.block.Blocks.BRICKS), "no hall wall");
+            ctx.assertTrue(w.getBlockState(at.add(-105, 49, 180)).isOf(Oil.CHIMNEY), "no chimney");
+            ctx.assertTrue(w.getBlockState(at.add(23, 1, 16)).isOf(net.minecraft.block.Blocks.STONE_BRICK_STAIRS), "no stairs");
+            ctx.assertTrue(w.getBlockState(at.add(Refinery.machineU(0), 1, 49)).get(Properties.SOUTH), "pipe not joined");
+            for (int x = -10; x <= 1; x++) {
+                for (int z = 0; z <= 7; z++) w.getChunk((at.getX() >> 4) + x, (at.getZ() >> 4) + z);
+            }
+            Big.TankEntity raw = (Big.TankEntity) w.getBlockEntity(at.add(-108, 1, 30));
+            raw.accept(Fluid.OIL, 2000);
+            for (int i = 0; i < 10; i++) raw.supply();
+            ctx.assertTrue(Pipes.push(w, at.add(-108, 1, 13), Fluid.OIL, 500, 0) == 500, "inlet");
+            for (int i = 0; i < 5; i++) {
+                BlockPos core = at.add(Refinery.machineU(i), 1, Refinery.MACHINE_V);
+                var machine = (MachineEntity) w.getBlockEntity(core);
+                ctx.assertTrue(machine != null && machine.oil == 500, "machine " + i + " oil " + (machine == null ? -1 : machine.oil));
+                for (BlockPos cell : Big.cells(Big.MACHINE + i, Direction.SOUTH)) {
+                    ctx.assertTrue(w.getBlockState(core.add(cell)).isOf(Oil.PART), "machine " + i + " part");
+                }
+                ctx.assertTrue(Pipes.push(w, core, machine.product, 100, 1) == 100, "no output pipe " + i);
+                var out = (Big.TankEntity) w.getBlockEntity(at.add(Refinery.machineU(i) + 4, 1, 66));
+                ctx.assertTrue(out.fluid == machine.product, "tank " + i + " " + out.fluid);
+            }
             System.out.println("SMOKE refinery ms=" + (System.currentTimeMillis() - began));
         });
     }

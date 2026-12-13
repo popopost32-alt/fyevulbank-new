@@ -22,6 +22,13 @@ import net.minecraft.world.level.LevelInfo;
 public final class OilSmoke implements ClientModInitializer {
     private int ticks, clicks;
     private boolean started;
+    private BlockPos menu;
+
+    private static void place(ServerWorld w, ServerPlayerEntity p, Big.Core block, BlockPos at) {
+        var state = block.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.SOUTH);
+        w.setBlockState(at, state);
+        block.onPlaced(w, at, state, p, ItemStack.EMPTY);
+    }
 
     @Override public void onInitializeClient() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -48,37 +55,28 @@ public final class OilSmoke implements ClientModInitializer {
                 p.getAbilities().flying = true;
                 p.sendAbilitiesUpdate();
                 p.teleport(w, p.getX(), 150, p.getZ(), 0, 10);
-                BlockPos at = p.getBlockPos().add(0, 0, 6);
-                for (var block : new Big.Core[] {Oil.WELL, Oil.TANK}) {
-                    BlockPos core = block == Oil.WELL ? at.add(3, 0, 0) : at.add(-3, 0, 1);
-                    var state = block.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.SOUTH);
-                    w.setBlockState(core, state);
-                    block.onPlaced(w, core, state, p, ItemStack.EMPTY);
-                }
-                for (int x = -3; x <= 2; x++) w.setBlockState(at.add(x, 0, 0), Oil.PIPE.getDefaultState());
-                w.setBlockState(at, Oil.MACHINES[1].getDefaultState());
-                w.setBlockState(at.add(0, 0, 2), Oil.CHIMNEY.getDefaultState());
-                ((MachineBlock.MachineEntity) w.getBlockEntity(at)).accept(Fluid.OIL, 2000);
+                menu = p.getBlockPos().add(0, 0, 6);
+                place(w, p, Oil.WELL, menu.add(8, 0, 0));
+                place(w, p, Oil.TANK, menu.add(-8, 0, 0));
+                place(w, p, Oil.MACHINES[1], menu);
+                for (int i = 0; i < 5; i++) place(w, p, Oil.MACHINES[i], menu.add(-16 + 8 * i, 0, 10));
+                w.setBlockState(menu.add(-1, 0, 0), Oil.PIPES[0].getDefaultState());
+                w.setBlockState(menu.add(1, 0, 0), Oil.PIPES[2].getDefaultState());
+                w.setBlockState(menu.add(0, 0, -3), Oil.CHIMNEY.getDefaultState());
+                ((MachineEntity) w.getBlockEntity(menu)).accept(Fluid.OIL, 2000);
                 p.getInventory().setStack(1, new ItemStack(Oil.WELL));
                 p.getInventory().setStack(2, new ItemStack(Oil.TANK));
                 p.getInventory().setStack(3, new ItemStack(Oil.REFINERY));
                 p.getInventory().setStack(4, new ItemStack(Oil.MACHINES[0]));
-                p.getInventory().setStack(5, new ItemStack(Oil.PIPE));
+                p.getInventory().setStack(5, new ItemStack(Oil.PIPES[2]));
                 p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Oil.SCANNER));
             });
             if (ticks == 140) server.execute(() -> {
                 ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
                 ServerWorld w = p.getServerWorld();
                 p.getMainHandStack().use(w, p, Hand.MAIN_HAND);
-                for (BlockPos pos : BlockPos.iterateOutwards(p.getBlockPos(), 12, 6, 12)) {
-                    if (w.getBlockState(pos).isOf(Oil.MACHINES[1])) {
-                        BlockPos found = pos.toImmutable();
-                        p.teleport(w, found.getX() + 0.5, found.getY() + 1, found.getZ() - 2, 0, 10);
-                        w.getBlockState(found).onUse(w, p,
-                            new BlockHitResult(found.toCenterPos(), Direction.UP, found, false));
-                        break;
-                    }
-                }
+                p.teleport(w, menu.getX() + 0.5, menu.getY() + 1, menu.getZ() - 2, 0, 10);
+                w.getBlockState(menu).onUse(w, p, new BlockHitResult(menu.toCenterPos(), Direction.UP, menu, false));
             });
             if (client.currentScreen instanceof MachineScreen screen && ticks % 20 == 0) {
                 client.interactionManager.clickButton(screen.getScreenHandler().syncId,
@@ -88,8 +86,8 @@ public final class OilSmoke implements ClientModInitializer {
                 int temp = client.currentScreen instanceof MachineScreen screen
                     ? screen.getScreenHandler().get(MachineMenu.TEMP) : -1;
                 System.out.println("SMOKE oil well=" + OilClient.wellFrames + " tank=" + OilClient.tankFrames
-                    + " puffs=" + ChimneyBlock.puffs + " temp=" + temp);
-                if (OilClient.wellFrames > 0 && OilClient.tankFrames > 0 && ChimneyBlock.puffs > 0 && temp > 20) {
+                    + " machines=" + OilClient.machineFrames + " puffs=" + ChimneyBlock.puffs + " temp=" + temp);
+                if (OilClient.wellFrames > 0 && OilClient.tankFrames > 0 && OilClient.machineFrames > 0 && ChimneyBlock.puffs > 0 && temp > 20) {
                     System.out.println("SMOKE oil ok");
                 }
                 client.scheduleStop();
