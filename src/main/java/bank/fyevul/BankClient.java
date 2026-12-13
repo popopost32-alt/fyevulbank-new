@@ -4,13 +4,48 @@ import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.ingame.HandledScreens;
-import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
+import net.minecraft.client.gui.widget.PressableWidget;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.text.Text;
 
 public final class BankClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         HandledScreens.register(Bank.MENU, TerminalScreen::new);
+    }
+
+    private static final int ACCENT = 0xff56c9bd;
+
+    private static void rounded(DrawContext c, int x0, int y0, int x1, int y1, int color) {
+        c.fill(x0 + 2, y0, x1 - 2, y1, color);
+        c.fill(x0, y0 + 2, x0 + 2, y1 - 2, color);
+        c.fill(x1 - 2, y0 + 2, x1, y1 - 2, color);
+    }
+
+    /** Плоская скруглённая кнопка, такая же, как на телефоне. */
+    private static final class BankButton extends PressableWidget {
+        private final Runnable action;
+
+        BankButton(int x, int y, int width, String label, Runnable action) {
+            super(x, y, width, 19, Text.literal(label));
+            this.action = action;
+        }
+
+        @Override public void onPress() { action.run(); }
+
+        @Override protected void renderWidget(DrawContext c, int mx, int my, float delta) {
+            int x = getX(), y = getY(), right = x + getWidth(), bottom = y + getHeight();
+            boolean lit = active && isSelected();
+            rounded(c, x, y, right, bottom, active ? ACCENT : 0xff3a4a5c);
+            rounded(c, x + 1, y + 1, right - 1, bottom - 1, lit ? 0xff33506e : 0xff1b2838);
+            c.drawCenteredTextWithShadow(MinecraftClient.getInstance().textRenderer, getMessage(),
+                x + getWidth() / 2, y + 6, !active ? 0xff6c7888 : lit ? ACCENT : 0xffffffff);
+        }
+
+        @Override protected void appendClickableNarrations(NarrationMessageBuilder builder) {
+            appendDefaultNarrations(builder);
+        }
     }
 
     private static final class TerminalScreen extends HandledScreen<Bank.Menu> {
@@ -55,17 +90,18 @@ public final class BankClient implements ClientModInitializer {
             }
         }
 
-        private ButtonWidget button(String label, int dx, int dy, int w, int id) {
-            return addDrawableChild(ButtonWidget.builder(Text.literal(label), b -> {
+        private BankButton button(String label, int dx, int dy, int w, int id) {
+            return addDrawableChild(new BankButton(x + dx, y + dy, w, label, () -> {
                 if (id >= 0 && client != null && client.interactionManager != null) {
                     client.interactionManager.clickButton(handler.syncId, id);
                 }
-            }).dimensions(x + dx, y + dy, w, 19).build());
+            }));
         }
 
         @Override protected void drawBackground(DrawContext c, float delta, int mx, int my) {
-            c.fill(x, y, x + backgroundWidth, y + backgroundHeight, 0xff172537);
-            c.fill(x, y, x + backgroundWidth, y + 3, 0xff56c9bd);
+            rounded(c, x - 2, y - 2, x + backgroundWidth + 2, y + backgroundHeight + 2, 0xff101014);
+            rounded(c, x, y, x + backgroundWidth, y + backgroundHeight, 0xff172537);
+            c.fill(x + 12, y + 2, x + 274, y + 4, ACCENT);
             c.fill(x + 12, y + 175, x + 274, y + 176, 0xff385977);
         }
 

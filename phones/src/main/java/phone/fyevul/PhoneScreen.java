@@ -14,6 +14,8 @@ import net.minecraft.util.math.RotationAxis;
 final class PhoneScreen extends HandledScreen<PhoneMenu> {
     private static final int WHITE = 0xffffffff, GREY = 0xff9aa6b8, RED = 0xffff7070, GREEN = 0xff80f0a0;
     private int built;
+    private int shown = -1;
+    private boolean storeGames; // вкладка магазина
 
     PhoneScreen(PhoneMenu menu, PlayerInventory inventory, Text title) {
         super(menu, inventory, title);
@@ -41,6 +43,12 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
         addDrawableChild(new PhoneButton(x + dx, y + dy, width, label, handler.model(), () -> click(id)));
     }
 
+    /** Номер открытой игры или -1. */
+    private int game() {
+        int game = handler.screen() - PhoneMenu.APP - PhoneData.FIRST_GAME;
+        return handler.charge() > 0 && game >= 0 && game < PhoneData.APPS.length - PhoneData.FIRST_GAME ? game : -1;
+    }
+
     private void icon(int place, String texture, String label, int id) {
         addDrawableChild(new AppIcon(x + 14 + 56 * (place % 2), y + 28 + 46 * (place / 2),
             texture, label, id));
@@ -51,6 +59,18 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
         built = state();
         if (handler.charge() == 0) return;
         int screen = handler.screen();
+        if (screen != shown) {
+            shown = screen;
+            if (game() >= 0) GameView.open(game());
+        }
+        if (game() >= 0) {
+            for (GameView.Control control : GameView.controls(game())) {
+                addDrawableChild(new PhoneButton(x + control.x(), y + control.y(), control.width(),
+                    control.label(), handler.model(), control.action()));
+            }
+            button("Назад", 7, 190, 55, PhoneMenu.BACK);
+            return;
+        }
         switch (screen) {
             case PhoneMenu.NO_SIM -> button("Вставить сим-карту", 7, 102, 114, PhoneMenu.INSERT_SIM);
             case PhoneMenu.HOME -> {
@@ -58,7 +78,16 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
                 icon(1, handler.model() == 0 ? "yabshop" : "storshop",
                     PhoneData.store(handler.model()), PhoneMenu.OPEN_STORE);
                 int place = 2;
-                for (int app = 0; app < PhoneData.APPS.length; app++) {
+                for (int app = 0; app < PhoneData.FIRST_GAME; app++) {
+                    if (PhoneData.installed(handler.apps(), app)) {
+                        icon(place++, PhoneData.APP_ICONS[app], PhoneData.APPS[app], PhoneMenu.OPEN_APP + app);
+                    }
+                }
+                if (PhoneData.anyGame(handler.apps())) icon(place, "games", "Игры", PhoneMenu.OPEN_GAMES);
+            }
+            case PhoneMenu.GAMES -> {
+                int place = 0;
+                for (int app = PhoneData.FIRST_GAME; app < PhoneData.APPS.length; app++) {
                     if (PhoneData.installed(handler.apps(), app)) {
                         icon(place++, PhoneData.APP_ICONS[app], PhoneData.APPS[app], PhoneMenu.OPEN_APP + app);
                     }
@@ -75,10 +104,14 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
                 if (handler.hasPin()) button("Убрать пароль", 7, 88, 114, PhoneMenu.REMOVE_PIN);
             }
             case PhoneMenu.STORE -> {
+                tab("Приложения", 7, 72, false);
+                tab("Игры", 81, 40, true);
+                int row = 0;
                 for (int app = 0; app < PhoneData.APPS.length; app++) {
+                    if (app >= PhoneData.FIRST_GAME != storeGames) continue;
                     boolean has = PhoneData.installed(handler.apps(), app);
                     button((has ? "× " : "+ ") + PhoneData.APPS[app] + " · " + PhoneData.APP_GB[app] + " ГБ",
-                        7, 46 + 22 * app, 114, (has ? PhoneMenu.UNINSTALL : PhoneMenu.INSTALL) + app);
+                        7, 64 + 21 * row++, 114, (has ? PhoneMenu.UNINSTALL : PhoneMenu.INSTALL) + app);
                 }
             }
             case PhoneMenu.APP + 3 -> {
@@ -128,9 +161,23 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
         }
     }
 
+    private void tab(String label, int dx, int width, boolean games) {
+        addDrawableChild(new PhoneButton(x + dx, y + 42, width, storeGames == games ? "• " + label : label,
+            handler.model(), () -> {
+                storeGames = games;
+                clearAndInit();
+            }));
+    }
+
+    @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (game() >= 0 && GameView.key(game(), keyCode)) return true;
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
     @Override protected void handledScreenTick() {
         super.handledScreenTick();
         if (state() != built) clearAndInit();
+        if (game() >= 0) GameView.tick(game());
         // карта обновляется дважды в секунду
         if (handler.screen() == PhoneMenu.APP + 2 && client != null && client.world != null
             && client.world.getTime() % 10 == 0) MapView.update(client);
@@ -215,9 +262,8 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
             }
             case PhoneMenu.STORE -> {
                 center(c, PhoneData.store(handler.model()), 31, WHITE);
-                center(c, "+ поставить", 162, GREY);
-                center(c, "× удалить", 172, GREY);
-                if (handler.message() == PhoneMenu.NO_SPACE) center(c, "Мало памяти", 182, RED);
+                boolean full = handler.message() == PhoneMenu.NO_SPACE;
+                center(c, full ? "Мало памяти" : "+ взять  × убрать", 176, full ? RED : GREY);
             }
             case PhoneMenu.APP + 3 -> internet(c);
             case PhoneMenu.APP + 4 -> call(c);
@@ -228,7 +274,8 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
                     center(c, client.player.getBlockX() + "  " + client.player.getBlockZ(), 162, WHITE);
                 }
             }
-            default -> {}
+            case PhoneMenu.GAMES -> center(c, "Игры", 31, WHITE);
+            default -> { if (game() >= 0) GameView.draw(c, textRenderer, game()); }
         }
     }
 
@@ -302,22 +349,24 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
         c.fill(10, 58, 10 + 108 * used / total, 66, 0xff50c8ff);
         line(c, "Занято " + used + " ГБ (" + percent + "%)", 10, 71, WHITE);
         line(c, "Свободно " + (total - used) + " ГБ", 10, 82, GREEN);
-        int ty = 100;
+        int ty = 96;
         ty = item(c, "Система", PhoneData.SYSTEM_GB, total, ty);
         ty = item(c, "Настройки", PhoneData.SETTINGS_GB, total, ty);
         ty = item(c, PhoneData.store(handler.model()), PhoneData.STORE_GB, total, ty);
+        int games = 0; // игры одной строкой, иначе список не помещается
         for (int app = 0; app < PhoneData.APPS.length; app++) {
-            if (PhoneData.installed(handler.apps(), app)) {
-                ty = item(c, PhoneData.APPS[app], PhoneData.APP_GB[app], total, ty);
-            }
+            if (!PhoneData.installed(handler.apps(), app)) continue;
+            if (app >= PhoneData.FIRST_GAME) games += PhoneData.APP_GB[app];
+            else ty = item(c, PhoneData.APPS[app], PhoneData.APP_GB[app], total, ty);
         }
+        if (games > 0) item(c, "Игры", games, total, ty);
     }
 
     private int item(DrawContext c, String name, int gb, int total, int ty) {
         String percent = Math.max(1, Math.round(100f * gb / total)) + "%";
         line(c, name, 10, ty, GREY);
         line(c, percent, 118 - textRenderer.getWidth(percent), ty, WHITE);
-        return ty + 11;
+        return ty + 10;
     }
 
     private void clock(DrawContext c) {
