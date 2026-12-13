@@ -16,8 +16,9 @@ jobs:
           timeout 600 xvfb-run -a bash ./gradlew -p oil runClient --no-daemon > oil.log 2>&1 || true
           grep -nE 'SMOKE|fyevuloil|Unreported|Crash|Exception' oil.log | head -30 || true
           grep -q 'SMOKE oil ok' oil.log
+          pip install --quiet --break-system-packages pillow
           for f in oil/run/screenshots/*.png; do
-            convert "$f" -resize '1000x>' -quality 70 shot.jpg
+            python3 -c "import sys; from PIL import Image; im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((1000,1000)); im.save('shot.jpg', quality=72)" "$f"
             echo "SHOT $(basename "$f" .png) BEGIN"; base64 -w 400 shot.jpg; echo "SHOT END"
           done
           ! grep -E '(Unable to load model|Missing textures|Exception).*fyevuloil' oil.log
