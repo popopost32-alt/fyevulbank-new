@@ -14,9 +14,9 @@ import net.minecraft.world.World;
 public final class PhoneMenu extends ScreenHandler {
     // экраны
     static final int NO_SIM = 0, LOCK = 1, HOME = 2, SETTINGS = 3, ABOUT = 4, MEMORY = 5,
-        SECURITY = 6, PIN_NEW = 7, PIN_REPEAT = 8, STORE = 9, APP = 10; // APP + номер приложения
+        SECURITY = 6, PIN_NEW = 7, PIN_REPEAT = 8, STORE = 9, APP = 10, GAMES = 19; // APP + номер приложения
     // кнопки
-    static final int INSERT_SIM = 1, OPEN_SETTINGS = 2, OPEN_STORE = 3, OPEN_ABOUT = 6,
+    static final int INSERT_SIM = 1, OPEN_SETTINGS = 2, OPEN_STORE = 3, OPEN_GAMES = 4, OPEN_ABOUT = 6,
         OPEN_MEMORY = 7, OPEN_SECURITY = 8, EJECT_SIM = 9, SET_PIN = 10, REMOVE_PIN = 11,
         BACK = 12, ERASE = 13, TARIFF = 60, CALL = 70, HANGUP = 71, ACCEPT = 72, DIGIT = 20, INSTALL = 30, UNINSTALL = 40, OPEN_APP = 50;
     static final int EMPTY = 0, INSERTED = 1, NO_CARD = 2; // состояние сим-карты
@@ -172,7 +172,13 @@ public final class PhoneMenu extends ScreenHandler {
             case HOME -> {
                 if (button == OPEN_SETTINGS) show(SETTINGS);
                 else if (button == OPEN_STORE) show(STORE);
+                else if (button == OPEN_GAMES && PhoneData.anyGame(apps.get())) show(GAMES);
                 else if (button >= OPEN_APP && button < OPEN_APP + PhoneData.APPS.length
+                    && PhoneData.installed(apps.get(), button - OPEN_APP)) show(APP + button - OPEN_APP);
+            }
+            case GAMES -> {
+                if (button == BACK) show(HOME);
+                else if (button >= OPEN_APP + PhoneData.FIRST_GAME && button < OPEN_APP + PhoneData.APPS.length
                     && PhoneData.installed(apps.get(), button - OPEN_APP)) show(APP + button - OPEN_APP);
             }
             case SETTINGS -> {
@@ -198,7 +204,10 @@ public final class PhoneMenu extends ScreenHandler {
                     message.set(Account.buy(phone, button - TARIFF, world.getServer()) ? BOUGHT : NO_MONEY);
                 }
             }
-            default -> { if (button == BACK) show(HOME); }
+            default -> {
+                boolean game = current >= APP + PhoneData.FIRST_GAME && current < APP + PhoneData.APPS.length;
+                if (button == BACK) show(game ? GAMES : HOME);
+            }
         }
         return true;
     }

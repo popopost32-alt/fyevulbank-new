@@ -6,10 +6,13 @@ final class PhoneData {
 
     static final int[] CAPACITY = {220, 240, 180, 128, 200}; // гигабайты
     static final int SYSTEM_GB = 24, SETTINGS_GB = 1, STORE_GB = 2;
-    static final String[] APPS = {"Часы", "Компас", "Карта", "ФьевИн", "Звонок"};
-    static final String[] APP_ICONS = {"clock", "compass", "map", "net", "call"};
-    static final int[] APP_GB = {6, 10, 14, 4, 8};
+    static final String[] APPS = {"Часы", "Компас", "Карта", "ФьевИн", "Звонок", "Змей", "Тетри", "22", "4092"};
+    static final String[] APP_ICONS = {"clock", "compass", "map", "net", "call", "snake", "tetris", "cards", "merge"};
+    static final int[] APP_GB = {6, 10, 14, 4, 8, 4, 5, 2, 3};
     static final int CALL_APP = 4;
+    static final int FIRST_GAME = 5; // приложения с этого номера лежат в папке «Игры»
+
+    static boolean anyGame(int mask) { return mask >> FIRST_GAME != 0; }
 
     static boolean installed(int mask, int app) { return (mask & (1 << app)) != 0; }
 
