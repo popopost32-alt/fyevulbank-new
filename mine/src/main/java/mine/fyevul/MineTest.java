@@ -42,7 +42,7 @@ public final class MineTest implements FabricGameTest {
                     vehicle |= Math.abs(theta - park) < 0.2;
                 }
                 if (!vehicle) {
-                    BlockPos head = origin.add(-u, (int) Math.ceil(surface), v);
+                    BlockPos head = origin.add(u, (int) Math.ceil(surface), v);
                     ctx.assertTrue(w.getBlockState(head).isAir() && w.getBlockState(head.up()).isAir(),
                         "blocked road at " + theta + " " + w.getBlockState(head));
                 }
