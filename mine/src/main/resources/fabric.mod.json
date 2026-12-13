@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "id": "fyevulmine",
- "version": "0.2.0",
+ "version": "0.3.0",
  "name": "ФьевулШахты",
  "environment": "*",
  "entrypoints": {
@@ -9,6 +9,7 @@
    "mine.fyevul.Mine"
   ],
   "client": [
+   "mine.fyevul.MineClient",
    "mine.fyevul.MineSmoke"
   ],
   "fabric-gametest": [

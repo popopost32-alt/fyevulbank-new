@@ -85,4 +85,33 @@ public final class MineTest implements FabricGameTest {
             ctx.complete();
         });
     }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    public void furnace(TestContext ctx) {
+        ServerWorld w = ctx.getWorld();
+        BlockPos ground = ctx.getAbsolutePos(BlockPos.ORIGIN).add(-600, 0, -600).withY(100);
+        w.getChunk(ground);
+        ctx.assertTrue(Furnace.build(w, ground, Direction.SOUTH), "build");
+        ctx.assertTrue(!Furnace.build(w, ground, Direction.SOUTH), "built over itself");
+        BlockPos panel = ground.up();
+        ctx.assertTrue(w.getBlockState(panel).isOf(Mine.FURNACE), "panel");
+        w.setChunkForced(panel.getX() >> 4, panel.getZ() >> 4, true);
+        var entity = (Furnace.Entity) w.getBlockEntity(panel);
+        entity.items.setStack(0, new ItemStack(Items.RAW_IRON, 2));
+        entity.items.setStack(1, new ItemStack(Items.COAL, 3));
+        for (int i = 0; i < 200; i++) entity.tick();
+        ItemStack out = entity.items.getStack(2);
+        ctx.assertTrue(out.isOf(Mine.STEEL) && out.getCount() == 2, "steel " + out);
+        ctx.assertTrue(entity.items.getStack(0).isEmpty() && entity.items.getStack(1).getCount() == 1, "inputs");
+        entity.items.setStack(2, ItemStack.EMPTY);
+        entity.items.setStack(0, new ItemStack(Mine.RAW_BAUXITE));
+        for (int i = 0; i < 90; i++) entity.tick();
+        ctx.assertTrue(entity.items.getStack(2).isOf(Mine.ALUMINIUM), "aluminium");
+        ServerPlayerEntity player = FakePlayer.get(w);
+        player.interactionManager.changeGameMode(GameMode.CREATIVE);
+        player.setPosition(panel.getX(), panel.getY(), panel.getZ() - 2);
+        player.interactionManager.tryBreakBlock(panel);
+        ctx.assertTrue(w.getBlockState(ground.south(6).up(3)).isAir(), "structure not removed");
+        ctx.complete();
+    }
 }

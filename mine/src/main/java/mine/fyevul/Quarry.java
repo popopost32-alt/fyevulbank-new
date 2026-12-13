@@ -28,7 +28,7 @@ final class Quarry {
     static final int DEPTH = 45, BENCH = 5, WIDTH = 6, LINING = 10;
     static final double START = -Math.PI / 2, TURNS = 3 * Math.PI;
 
-    enum Kind { RIM, BENCH, ROAD, BERM, POOL }
+    enum Kind { RIM, BENCH, ROAD, POOL }
 
     /** halves — глубина поверхности в половинах блока. */
     record Column(int halves, Kind kind, double s) {}
@@ -54,7 +54,7 @@ final class Quarry {
         for (double theta = t; theta <= TURNS; theta += 2 * Math.PI) {
             double h = DEPTH * theta / TURNS, off = s - roadAt(h);
             if (Math.abs(off) <= 3.5) {
-                return new Column((int) Math.round(h * 2), off > 2.4 && h > 3 && h < 40 ? Kind.BERM : Kind.ROAD, s);
+                return new Column((int) Math.round(h * 2), Kind.ROAD, s);
             }
         }
         if (s < -RIM) return null;
@@ -191,7 +191,7 @@ final class Quarry {
             int floor = c.kind == Kind.POOL ? -DEPTH - 2 : half ? -depth - 1 : -depth;
             for (int y = floor - LINING; y < floor; y++) set(u, y, v, rock(iron, wx, -y, wz));
             BlockState face = switch (c.kind) {
-                case ROAD, BERM -> (iron ? Blocks.GRANITE : Blocks.ANDESITE).getDefaultState();
+                case ROAD -> (iron ? Blocks.GRANITE : Blocks.ANDESITE).getDefaultState();
                 case RIM -> (c.s > -5 && c.s < -1 ? Blocks.COARSE_DIRT : Blocks.GRASS_BLOCK).getDefaultState();
                 default -> rock(iron, wx, -floor, wz);
             };
@@ -202,7 +202,6 @@ final class Quarry {
                 set(u, y++, v, Blocks.WATER.getDefaultState());
                 set(u, y++, v, Blocks.WATER.getDefaultState());
             }
-            if (c.kind == Kind.BERM && ((u + v) & 1) == 0) set(u, y++, v, Blocks.COBBLESTONE.getDefaultState());
             for (; y <= Math.max(6, surface); y++) set(u, y, v, Blocks.AIR.getDefaultState());
         }
 
