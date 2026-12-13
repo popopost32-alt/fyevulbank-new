@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/orientable", "textures": {"front": "fyevulmine:block/furnace_on", "side": "minecraft:block/polished_blackstone_bricks", "top": "minecraft:block/polished_blackstone"}}

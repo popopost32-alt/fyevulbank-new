@@ -7,6 +7,9 @@ import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.entity.BlockEntityType;
+import net.minecraft.resource.featuretoggle.FeatureFlags;
+import net.minecraft.screen.ScreenHandlerType;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -37,6 +40,19 @@ public final class Mine implements ModInitializer {
     static final Ores.Ore IRON_ORE = ore("iron_ore", "spent_iron", Blocks.IRON_ORE);
     static final Ores.Ore DEEP_IRON_ORE = ore("deepslate_iron_ore", "spent_deep_iron", Blocks.DEEPSLATE_IRON_ORE);
 
+    static final Item STEEL = item("steel_ingot", new Item(new Item.Settings()));
+    static final Item ALUMINIUM = item("aluminium_ingot", new Item(new Item.Settings()));
+    static final Item RAW_BAUXITE = item("raw_bauxite", new Item(new Item.Settings()));
+    static final Ores.Ore BAUXITE_ORE = ore("bauxite_ore", "spent_bauxite", Blocks.IRON_ORE);
+    static final Furnace.Core FURNACE = Registry.register(Registries.BLOCK, id("furnace"), new Furnace.Core(
+        AbstractBlock.Settings.copy(Blocks.IRON_BLOCK).strength(-1, 3600000).dropsNothing()
+            .luminance(state -> state.get(Furnace.LIT) ? 13 : 0)));
+    static final BlockEntityType<Furnace.Entity> FURNACE_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE,
+        id("furnace"), BlockEntityType.Builder.create(Furnace.Entity::new, FURNACE).build(null));
+    static final ScreenHandlerType<Furnace.Menu> FURNACE_MENU = Registry.register(Registries.SCREEN_HANDLER,
+        id("furnace"), new ScreenHandlerType<>(Furnace.Menu::new, FeatureFlags.VANILLA_FEATURES));
+    static final Item STEEL_FURNACE = item("steel_furnace", new Furnace.FurnaceItem(new Item.Settings().maxCount(1)));
+
     @Override public void onInitialize() {
         Registry.register(Registries.ITEM_GROUP, id("main"), FabricItemGroup.builder()
             .displayName(Text.translatable("itemGroup.fyevulmine"))
@@ -47,6 +63,11 @@ public final class Mine implements ModInitializer {
                 entries.add(COAL_ORE);
                 entries.add(IRON_ORE);
                 entries.add(DEEP_IRON_ORE);
+                entries.add(STEEL_FURNACE);
+                entries.add(STEEL);
+                entries.add(BAUXITE_ORE);
+                entries.add(RAW_BAUXITE);
+                entries.add(ALUMINIUM);
             })
             .build());
         ServerTickEvents.END_WORLD_TICK.register(Quarry::tick);
