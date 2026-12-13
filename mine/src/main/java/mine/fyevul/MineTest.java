@@ -21,15 +21,15 @@ public final class MineTest implements FabricGameTest {
     public void quarry(TestContext ctx) {
         ServerWorld w = ctx.getWorld();
         BlockPos at = ctx.getAbsolutePos(BlockPos.ORIGIN).add(1000, 0, 1000).withY(100);
-        for (boolean iron : new boolean[] {false, true}) {
-            BlockPos origin = at.add(iron ? 300 : 0, 0, 0);
-            var job = new Quarry.Job(w, origin, Direction.SOUTH, iron, null);
+        for (Quarry.Type type : Quarry.Type.values()) {
+            BlockPos origin = at.add(300 * type.ordinal(), 0, 0);
+            var job = new Quarry.Job(w, origin, Direction.SOUTH, type, null);
             long started = System.currentTimeMillis();
             while (!job.step(Long.MAX_VALUE)) { }
             System.out.println("SMOKE quarry ms=" + (System.currentTimeMillis() - started));
             int ores = 0;
             for (BlockPos p : BlockPos.iterate(origin.add(-90, -46, 0), origin.add(90, -10, 150))) {
-                if (w.getBlockState(p).isOf(iron ? Mine.IRON_ORE : Mine.COAL_ORE)) ores++;
+                if (w.getBlockState(p).isOf(type == Quarry.Type.COAL ? Mine.COAL_ORE : type == Quarry.Type.IRON ? Mine.IRON_ORE : Mine.BAUXITE_ORE)) ores++;
             }
             ctx.assertTrue(ores > 2000, "ores " + ores);
             BlockPos bottom = origin.add(18, -45, Quarry.CV);
@@ -91,8 +91,8 @@ public final class MineTest implements FabricGameTest {
         ServerWorld w = ctx.getWorld();
         BlockPos ground = ctx.getAbsolutePos(BlockPos.ORIGIN).add(-600, 0, -600).withY(100);
         w.getChunk(ground);
-        ctx.assertTrue(Furnace.build(w, ground, Direction.SOUTH), "build");
-        ctx.assertTrue(!Furnace.build(w, ground, Direction.SOUTH), "built over itself");
+        ctx.assertTrue(Furnace.build(w, ground, Direction.SOUTH, Mine.FURNACE), "build");
+        ctx.assertTrue(!Furnace.build(w, ground, Direction.SOUTH, Mine.FURNACE), "built over itself");
         BlockPos panel = ground.up();
         ctx.assertTrue(w.getBlockState(panel).isOf(Mine.FURNACE), "panel");
         w.setChunkForced(panel.getX() >> 4, panel.getZ() >> 4, true);
@@ -103,10 +103,17 @@ public final class MineTest implements FabricGameTest {
         ItemStack out = entity.items.getStack(2);
         ctx.assertTrue(out.isOf(Mine.STEEL) && out.getCount() == 2, "steel " + out);
         ctx.assertTrue(entity.items.getStack(0).isEmpty() && entity.items.getStack(1).getCount() == 1, "inputs");
-        entity.items.setStack(2, ItemStack.EMPTY);
-        entity.items.setStack(0, new ItemStack(Mine.RAW_BAUXITE));
-        for (int i = 0; i < 90; i++) entity.tick();
-        ctx.assertTrue(entity.items.getStack(2).isOf(Mine.ALUMINIUM), "aluminium");
+        BlockPos far = ground.add(-200, 0, 0);
+        w.getChunk(far);
+        ctx.assertTrue(Furnace.build(w, far, Direction.SOUTH, Mine.ALU_FURNACE), "build aluminium");
+        var alu = (Furnace.Entity) w.getBlockEntity(far.up());
+        alu.items.setStack(0, new ItemStack(Items.RAW_IRON));
+        alu.items.setStack(1, new ItemStack(Items.COAL, 2));
+        for (int i = 0; i < 90; i++) alu.tick();
+        ctx.assertTrue(alu.items.getStack(2).isEmpty(), "aluminium furnace took iron");
+        alu.items.setStack(0, new ItemStack(Mine.RAW_BAUXITE));
+        for (int i = 0; i < 90; i++) alu.tick();
+        ctx.assertTrue(alu.items.getStack(2).isOf(Mine.ALUMINIUM), "aluminium");
         ServerPlayerEntity player = FakePlayer.get(w);
         player.interactionManager.changeGameMode(GameMode.CREATIVE);
         player.setPosition(panel.getX(), panel.getY(), panel.getZ() - 2);

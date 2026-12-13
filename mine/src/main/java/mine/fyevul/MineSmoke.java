@@ -51,14 +51,14 @@ public final class MineSmoke implements ClientModInitializer {
                 ServerWorld w = p.getServerWorld();
                 w.setTimeOfDay(6000);
                 ground = p.getBlockPos().down().add(0, 0, 6);
-                Furnace.build(w, ground, Direction.SOUTH);
-                p.getInventory().setStack(0, new ItemStack(Mine.STEEL_FURNACE));
+                Furnace.build(w, ground, Direction.SOUTH, Mine.ALU_FURNACE);
+                p.getInventory().setStack(0, new ItemStack(Mine.ALU_FURNACE_ITEM));
                 p.getInventory().setStack(1, new ItemStack(Mine.STEEL, 5));
                 p.getInventory().setStack(2, new ItemStack(Mine.ALUMINIUM, 5));
                 p.getInventory().setStack(3, new ItemStack(Mine.RAW_BAUXITE));
-                p.getInventory().setStack(4, new ItemStack(Mine.BAUXITE_ORE));
+                p.getInventory().setStack(4, new ItemStack(Mine.BAUXITE_QUARRY));
                 var furnace = (Furnace.Entity) w.getBlockEntity(ground.up());
-                furnace.items.setStack(0, new ItemStack(Items.RAW_IRON, 40));
+                furnace.items.setStack(0, new ItemStack(Mine.RAW_BAUXITE, 40));
                 furnace.items.setStack(1, new ItemStack(Items.COAL, 40));
                 p.teleport(w, ground.getX() + 0.5, ground.getY() + 1, ground.getZ() - 1.5, 0, 0);
             });
@@ -73,7 +73,7 @@ public final class MineSmoke implements ClientModInitializer {
                     ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
                     p.getAbilities().flying = true;
                     p.sendAbilitiesUpdate();
-                    p.teleport(p.getServerWorld(), ground.getX() + 13.5, ground.getY() + 14, ground.getZ() - 17, 34, 8);
+                    p.teleport(p.getServerWorld(), ground.getX() + 17.5, ground.getY() + 17, ground.getZ() - 15, 40, 24);
                 });
             }
             if (ticks == 420) shot(client, "furnace.png");
