@@ -26,7 +26,7 @@ final class FurnaceScreen extends HandledScreen<Furnace.Menu> {
 
     @Override protected void drawForeground(DrawContext c, int mx, int my) {
         c.drawText(textRenderer, title, 8, 6, 0xFFFFFF, false);
-        c.drawText(textRenderer, "Руда", 16, 26, 0xD0D0D0, false);
+        c.drawText(textRenderer, handler.alu ? "Боксит" : "Руда", handler.alu ? 6 : 16, 26, 0xD0D0D0, false);
         c.drawText(textRenderer, "Уголь", 10, 56, 0xD0D0D0, false);
         c.drawText(textRenderer, "Слиток", 136, 41, 0xD0D0D0, false);
     }

@@ -28,6 +28,8 @@ final class Quarry {
     static final int DEPTH = 45, BENCH = 5, WIDTH = 6, LINING = 10;
     static final double START = -Math.PI / 2, TURNS = 3 * Math.PI;
 
+    enum Type { COAL, IRON, BAUXITE }
+
     enum Kind { RIM, BENCH, ROAD, POOL }
 
     /** halves — глубина поверхности в половинах блока. */
@@ -73,7 +75,7 @@ final class Quarry {
     }
 
     /** Порода на данной глубине: у железного — полосатые красно-серые кварциты, у угольного — чёрные пласты. */
-    static BlockState rock(boolean iron, int x, int depth, int z) {
+    static BlockState rock(Type type, int x, int depth, int z) {
         int hash = (x * 73428767) ^ (depth * 912931) ^ (z * 42317861);
         hash ^= hash >>> 13;
         hash *= 0x5bd1e995;
@@ -86,7 +88,15 @@ final class Quarry {
             block = band % 2 == 0 ? Blocks.SMOOTH_SANDSTONE : Blocks.YELLOW_TERRACOTTA;
         } else if (band <= 9) {
             block = p < 500 ? Blocks.GRANITE : Blocks.TERRACOTTA;
-        } else if (iron) {
+        } else if (type == Type.BAUXITE) {
+            block = switch (band % 6) {
+                case 0, 1 -> p < 500 ? Mine.BAUXITE_ORE : Blocks.ORANGE_TERRACOTTA;
+                case 2 -> p < 200 ? Mine.BAUXITE_ORE : Blocks.RED_SANDSTONE;
+                case 3 -> p < 80 ? Mine.BAUXITE_ORE : Blocks.LIGHT_GRAY_TERRACOTTA;
+                case 4 -> p < 200 ? Mine.BAUXITE_ORE : Blocks.TERRACOTTA;
+                default -> p < 120 ? Mine.BAUXITE_ORE : Blocks.GRANITE;
+            };
+        } else if (type == Type.IRON) {
             block = switch (band % 6) {
                 case 0, 1 -> p < 420 ? Mine.IRON_ORE : Blocks.RED_TERRACOTTA;
                 case 2 -> p < 220 ? Mine.IRON_ORE : Blocks.BROWN_TERRACOTTA;
@@ -103,6 +113,14 @@ final class Quarry {
         return block.getDefaultState();
     }
 
+    private static Block road(Type type, boolean slab) {
+        return switch (type) {
+            case COAL -> slab ? Blocks.ANDESITE_SLAB : Blocks.ANDESITE;
+            case IRON -> slab ? Blocks.GRANITE_SLAB : Blocks.GRANITE;
+            case BAUXITE -> slab ? Blocks.RED_SANDSTONE_SLAB : Blocks.RED_SANDSTONE;
+        };
+    }
+
     private static final List<Job> JOBS = new ArrayList<>();
     private static final Map<UUID, BlockPos> CONFIRM = new HashMap<>();
 
@@ -113,8 +131,8 @@ final class Quarry {
 
     static boolean building() { return !JOBS.isEmpty(); }
 
-    static void start(ServerWorld world, BlockPos origin, Direction facing, boolean iron, PlayerEntity owner) {
-        JOBS.add(new Job(world, origin, facing, iron, owner == null ? null : owner.getUuid()));
+    static void start(ServerWorld world, BlockPos origin, Direction facing, Type type, PlayerEntity owner) {
+        JOBS.add(new Job(world, origin, facing, type, owner == null ? null : owner.getUuid()));
     }
 
     static void tick(ServerWorld world) {
@@ -126,18 +144,18 @@ final class Quarry {
         final ServerWorld world;
         final BlockPos origin;
         final Direction forward, side;
-        final boolean iron;
+        final Type type;
         final UUID owner;
         private final List<long[]> chunks = new ArrayList<>();
         private int chunk, column;
         private final BlockPos.Mutable at = new BlockPos.Mutable();
 
-        Job(ServerWorld world, BlockPos origin, Direction facing, boolean iron, UUID owner) {
+        Job(ServerWorld world, BlockPos origin, Direction facing, Type type, UUID owner) {
             this.world = world;
             this.origin = origin;
             this.forward = facing;
             this.side = facing.rotateYCounterclockwise();
-            this.iron = iron;
+            this.type = type;
             this.owner = owner;
             BlockPos a = pos(-HALF, 0, 0), b = pos(HALF, 0, CV * 2);
             for (int x = Math.min(a.getX(), b.getX()) >> 4; x <= Math.max(a.getX(), b.getX()) >> 4; x++) {
@@ -189,15 +207,15 @@ final class Quarry {
             int depth = c.halves / 2;
             boolean half = c.halves % 2 == 1;
             int floor = c.kind == Kind.POOL ? -DEPTH - 2 : half ? -depth - 1 : -depth;
-            for (int y = floor - LINING; y < floor; y++) set(u, y, v, rock(iron, wx, -y, wz));
+            for (int y = floor - LINING; y < floor; y++) set(u, y, v, rock(type, wx, -y, wz));
             BlockState face = switch (c.kind) {
-                case ROAD -> (iron ? Blocks.GRANITE : Blocks.ANDESITE).getDefaultState();
+                case ROAD -> road(type, false).getDefaultState();
                 case RIM -> (c.s > -5 && c.s < -1 ? Blocks.COARSE_DIRT : Blocks.GRASS_BLOCK).getDefaultState();
-                default -> rock(iron, wx, -floor, wz);
+                default -> rock(type, wx, -floor, wz);
             };
             set(u, floor, v, face);
             int y = floor + 1;
-            if (half) set(u, y++, v, (iron ? Blocks.GRANITE_SLAB : Blocks.ANDESITE_SLAB).getDefaultState());
+            if (half) set(u, y++, v, road(type, true).getDefaultState());
             if (c.kind == Kind.POOL) {
                 set(u, y++, v, Blocks.WATER.getDefaultState());
                 set(u, y++, v, Blocks.WATER.getDefaultState());
@@ -275,7 +293,11 @@ final class Quarry {
             part(u, y, v, du, dv, -4, -2, 4, 0, -2, 4, Blocks.YELLOW_CONCRETE);
             part(u, y, v, du, dv, -4, 2, 4, 0, 2, 4, Blocks.YELLOW_CONCRETE);
             part(u, y, v, du, dv, 1, -2, 4, 1, 2, 5, Blocks.YELLOW_CONCRETE);
-            part(u, y, v, du, dv, -3, -1, 4, 0, 1, 4, iron ? Blocks.RAW_IRON_BLOCK : Blocks.COAL_BLOCK);
+            part(u, y, v, du, dv, -3, -1, 4, 0, 1, 4, switch (type) {
+                case COAL -> Blocks.COAL_BLOCK;
+                case IRON -> Blocks.RAW_IRON_BLOCK;
+                case BAUXITE -> Blocks.ORANGE_TERRACOTTA;
+            });
             part(u, y, v, du, dv, 2, -2, 3, 3, 2, 3, Blocks.YELLOW_CONCRETE);
             part(u, y, v, du, dv, 2, -2, 4, 3, -1, 4, Blocks.LIGHT_BLUE_STAINED_GLASS);
             part(u, y, v, du, dv, 2, -2, 5, 3, -1, 5, Blocks.YELLOW_CONCRETE);
@@ -297,11 +319,11 @@ final class Quarry {
     }
 
     static final class QuarryItem extends Item {
-        private final boolean iron;
+        private final Type type;
 
-        QuarryItem(boolean iron, Settings settings) {
+        QuarryItem(Type type, Settings settings) {
             super(settings);
-            this.iron = iron;
+            this.type = type;
         }
 
         @Override public ActionResult useOnBlock(ItemUsageContext context) {
@@ -321,7 +343,7 @@ final class Quarry {
                     + "точки. Сделай копию мира. Нажми по этому же блоку ещё раз."), false);
             } else {
                 CONFIRM.remove(player.getUuid());
-                start(world, pos, context.getHorizontalPlayerFacing(), iron, player);
+                start(world, pos, context.getHorizontalPlayerFacing(), type, player);
             }
             return ActionResult.SUCCESS;
         }
