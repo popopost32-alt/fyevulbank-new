@@ -118,7 +118,7 @@ public final class MineTest implements FabricGameTest {
         player.interactionManager.changeGameMode(GameMode.CREATIVE);
         player.setPosition(panel.getX(), panel.getY(), panel.getZ() - 2);
         player.interactionManager.tryBreakBlock(panel);
-        ctx.assertTrue(w.getBlockState(ground.south(6).up(3)).isAir(), "structure not removed");
+        ctx.assertTrue(w.getBlockState(ground.south(10).up(3)).isAir(), "structure not removed");
         ctx.complete();
     }
 }
