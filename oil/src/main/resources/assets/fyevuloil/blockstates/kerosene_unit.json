@@ -1,7 +1,7 @@
 {
  "variants": {
   "": {
-   "model": "fyevuloil:block/kerosene_unit"
+   "model": "fyevuloil:block/part"
   }
  }
 }

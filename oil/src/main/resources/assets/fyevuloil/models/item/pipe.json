@@ -1,9 +1,9 @@
 {
  "parent": "minecraft:block/block",
  "textures": {
-  "s": "fyevuloil:block/steel",
+  "s": "fyevuloil:block/pipe",
   "d": "fyevuloil:block/dark",
-  "particle": "fyevuloil:block/steel"
+  "particle": "fyevuloil:block/pipe"
  },
  "elements": [
   {

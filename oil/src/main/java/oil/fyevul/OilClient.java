@@ -13,19 +13,34 @@ import net.minecraft.state.property.Properties;
 import net.minecraft.util.math.RotationAxis;
 
 public final class OilClient implements ClientModInitializer {
-    static volatile int wellFrames, tankFrames; // для проверки, что всё рисуется
+    static volatile int wellFrames, tankFrames, machineFrames; // для проверки, что всё рисуется
 
     private static final Shapes BASE = Shapes.wellBase(), BEAM = Shapes.wellBeam(), CRANK = Shapes.wellCrank();
+    private static final Shapes[] MACHINES = new Shapes[5];
+    static {
+        for (int i = 0; i < 5; i++) MACHINES[i] = Shapes.machine(i, Oil.MACHINES[i].product().color);
+    }
 
     @Override public void onInitializeClient() {
         HandledScreens.register(Oil.MENU, MachineScreen::new);
         BlockEntityRendererFactories.register(Oil.WELL_ENTITY, context -> new WellRenderer());
         BlockEntityRendererFactories.register(Oil.TANK_ENTITY, context -> new TankRenderer());
 
+        BlockEntityRendererFactories.register(Oil.MACHINE_ENTITY, context -> new MachineRenderer());
+        for (int i = 0; i < 5; i++) {
+            Shapes model = MACHINES[i];
+            BuiltinItemRendererRegistry.INSTANCE.register(Oil.MACHINES[i].asItem(), (stack, mode, matrices, consumers, light, overlay) -> {
+                fit(matrices, 1f / 14, 1f / 17, 0, 8, 3.5f);
+                draw(model, matrices, consumers, light, overlay);
+                matrices.pop();
+            });
+        }
+        Shapes reservoir = Shapes.wellTank(0);
         Shapes tank = Shapes.tank(Shapes.STEEL, 0), plant = Shapes.refinery();
         BuiltinItemRendererRegistry.INSTANCE.register(Oil.WELL.asItem(), (stack, mode, matrices, consumers, light, overlay) -> {
             fit(matrices, 1f / 10, 1f / 10, 0, 2.4f, 4.75f);
             well(matrices, consumers, light, overlay, 0.6);
+            draw(reservoir, matrices, consumers, light, overlay);
             matrices.pop();
         });
         BuiltinItemRendererRegistry.INSTANCE.register(Oil.TANK.asItem(), (stack, mode, matrices, consumers, light, overlay) -> {
@@ -102,11 +117,26 @@ public final class OilClient implements ClientModInitializer {
             double theta = entity.getCachedState().get(Properties.LIT)
                 ? (entity.getWorld().getTime() % 100000 + tickDelta) * 0.12 : 0.6;
             well(matrices, consumers, light, overlay, theta);
+            draw(Shapes.wellTank((double) entity.stored / Big.WellEntity.CAPACITY), matrices, consumers, light, overlay);
             matrices.pop();
         }
 
         @Override public boolean rendersOutsideBoundingBox(Big.WellEntity entity) { return true; }
         @Override public int getRenderDistance() { return 128; }
+    }
+
+    private static final class MachineRenderer implements BlockEntityRenderer<MachineEntity> {
+        @Override public void render(MachineEntity entity, float tickDelta, MatrixStack matrices,
+                                     VertexConsumerProvider consumers, int light, int overlay) {
+            if (!entity.getCachedState().contains(Properties.HORIZONTAL_FACING)) return;
+            machineFrames++;
+            turn(matrices, entity);
+            draw(MACHINES[entity.product.ordinal() - Fluid.ASPHALT.ordinal()], matrices, consumers, light, overlay);
+            matrices.pop();
+        }
+
+        @Override public boolean rendersOutsideBoundingBox(MachineEntity entity) { return true; }
+        @Override public int getRenderDistance() { return 160; }
     }
 
     private static final class TankRenderer implements BlockEntityRenderer<Big.TankEntity> {

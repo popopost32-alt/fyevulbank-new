@@ -173,6 +173,128 @@ final class Shapes {
         return s;
     }
 
+    // ---- резервуар при скважине ----
+
+    static Shapes wellTank(double level) {
+        Shapes s = new Shapes();
+        double x = 2.6, y = 1.55, r = 1.05;
+        s.tube(x, y, 3.2, x, y, 8.2, r, r, 18, SILVER);
+        s.tube(x, y, 2.85, x, y, 3.2, r * 0.55, r, 18, STEEL);
+        s.tube(x, y, 8.2, x, y, 8.55, r, r * 0.55, 18, STEEL);
+        s.tube(x, y, 2.85, x, y, 2.86, 0, r * 0.55, 18, STEEL);
+        s.tube(x, y, 8.55, x, y, 8.56, r * 0.55, 0, 18, STEEL);
+        for (double z : new double[] {4, 7}) {
+            s.box(x - 0.9, 0, z, x + 0.9, 0.7, z + 0.35, CONCRETE); // ложементы
+            s.tube(x, y, z + 0.1, x, y, z + 0.25, r + 0.05, r + 0.05, 18, DARK);
+        }
+        s.tube(x, y + r, 5.6, x, y + r + 0.35, 5.6, 0.22, 0.22, 10, DARK);
+        s.rod(0.1, 0.55, 0.35, x, 0.55, 2.2, 0.12, DARK); // труба от устья
+        s.rod(x, 0.55, 2.2, x, y - 0.3, 3.0, 0.12, DARK);
+        s.box(x + r - 0.02, 0.8, 5, x + r + 0.08, 2.4, 5.4, DARK); // уровнемер сбоку
+        if (level > 0) s.box(x + r + 0.08, 0.85, 5.08, x + r + 0.12, 0.85 + 1.5 * Math.min(1, level), 5.32, 0xd08820);
+        return s;
+    }
+
+    // ---- станки. Основной блок — пульт, сама установка за ним ----
+
+    /** Колонна с площадками, перилами и лестницей. */
+    private void tower(double x, double z, double r, double height, int band) {
+        tube(x, 0, z, x, 0.4, z, r + 0.25, r + 0.25, 16, CONCRETE);
+        tube(x, 0.4, z, x, height - 0.6, z, r, r, 16, SILVER);
+        tube(x, height - 0.6, z, x, height, z, r, r * 0.35, 16, STEEL);
+        tube(x, height * 0.7, z, x, height * 0.7 + 0.8, z, r + 0.04, r + 0.04, 16, band);
+        for (double y = 4; y < height - 1; y += 4) {
+            tube(x, y, z, x, y + 0.12, z, r + 0.55, r + 0.55, 16, DARK);
+            for (int i = 0; i < 12; i++) {
+                double a = Math.PI * i / 6, b = Math.PI * (i + 1) / 6, q = r + 0.5;
+                rod(x + q * Math.cos(a), y, z + q * Math.sin(a), x + q * Math.cos(a), y + 0.9, z + q * Math.sin(a), 0.035, YELLOW);
+                rod(x + q * Math.cos(a), y + 0.9, z + q * Math.sin(a), x + q * Math.cos(b), y + 0.9, z + q * Math.sin(b), 0.035, YELLOW);
+            }
+        }
+        for (double side : new double[] {-0.2, 0.2}) rod(x + side, 0.4, z - r - 0.15, x + side, height - 1, z - r - 0.15, 0.04, DARK);
+        for (double y = 0.7; y < height - 1; y += 0.4) rod(x - 0.2, y, z - r - 0.15, x + 0.2, y, z - r - 0.15, 0.025, DARK);
+    }
+
+    /** Лежачий бак вдоль z на двух опорах. */
+    private void drum(double x, double y, double z0, double z1, double r, int color) {
+        tube(x, y, z0, x, y, z1, r, r, 14, color);
+        tube(x, y, z0 - 0.25, x, y, z0, 0, r, 14, STEEL);
+        tube(x, y, z1, x, y, z1 + 0.25, r, 0, 14, STEEL);
+        for (double z : new double[] {z0 + 0.3, z1 - 0.6}) box(x - r * 0.6, 0, z, x + r * 0.6, y - r * 0.7, z + 0.3, CONCRETE);
+    }
+
+    private void pipe(int color, double... points) {
+        for (int i = 3; i < points.length; i += 3) {
+            rod(points[i - 3], points[i - 2], points[i - 1], points[i], points[i + 1], points[i + 2], 0.16, color);
+        }
+    }
+
+    static Shapes machine(int kind, int color) {
+        Shapes s = new Shapes();
+        s.box(-0.45, 0, -0.35, 0.45, 1.25, 0.35, DARK); // пульт
+        s.box(-0.32, 0.75, -0.39, 0.32, 1.1, -0.35, color);
+        for (int i = -1; i <= 1; i++) s.box(i * 0.2 - 0.06, 0.45, -0.39, i * 0.2 + 0.06, 0.57, -0.35, i == 0 ? RED : YELLOW);
+        s.box(-3.5, 0, 0.6, 3.5, 0.12, 7.5, CONCRETE);
+        s.pipe(color, 0, 0.5, 0.35, 0, 0.5, 1.6);
+        switch (kind) {
+            case 0 -> { // асфальтосмесительная установка: бункеры, сушильный барабан, смесительная башня
+                for (int i = -1; i <= 1; i++) {
+                    double x = i * 2.2;
+                    s.tube(x, 2.2, 2.4, x, 3.9, 2.4, 0.3, 1.05, 4, color);
+                    for (double dx : new double[] {-0.6, 0.6}) s.rod(x + dx, 0, 2.4, x + dx, 3.2, 2.4, 0.08, DARK);
+                }
+                s.pipe(DARK, -2.2, 1.8, 2.4, 2.2, 1.8, 2.4, -3, 3.2, 5);
+                s.tube(-3.2, 2.2, 5.2, 1.8, 3.0, 5.2, 1.05, 1.05, 16, STEEL);
+                for (double x : new double[] {-2.2, 0.6}) {
+                    s.tube(x, 2.35 + (x + 2.2) * 0.16, 5.2, x + 0.3, 2.4 + (x + 2.2) * 0.16, 5.2, 1.15, 1.15, 16, DARK);
+                    s.box(x, 0, 4.4, x + 0.3, 1.5, 6, DARK);
+                }
+                for (double x : new double[] {1.8, 3.4}) for (double z : new double[] {3.8, 6.4}) s.rod(x, 0, z, x, 9, z, 0.12, DARK);
+                s.box(1.7, 4.5, 3.7, 3.5, 8, 6.5, color);
+                s.tube(2.6, 2.4, 5.1, 2.6, 4.5, 5.1, 0.25, 0.9, 4, STEEL);
+                s.box(1.6, 9, 3.6, 3.6, 9.2, 6.6, YELLOW);
+            }
+            case 1 -> { // дизель: две колонны и теплообменники
+                s.tower(-2, 4.6, 1.0, 13, color);
+                s.tower(1.2, 5.2, 0.85, 11, color);
+                for (double y : new double[] {0.9, 2.2}) {
+                    s.tube(-3.2, y, 2, 3.2, y, 2, 0.5, 0.5, 12, y < 1 ? STEEL : SILVER);
+                    for (double x : new double[] {-3.2, 3.0}) s.tube(x, y, 2, x + 0.2, y, 2, 0.62, 0.62, 12, color);
+                }
+                for (double x : new double[] {-2, 2}) s.box(x - 0.15, 0, 1.7, x + 0.15, 1.7, 2.3, DARK);
+                s.pipe(color, -2, 13, 4.6, -2, 13.6, 4.6, 1.2, 13.6, 5.2, 1.2, 11, 5.2);
+                s.pipe(STEEL, -2, 1.2, 3.6, -2, 1.2, 2.4);
+            }
+            case 2 -> { // керосин: печь с трубой и колонна
+                s.box(-3.4, 0, 3, -0.7, 3.6, 7, BRICK);
+                s.box(-3.5, 3.6, 2.9, -0.6, 3.9, 7.1, DARK);
+                for (int i = 0; i < 3; i++) s.box(-3.45 + i * 0.95, 0.9, 2.93, -2.85 + i * 0.95, 1.5, 3, 0xffa030);
+                s.tube(-2, 3.9, 5, -2, 12.5, 5, 0.45, 0.35, 12, STEEL);
+                s.tube(-2, 11, 5, -2, 11.8, 5, 0.48, 0.48, 12, RED);
+                s.tower(2, 4.4, 1.1, 14, color);
+                s.pipe(color, -0.7, 2.8, 4.4, 0.9, 2.8, 4.4);
+                s.pipe(STEEL, 2, 14, 4.4, 2, 14.7, 4.4, 3.2, 14.7, 4.4, 3.2, 1, 4.4, 3.2, 1, 2.2);
+            }
+            case 3 -> { // топливо: большая ректификационная колонна и ёмкость орошения
+                s.tower(-1, 4, 1.3, 17, color);
+                s.drum(2.2, 2.2, 2, 5.8, 0.95, SILVER);
+                s.tube(2.2, 2.2, 3.5, 2.2, 2.2, 4.2, 0.98, 0.98, 14, color);
+                s.pipe(STEEL, -1, 17, 4, -1, 17.6, 4, 2.2, 17.6, 4, 2.2, 3.1, 4);
+                s.pipe(color, 2.2, 1.3, 4, 2.2, 0.5, 4, 0.3, 0.5, 4);
+                for (double x : new double[] {1.4, 2.8}) s.box(x - 0.3, 0.1, 6.3, x + 0.3, 0.8, 7.1, GREEN);
+            }
+            default -> { // битум: окислительный реактор с паровыми трубами
+                s.tower(0, 4.6, 2.1, 9.5, color);
+                s.pipe(STEEL, -2.4, 0.5, 2.6, -2.4, 7, 2.6, -1.2, 8.4, 4);
+                s.pipe(STEEL, 2.4, 0.5, 2.6, 2.4, 7, 2.6, 1.2, 8.4, 4);
+                s.drum(-2, 1.3, 1.2, 2.4, 0.55, color);
+                s.drum(2, 1.3, 1.2, 2.4, 0.55, color);
+                s.tube(0, 9.5, 4.6, 0, 11, 4.6, 0.3, 0.3, 10, DARK);
+            }
+        }
+        return s;
+    }
+
     // ---- макет завода для инвентаря ----
 
     private void hall(double u0, double v0, double u1, double v1, double height) {
@@ -184,32 +306,53 @@ final class Shapes {
         }
     }
 
+    private void ball(double x, double y, double z, double r, int color) {
+        for (int i = 0; i < 8; i++) {
+            double a = -Math.PI / 2 + Math.PI * i / 8, b = a + Math.PI / 8;
+            tube(x, y + r * Math.sin(a), z, x, y + r * Math.sin(b), z, r * Math.cos(a), r * Math.cos(b), 16, color);
+        }
+    }
+
     static Shapes refinery() {
         Shapes s = new Shapes();
         s.box(-125, 0, 0, 125, 1, 250, CONCRETE);
         s.box(-7, 1, 0, 7, 1.5, 250, ROAD);
-        s.box(-125, 1, 118, 125, 1.4, 130, ROAD);
+        s.box(-125, 1, 107, 125, 1.4, 115, ROAD);
         for (int u : new int[] {-125, 123}) s.box(u, 1, 0, u + 2, 4, 250, STEEL);
         s.box(-125, 1, 248, 125, 4, 250, STEEL);
-        s.box(-125, 1, 0, -9, 4, 2, STEEL);
-        s.box(9, 1, 0, 125, 4, 2, STEEL);
         s.box(-11, 1, 0, -8, 13, 3, BRICK);
         s.box(8, 1, 0, 11, 13, 3, BRICK);
-        s.box(-11, 11, 1, 11, 14, 3, RED);
-        s.hall(-115, 20, -20, 108, 23);
-        s.hall(20, 20, 115, 108, 23);
-        s.hall(-115, 140, 35, 236, 29);
-        s.box(55, 1, 140, 115, 18, 164, WHITE);
-        for (int h = 3; h < 16; h += 4) s.box(54.5, h, 139.5, 115.5, h + 2, 164.5, GLASS);
-        for (int u : new int[] {60, 85}) {
-            for (int h = 0; h < 48; h += 6) {
-                s.tube(u, h + 1, 190, u, h + 7, 190, 4.5, 4.5, 12, (h / 6) % 2 == 0 ? WHITE : RED);
+        s.box(-11, 10, 1, 11, 13, 3, RED);
+        s.hall(-118, 24, -18, 104, 23);
+        s.hall(-115, 196, -20, 240, 19);
+        s.box(20, 1, 14, 100, 16, 44, WHITE);
+        for (int h = 3; h < 14; h += 5) s.box(19.5, h, 13.5, 100.5, h + 2, 44.5, GLASS);
+        for (int u : new int[] {36, 74}) {
+            s.ball(u, 17, 76, 11, WHITE);
+            for (int dx = -7; dx <= 7; dx += 14) for (int dz = -7; dz <= 7; dz += 14) {
+                s.box(u + dx - 1, 1, 75 + dz, u + dx + 1, 15, 77 + dz, DARK);
             }
-            s.tube(u, 49, 190, u, 56, 196, 2.5, 6, 8, 0xd0d0d4); // дымок
         }
-        for (int h = 0; h < 36; h += 4) {
-            s.tube(90, h + 1, 224, 90, h + 5, 224, Refinery.towerRadius(h), Refinery.towerRadius(h + 4), 20, CONCRETE);
+        s.tube(16, 19, 134, 98, 19, 134, 13, 13, 18, SILVER);
+        s.tube(10, 19, 134, 16, 19, 134, 8, 13, 18, STEEL);
+        s.tube(98, 19, 134, 104, 19, 134, 13, 8, 18, STEEL);
+        for (int u = 26; u < 100; u += 30) s.box(u, 1, 124, u + 4, 8, 144, DARK);
+        for (int u = 28; u <= 88; u += 20) {
+            s.tube(u, 1, 173, u, 44, 173, 5, 5, 12, STEEL);
+            for (int dx = -7; dx <= 7; dx += 14) s.box(u + dx - 0.7, 1, 166, u + dx + 0.7, 40, 167.4, DARK);
+            for (int h = 9; h <= 36; h += 9) s.box(u - 7, h, 166, u + 7, h + 1, 180, DARK);
         }
+        for (int u : new int[] {56, 98}) {
+            s.tube(u, 1, 220, u, 13, 220, 15, 15, 20, WHITE);
+            s.tube(u, 13, 220, u, 16, 220, 15, 0, 20, STEEL);
+        }
+        for (int u : new int[] {-105, -82}) {
+            for (int h = 0; h < 48; h += 6) {
+                s.tube(u, h + 1, 180, u, h + 7, 180, 4, 4, 10, (h / 6) % 2 == 0 ? WHITE : RED);
+            }
+        }
+        for (int h = 7; h <= 19; h += 6) for (int u = -68; u <= -22; u += 9) s.box(u, h, 124, u + 2, h + 1.5, 184, SILVER);
+        for (int u = -70; u <= -20; u += 25) for (int v = 128; v <= 176; v += 24) s.box(u, 1, v, u + 2, 20, v + 2, DARK);
         return s;
     }
 }

@@ -31,20 +31,21 @@ final class Pipes {
         int priority();
     }
 
-    private static List<Port> ports(World world, BlockPos from) {
+    private static List<Port> ports(World world, BlockPos from, Fluid fluid) {
+        Block kind = Oil.PIPES[fluid.ordinal() - 1];
         Set<BlockPos> seen = new HashSet<>();
         Set<Port> found = new LinkedHashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         for (Direction side : Direction.values()) {
             BlockPos next = from.offset(side);
-            if (world.isChunkLoaded(next) && world.getBlockState(next).isOf(Oil.PIPE) && seen.add(next)) queue.add(next);
+            if (world.isChunkLoaded(next) && world.getBlockState(next).isOf(kind) && seen.add(next)) queue.add(next);
         }
         while (!queue.isEmpty() && seen.size() < 4000) {
             BlockPos pipe = queue.poll();
             for (Direction side : Direction.values()) {
                 BlockPos next = pipe.offset(side);
                 if (next.equals(from) || !world.isChunkLoaded(next)) continue;
-                if (world.getBlockState(next).isOf(Oil.PIPE)) {
+                if (world.getBlockState(next).isOf(kind)) {
                     if (seen.add(next)) queue.add(next);
                 } else if (world.getBlockEntity(next) instanceof Port port) {
                     found.add(port);
@@ -56,24 +57,42 @@ final class Pipes {
         return list;
     }
 
-    /** Возвращает, сколько удалось отдать. maxPriority ограничивает круг получателей. */
+    /**
+     * Раздаёт жидкость по трубам своего вида и возвращает, сколько удалось отдать.
+     * Получатели одного приоритета (например, все станки на трубе) получают поровну.
+     */
     static int push(World world, BlockPos from, Fluid fluid, int amount, int maxPriority) {
-        if (amount <= 0) return 0;
+        if (amount <= 0 || fluid == Fluid.NONE) return 0;
+        List<Port> all = ports(world, from, fluid);
         int moved = 0;
-        for (Port port : ports(world, from)) {
-            if (port.priority() <= maxPriority && moved < amount) moved += port.accept(fluid, amount - moved);
+        for (int priority = 0; priority <= maxPriority; priority++) {
+            int level = priority;
+            List<Port> group = new ArrayList<>(all.stream().filter(port -> port.priority() == level).toList());
+            while (moved < amount && !group.isEmpty()) {
+                int share = Math.max(1, (amount - moved) / group.size());
+                for (var it = group.iterator(); it.hasNext() && moved < amount; ) {
+                    int taken = it.next().accept(fluid, Math.min(share, amount - moved));
+                    moved += taken;
+                    if (taken == 0) it.remove();
+                }
+            }
         }
         return moved;
     }
 
-    static boolean connects(BlockState state) {
-        Block block = state.getBlock();
-        return block instanceof PipeBlock || block instanceof Big.Core || block instanceof MachineBlock;
+    /** Труба стыкуется с такой же трубой, с башней и с конструкцией, которой нужна эта жидкость. */
+    static boolean connects(BlockState state, Fluid fluid) {
+        if (state.getBlock() instanceof PipeBlock pipe) return pipe.fluid == fluid;
+        if (!(state.getBlock() instanceof Big.Core core)) return false;
+        return core.kind == Big.TANK || fluid == Fluid.OIL || core.kind >= Big.MACHINE && core.product() == fluid;
     }
 
     static final class PipeBlock extends Block {
-        PipeBlock(Settings settings) {
+        final Fluid fluid;
+
+        PipeBlock(Settings settings, Fluid fluid) {
             super(settings);
+            this.fluid = fluid;
             BlockState state = getDefaultState();
             for (Direction side : Direction.values()) state = state.with(ConnectingBlock.FACING_PROPERTIES.get(side), false);
             setDefaultState(state);
@@ -83,18 +102,28 @@ final class Pipes {
             for (Direction side : Direction.values()) builder.add(ConnectingBlock.FACING_PROPERTIES.get(side));
         }
 
+        /** Состояние с соединениями по соседям. */
+        BlockState connected(BlockView world, BlockPos pos) {
+            BlockState state = getDefaultState();
+            for (Direction side : Direction.values()) {
+                state = state.with(ConnectingBlock.FACING_PROPERTIES.get(side),
+                    connects(world.getBlockState(pos.offset(side)), fluid));
+            }
+            return state;
+        }
+
         @Override public BlockState getPlacementState(ItemPlacementContext context) {
             BlockState state = getDefaultState();
             for (Direction side : Direction.values()) {
                 state = state.with(ConnectingBlock.FACING_PROPERTIES.get(side),
-                    connects(context.getWorld().getBlockState(context.getBlockPos().offset(side))));
+                    connects(context.getWorld().getBlockState(context.getBlockPos().offset(side)), fluid));
             }
             return state;
         }
 
         @Override protected BlockState getStateForNeighborUpdate(BlockState state, Direction side,
                 BlockState neighbor, WorldAccess world, BlockPos pos, BlockPos neighborPos) {
-            return state.with(ConnectingBlock.FACING_PROPERTIES.get(side), connects(neighbor));
+            return state.with(ConnectingBlock.FACING_PROPERTIES.get(side), connects(neighbor, fluid));
         }
 
         @Override protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos,

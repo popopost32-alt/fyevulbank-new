@@ -50,23 +50,31 @@ public final class Oil implements ModInitializer {
     }
 
     static final Block OIL_SAND = placed("oil_sand", new Block(AbstractBlock.Settings.create().strength(1.5f)));
-    static final Pipes.PipeBlock PIPE = placed("pipe", new Pipes.PipeBlock(metal()));
+    /** Трубы по номеру жидкости: PIPES[Fluid.ordinal() - 1]. */
+    static final Pipes.PipeBlock[] PIPES = new Pipes.PipeBlock[6];
+    static {
+        for (int i = 0; i < 6; i++) {
+            Fluid fluid = Fluid.values()[i + 1];
+            String name = fluid == Fluid.OIL ? "pipe" : "pipe_" + fluid.name().toLowerCase(java.util.Locale.ROOT);
+            PIPES[i] = placed(name, new Pipes.PipeBlock(metal(), fluid));
+        }
+    }
     static final Block PART = block("part", new Big.Part(metal().dropsNothing()));
     static final Big.Core WELL = placed("well", new Big.Core(metal(), Big.WELL));
     static final Big.Core TANK = placed("tank", new Big.Core(metal(), Big.TANK));
     static final ChimneyBlock CHIMNEY = placed("chimney", new ChimneyBlock(metal()));
-    static final MachineBlock[] MACHINES = new MachineBlock[5];
+    static final Big.Core[] MACHINES = new Big.Core[5];
     static {
         String[] names = {"asphalt_unit", "diesel_unit", "kerosene_unit", "fuel_unit", "bitumen_unit"};
-        for (int i = 0; i < 5; i++) MACHINES[i] = placed(names[i], new MachineBlock(metal(), Fluid.values()[i + 2]));
+        for (int i = 0; i < 5; i++) MACHINES[i] = placed(names[i], new Big.Core(metal(), Big.MACHINE + i));
     }
     static final Item SCANNER = item("scanner", new ScannerItem(new Item.Settings().maxCount(1)));
     static final Item REFINERY = item("refinery", new Refinery.RefineryItem(new Item.Settings().maxCount(1)));
 
     static final BlockEntityType<Big.WellEntity> WELL_ENTITY = entity("well", Big.WellEntity::new, WELL);
     static final BlockEntityType<Big.TankEntity> TANK_ENTITY = entity("tank", Big.TankEntity::new, TANK);
-    static final BlockEntityType<MachineBlock.MachineEntity> MACHINE_ENTITY =
-        entity("machine", MachineBlock.MachineEntity::new, MACHINES);
+    static final BlockEntityType<MachineEntity> MACHINE_ENTITY =
+        entity("machine", MachineEntity::new, MACHINES);
     static final BlockEntityType<ChimneyBlock.ChimneyEntity> CHIMNEY_ENTITY =
         entity("chimney", ChimneyBlock.ChimneyEntity::new, CHIMNEY);
     static final ScreenHandlerType<MachineMenu> MENU = Registry.register(Registries.SCREEN_HANDLER,
@@ -82,7 +90,7 @@ public final class Oil implements ModInitializer {
             .entries((context, entries) -> {
                 entries.add(SCANNER);
                 entries.add(WELL);
-                entries.add(PIPE);
+                for (Block pipe : PIPES) entries.add(pipe);
                 for (Block machine : MACHINES) entries.add(machine);
                 entries.add(TANK);
                 entries.add(CHIMNEY);
