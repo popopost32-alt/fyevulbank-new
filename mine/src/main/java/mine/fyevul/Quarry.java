@@ -88,16 +88,16 @@ final class Quarry {
             block = p < 500 ? Blocks.GRANITE : Blocks.TERRACOTTA;
         } else if (iron) {
             block = switch (band % 6) {
-                case 0, 1 -> p < 8 ? Blocks.RAW_IRON_BLOCK : p < 420 ? Blocks.IRON_ORE : Blocks.RED_TERRACOTTA;
-                case 2 -> p < 220 ? Blocks.IRON_ORE : Blocks.BROWN_TERRACOTTA;
-                case 3, 4 -> p < 180 ? Blocks.IRON_ORE : Blocks.TUFF;
-                default -> p < 260 ? Blocks.DEEPSLATE_IRON_ORE : Blocks.DEEPSLATE;
+                case 0, 1 -> p < 420 ? Mine.IRON_ORE : Blocks.RED_TERRACOTTA;
+                case 2 -> p < 220 ? Mine.IRON_ORE : Blocks.BROWN_TERRACOTTA;
+                case 3, 4 -> p < 180 ? Mine.IRON_ORE : Blocks.TUFF;
+                default -> p < 260 ? Mine.DEEP_IRON_ORE : Blocks.DEEPSLATE;
             };
         } else {
             block = switch (band % 7) {
-                case 0, 1 -> p < 30 ? Blocks.COAL_BLOCK : p < 640 ? Blocks.COAL_ORE : Blocks.BLACKSTONE;
-                case 2, 3 -> p < 60 ? Blocks.COAL_ORE : Blocks.ANDESITE;
-                default -> p < 60 ? Blocks.COAL_ORE : Blocks.STONE;
+                case 0, 1 -> p < 640 ? Mine.COAL_ORE : Blocks.BLACKSTONE;
+                case 2, 3 -> p < 60 ? Mine.COAL_ORE : Blocks.ANDESITE;
+                default -> p < 60 ? Mine.COAL_ORE : Blocks.STONE;
             };
         }
         return block.getDefaultState();
