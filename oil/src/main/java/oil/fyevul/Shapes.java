@@ -315,44 +315,44 @@ final class Shapes {
 
     static Shapes refinery() {
         Shapes s = new Shapes();
-        s.box(-125, 0, 0, 125, 1, 250, CONCRETE);
-        s.box(-7, 1, 0, 7, 1.5, 250, ROAD);
-        s.box(-125, 1, 107, 125, 1.4, 115, ROAD);
-        for (int u : new int[] {-125, 123}) s.box(u, 1, 0, u + 2, 4, 250, STEEL);
-        s.box(-125, 1, 248, 125, 4, 250, STEEL);
-        s.box(-11, 1, 0, -8, 13, 3, BRICK);
-        s.box(8, 1, 0, 11, 13, 3, BRICK);
-        s.box(-11, 10, 1, 11, 13, 3, RED);
-        s.hall(-118, 24, -18, 104, 23);
-        s.hall(-115, 196, -20, 240, 19);
-        s.box(20, 1, 14, 100, 16, 44, WHITE);
-        for (int h = 3; h < 14; h += 5) s.box(19.5, h, 13.5, 100.5, h + 2, 44.5, GLASS);
-        for (int u : new int[] {36, 74}) {
-            s.ball(u, 17, 76, 11, WHITE);
-            for (int dx = -7; dx <= 7; dx += 14) for (int dz = -7; dz <= 7; dz += 14) {
-                s.box(u + dx - 1, 1, 75 + dz, u + dx + 1, 15, 77 + dz, DARK);
+        s.box(-75, 0, 0, 75, 1, 150, 0x5f8f45);
+        s.box(-4, 1, 0, 5, 1.5, 150, ROAD);
+        s.box(-75, 1, 63, 75, 1.4, 70, ROAD);
+        s.box(7, 1, 4, 72, 1.3, 29, ROAD);
+        for (int u : new int[] {-75, 73}) s.box(u, 1, 0, u + 2, 4, 150, STEEL);
+        s.box(-75, 1, 148, 75, 4, 150, STEEL);
+        s.box(-8, 1, 0, -6, 9, 3, BRICK);
+        s.box(6, 1, 0, 9, 9, 3, BRICK);
+        s.box(-8, 9, 0, 9, 11, 3, RED);
+        s.hall(-72, 28, -8, 58, 23);
+        s.box(16, 1, 32, 63, 16, 57, WHITE);
+        for (int h = 3; h < 14; h += 5) s.box(15.5, h, 31.5, 63.5, h + 2, 57.5, GLASS);
+        s.box(22, 17, 33, 57, 22, 34, RED);
+        for (int u : new int[] {20, 40, 60}) {
+            s.ball(u, 13, 88, 8, WHITE);
+            s.box(u - 5, 1, 83, u - 4, 12, 84, DARK);
+            s.box(u + 4, 1, 92, u + 5, 12, 93, DARK);
+        }
+        for (int u : new int[] {25, 51}) {
+            s.tube(u, 1, 119, u, 11, 119, 11, 11, 20, WHITE);
+            s.tube(u, 11, 119, u, 15, 119, 11, 0, 20, STEEL);
+        }
+        s.tube(-64, 16, 86, -24, 16, 86, 9, 9, 18, SILVER);
+        s.tube(-68, 16, 86, -64, 16, 86, 5, 9, 18, STEEL);
+        s.tube(-24, 16, 86, -20, 16, 86, 9, 5, 18, STEEL);
+        for (int u = -59; u < -25; u += 15) s.box(u, 1, 80, u + 2, 8, 92, DARK);
+        for (int u = -62; u <= -30; u += 16) {
+            s.tube(u, 1, 110, u, 37, 110, 4, 4, 12, SILVER);
+            s.tube(u, 37, 110, u, 40, 110, 4, 1, 12, STEEL);
+            for (int h = 8; h < 36; h += 8) s.tube(u, h, 110, u, h + 1, 110, 6, 6, 12, DARK);
+        }
+        for (int u : new int[] {-58, -40}) {
+            for (int h = 0; h < 45; h += 6) {
+                s.tube(u, h + 1, 134, u, Math.min(46, h + 7), 134, 3, 3, 10, (h / 6) % 2 == 0 ? WHITE : RED);
             }
         }
-        s.tube(16, 19, 134, 98, 19, 134, 13, 13, 18, SILVER);
-        s.tube(10, 19, 134, 16, 19, 134, 8, 13, 18, STEEL);
-        s.tube(98, 19, 134, 104, 19, 134, 13, 8, 18, STEEL);
-        for (int u = 26; u < 100; u += 30) s.box(u, 1, 124, u + 4, 8, 144, DARK);
-        for (int u = 28; u <= 88; u += 20) {
-            s.tube(u, 1, 173, u, 44, 173, 5, 5, 12, STEEL);
-            for (int dx = -7; dx <= 7; dx += 14) s.box(u + dx - 0.7, 1, 166, u + dx + 0.7, 40, 167.4, DARK);
-            for (int h = 9; h <= 36; h += 9) s.box(u - 7, h, 166, u + 7, h + 1, 180, DARK);
-        }
-        for (int u : new int[] {56, 98}) {
-            s.tube(u, 1, 220, u, 13, 220, 15, 15, 20, WHITE);
-            s.tube(u, 13, 220, u, 16, 220, 15, 0, 20, STEEL);
-        }
-        for (int u : new int[] {-105, -82}) {
-            for (int h = 0; h < 48; h += 6) {
-                s.tube(u, h + 1, 180, u, h + 7, 180, 4, 4, 10, (h / 6) % 2 == 0 ? WHITE : RED);
-            }
-        }
-        for (int h = 7; h <= 19; h += 6) for (int u = -68; u <= -22; u += 9) s.box(u, h, 124, u + 2, h + 1.5, 184, SILVER);
-        for (int u = -70; u <= -20; u += 25) for (int v = 128; v <= 176; v += 24) s.box(u, 1, v, u + 2, 20, v + 2, DARK);
+        for (int u = 12; u <= 68; u += 9) s.ball(u, 6, 143, 3, GREEN);
+        for (int u = -56; u <= -16; u += 10) s.ball(u, 6, 10, 3, GREEN);
         return s;
     }
 }
