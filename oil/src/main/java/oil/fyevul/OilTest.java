@@ -55,7 +55,7 @@ public final class OilTest implements FabricGameTest {
         BlockPos at = new BlockPos(d.x(), ctx.getAbsolutePos(BlockPos.ORIGIN).getY() + 5, d.z());
         w.setBlockState(at, Oil.WELL.getDefaultState());
         Oil.WELL.onPlaced(w, at, Oil.WELL.getDefaultState(), null, net.minecraft.item.ItemStack.EMPTY);
-        w.setBlockState(at.south(), Oil.PIPE.getDefaultState());
+        w.setBlockState(at.south(), Oil.PIPES[0].getDefaultState());
         w.setBlockState(at.south(2), Oil.TANK.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.SOUTH));
         Big.WellEntity well = (Big.WellEntity) w.getBlockEntity(at);
         well.pump();
