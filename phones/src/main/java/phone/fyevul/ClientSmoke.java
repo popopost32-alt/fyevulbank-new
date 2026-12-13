@@ -54,6 +54,12 @@ public final class ClientSmoke implements ClientModInitializer {
                 p.getInventory().setStack(1, new ItemStack(Phones.SOCKET_ITEM));
                 p.getInventory().setStack(2, new ItemStack(Phones.CHARGER));
                 p.getInventory().setStack(3, new ItemStack(Phones.CABLE));
+                for (int kind = 0; kind < 3; kind++) {
+                    p.getInventory().setStack(4 + kind, new ItemStack(Towers.ITEMS[kind]));
+                    BlockPos base = p.getBlockPos().add(-8 + 8 * kind, 0, 14);
+                    w.setBlockState(base, Towers.CORES[kind].getDefaultState());
+                    Towers.CORES[kind].onPlaced(w, base, Towers.CORES[kind].getDefaultState(), p, ItemStack.EMPTY);
+                }
                 p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Phones.PHONES.get(4)));
             });
             if (ticks == 160) {
@@ -93,7 +99,7 @@ public final class ClientSmoke implements ClientModInitializer {
                     + " map=" + MapView.painted + " seen=" + Integer.toBinaryString(seen));
                 VoiceClient.set(client, true);
                 VoiceClient.set(client, false);
-                System.out.println("SMOKE voice ok");
+                System.out.println("SMOKE voice ok towers=" + TowerRenderer.frames);
                 client.scheduleStop();
             }
         });

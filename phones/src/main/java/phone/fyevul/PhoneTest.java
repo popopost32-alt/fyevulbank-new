@@ -239,4 +239,21 @@ public final class PhoneTest implements FabricGameTest {
             ctx.complete();
         });
     }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "rebuild")
+    public void oldTowerRebuilds(TestContext ctx) {
+        net.minecraft.server.world.ServerWorld world = ctx.getWorld();
+        BlockPos base = ctx.getAbsolutePos(new BlockPos(3, 2, 3));
+        world.setBlockState(base, Towers.CORES[1].getDefaultState());
+        BlockPos oldBeam = base.add(1, 4, 0), oldPanel = base.add(0, 19, 0);
+        world.setBlockState(oldBeam, Towers.BEAM.getDefaultState(), net.minecraft.block.Block.NOTIFY_LISTENERS);
+        world.setBlockState(oldPanel, Towers.PANEL.getDefaultState(), net.minecraft.block.Block.NOTIFY_LISTENERS);
+        ctx.runAtTick(5, () -> {
+            ctx.assertTrue(world.getBlockState(oldBeam).isAir(), "old beam left");
+            ctx.assertTrue(world.getBlockState(oldPanel).isOf(Towers.RED), "not rebuilt");
+            world.removeBlock(base, false);
+            ctx.assertTrue(world.getBlockState(oldPanel).isAir(), "not dismantled");
+            ctx.complete();
+        });
+    }
 }
