@@ -19,6 +19,8 @@ import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 import net.minecraft.registry.RegistryWrapper;
+import net.minecraft.screen.SimpleNamedScreenHandlerFactory;
+import net.minecraft.util.BlockRotation;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.Properties;
@@ -35,30 +37,49 @@ import net.minecraft.world.World;
 final class Big {
     private Big() {}
 
-    static final int WELL = 0, TANK = 1;
+    static final int WELL = 0, TANK = 1, MACHINE = 2; // MACHINE + номер станка
+
+    /** Объёмы станков: u0, u1, h0, h1, v0, v1. Перед основным блоком (v = 0) всегда свободно. */
+    private static final int[][][] MACHINE_BOXES = {
+        {{-3, 3, 0, 3, 2, 6}, {2, 3, 4, 8, 4, 6}},                            // асфальт
+        {{-3, -1, 0, 12, 4, 5}, {0, 2, 0, 10, 4, 6}, {-3, 3, 0, 2, 2, 2}},    // дизель
+        {{-3, -1, 0, 3, 3, 7}, {-2, -2, 4, 12, 5, 5}, {1, 3, 0, 13, 4, 5}},   // керосин
+        {{-2, 0, 0, 16, 3, 5}, {1, 3, 0, 3, 2, 6}},                           // топливо
+        {{-2, 2, 0, 9, 3, 6}, {-2, 2, 0, 1, 1, 2}},                           // битум
+    };
 
     /** Клетки частей. u — вбок, h — вверх, v — от игрока. */
     static List<BlockPos> cells(int kind, Direction facing) {
         Direction side = facing.rotateYCounterclockwise();
         List<BlockPos> cells = new ArrayList<>();
-        for (int u = -2; u <= 2; u++) {
-            for (int h = 0; h < 14; h++) {
+        for (int u = -3; u <= 3; u++) {
+            for (int h = 0; h < 18; h++) {
                 for (int v = 0; v < 10; v++) {
-                    boolean used = kind == WELL
-                        // рама 3×10, стойки по бокам в середине и редуктор с двигателем сзади
-                        ? Math.abs(u) <= 1 && v > 0 && (h == 0 || h < 4 && v == 4 && u != 0 || h == 1 && v >= 7)
-                        : v < 5 && !(Math.abs(u) == 2 && (v == 0 || v == 4)) && (u != 0 || h != 0 || v != 0);
-                    if (used) {
-                        cells.add(BlockPos.ORIGIN.offset(side, u).offset(facing, v).up(h));
-                    }
+                    if (used(kind, u, h, v)) cells.add(BlockPos.ORIGIN.offset(side, u).offset(facing, v).up(h));
                 }
             }
         }
         return cells;
     }
 
+    private static boolean used(int kind, int u, int h, int v) {
+        if (kind == WELL) {
+            // рама 3×10, стойки, редуктор с двигателем и резервуар сбоку
+            return Math.abs(u) <= 1 && v > 0 && (h == 0 || h < 4 && v == 4 && u != 0 || h == 1 && v >= 7)
+                || u >= 2 && h < 3 && v >= 3 && v <= 8;
+        }
+        if (kind == TANK) {
+            return Math.abs(u) <= 2 && h < 14 && v < 5 && !(Math.abs(u) == 2 && (v == 0 || v == 4))
+                && (u != 0 || h != 0 || v != 0);
+        }
+        for (int[] b : MACHINE_BOXES[kind - MACHINE]) {
+            if (u >= b[0] && u <= b[1] && h >= b[2] && h <= b[3] && v >= b[4] && v <= b[5]) return true;
+        }
+        return false;
+    }
+
     private static BlockPos find(World world, BlockPos part) {
-        for (BlockPos at : BlockPos.iterate(part.add(-9, -13, -9), part.add(9, 0, 9))) {
+        for (BlockPos at : BlockPos.iterate(part.add(-9, -17, -9), part.add(9, 0, 9))) {
             BlockState state = world.getBlockState(at);
             if (state.getBlock() instanceof Core core
                     && cells(core.kind, state.get(Properties.HORIZONTAL_FACING)).contains(part.subtract(at))) {
@@ -78,6 +99,12 @@ final class Big {
             this.kind = kind;
             setDefaultState(getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.NORTH)
                 .with(Properties.LIT, false));
+        }
+
+        Fluid product() { return kind >= MACHINE ? Fluid.values()[Fluid.ASPHALT.ordinal() + kind - MACHINE] : Fluid.NONE; }
+
+        @Override protected BlockState rotate(BlockState state, BlockRotation rotation) {
+            return state.with(Properties.HORIZONTAL_FACING, rotation.rotate(state.get(Properties.HORIZONTAL_FACING)));
         }
 
         @Override protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
@@ -100,8 +127,19 @@ final class Big {
 
         @Override public void onPlaced(World world, BlockPos pos, BlockState state, LivingEntity placer,
                                        ItemStack stack) {
+            repair(world, pos, state);
+            if (kind == WELL && world instanceof ServerWorld server && placer instanceof PlayerEntity player
+                    && Deposits.at(server, pos) == null) {
+                player.sendMessage(Text.literal("§cТут нет нефти: найди место сканером"), true);
+            }
+        }
+
+        /** Ставит недостающие части (в том числе у конструкций из прошлой версии). */
+        private void repair(World world, BlockPos pos, BlockState state) {
             for (BlockPos cell : cells(kind, state.get(Properties.HORIZONTAL_FACING))) {
-                world.setBlockState(pos.add(cell), Oil.PART.getDefaultState());
+                if (world.getBlockState(pos.add(cell)).isReplaceable()) {
+                    world.setBlockState(pos.add(cell), Oil.PART.getDefaultState());
+                }
             }
         }
 
@@ -136,24 +174,29 @@ final class Big {
                 player.sendMessage(Text.literal("Резервуар: " + tank.fluid.title + " " + tank.amount + " / "
                     + TankEntity.CAPACITY + " л §7(присядь и нажми, чтобы слить)"), true);
             } else if (world.getBlockEntity(pos) instanceof WellEntity well) {
-                Deposits.Deposit d = Deposits.at(world, pos);
-                String text = d == null ? "§cПод скважиной нет нефти. Найди место сканером"
-                    : "Запас " + Deposits.get(world).left(d) + " л, в скважине " + well.buffer + " л"
-                        + (well.buffer >= WellEntity.BUFFER ? " §c(подключи трубу)" : "");
+                String text = Deposits.at(world, pos) == null ? "§cПод скважиной нет нефти. Найди место сканером"
+                    : "В резервуаре скважины " + well.stored + " / " + WellEntity.CAPACITY + " л";
                 player.sendMessage(Text.literal(text), true);
+            } else if (world.getBlockEntity(pos) instanceof MachineEntity machine) {
+                player.openHandledScreen(new SimpleNamedScreenHandlerFactory(
+                    (syncId, inventory, user) -> new MachineMenu(syncId, machine),
+                    Text.literal("Станок: " + machine.product.title)));
             }
         }
 
         @Override public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
-            return kind == WELL ? new WellEntity(pos, state) : new TankEntity(pos, state);
+            if (kind == WELL) return new WellEntity(pos, state);
+            return kind == TANK ? new TankEntity(pos, state) : new MachineEntity(pos, state);
         }
 
         @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(World world, BlockState state,
                                                                                BlockEntityType<T> type) {
             if (world.isClient) return null;
             return (w, pos, current, entity) -> {
-                if (w.getTime() % 20 != 0) return;
-                if (entity instanceof WellEntity well) well.pump();
+                if (w.getTime() % 100 == 0) repair(w, pos, current);
+                if (entity instanceof MachineEntity machine) machine.tick();
+                else if (w.getTime() % 20 != 0) return;
+                else if (entity instanceof WellEntity well) well.pump();
                 else if (entity instanceof TankEntity tank) tank.supply();
             };
         }
@@ -163,6 +206,15 @@ final class Big {
         Part(Settings settings) { super(settings); }
 
         @Override protected BlockRenderType getRenderType(BlockState state) { return BlockRenderType.INVISIBLE; }
+
+        @Override protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player,
+                                               BlockHitResult hit) {
+            if (world instanceof ServerWorld server) {
+                BlockPos at = find(world, pos);
+                if (at != null) ((Core) world.getBlockState(at).getBlock()).use(server, at, player);
+            }
+            return ActionResult.success(world.isClient);
+        }
 
         @Override public BlockState onBreak(World world, BlockPos pos, BlockState state, PlayerEntity player) {
             BlockPos core = find(world, pos);
@@ -180,36 +232,51 @@ final class Big {
     }
 
     static final class WellEntity extends BlockEntity {
-        static final int BUFFER = 1000, PER_SECOND = 100;
-        int buffer;
+        static final int CAPACITY = 20000, PER_SECOND = 100;
+        int stored;
+        private long last; // когда качали в прошлый раз
 
         WellEntity(BlockPos pos, BlockState state) { super(Oil.WELL_ENTITY, pos, state); }
 
-        /** Раз в секунду: качает из пласта и отдаёт в трубы. */
+        /**
+         * Раз в секунду: качает в свой резервуар и отдаёт из него в трубы.
+         * Пока чанк был выгружен, скважина «работала»: пропущенное время добавляется.
+         */
         void pump() {
             if (!(world instanceof ServerWorld server)) return;
-            Deposits.Deposit d = Deposits.at(server, pos);
-            int got = 0;
-            if (d != null) {
-                Deposits deposits = Deposits.get(server);
-                got = Math.min(PER_SECOND, Math.min(BUFFER - buffer, deposits.left(d)));
-                if (got > 0) deposits.take(d, got);
-                buffer += Math.max(0, got);
+            boolean active = Deposits.at(server, pos) != null;
+            int before = stored;
+            if (active) {
+                long seconds = last == 0 ? 1 : Math.max(1, Math.min(CAPACITY, (world.getTime() - last) / 20));
+                stored += (int) Math.min(CAPACITY - stored, seconds * PER_SECOND);
             }
-            buffer -= Pipes.push(world, pos, Fluid.OIL, buffer, 1);
-            boolean active = got > 0;
+            last = world.getTime();
+            stored -= Pipes.push(world, pos, Fluid.OIL, Math.min(400, stored), 1);
             if (getCachedState().get(Properties.LIT) != active) {
                 world.setBlockState(pos, getCachedState().with(Properties.LIT, active), Block.NOTIFY_LISTENERS);
+            }
+            if (stored != before) {
+                world.updateListeners(pos, getCachedState(), getCachedState(), Block.NOTIFY_LISTENERS);
             }
             markDirty();
         }
 
         @Override protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
-            nbt.putInt("buffer", buffer);
+            nbt.putInt("buffer", stored);
+            nbt.putLong("last", last);
         }
 
         @Override protected void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
-            buffer = nbt.getInt("buffer");
+            stored = nbt.getInt("buffer");
+            last = nbt.getLong("last");
+        }
+
+        @Override public Packet<ClientPlayPacketListener> toUpdatePacket() {
+            return BlockEntityUpdateS2CPacket.create(this);
+        }
+
+        @Override public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup registries) {
+            return createNbt(registries);
         }
     }
 

@@ -13,7 +13,7 @@ public final class MachineMenu extends ScreenHandler {
         RESULT = 8, SIZE = 9;
 
     private final PropertyDelegate values;
-    private final MachineBlock.MachineEntity machine; // на клиенте null
+    private final MachineEntity machine; // на клиенте null
 
     MachineMenu(int syncId, PlayerInventory inventory) {
         super(Oil.MENU, syncId);
@@ -22,7 +22,7 @@ public final class MachineMenu extends ScreenHandler {
         addProperties(values);
     }
 
-    MachineMenu(int syncId, MachineBlock.MachineEntity machine) {
+    MachineMenu(int syncId, MachineEntity machine) {
         super(Oil.MENU, syncId);
         this.machine = machine;
         values = new PropertyDelegate() {

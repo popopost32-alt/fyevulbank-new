@@ -24,7 +24,7 @@ final class ScannerItem extends Item {
             if (d == null) {
                 text = "§7Сканер: нефти поблизости нет";
             } else if (d.distance(player.getBlockPos()) <= Deposits.RADIUS) {
-                text = "§aНефть под тобой! Глубина " + d.depth() + ", запас " + Deposits.get(server).left(d) + " л";
+                text = "§aНефть под тобой! Глубина " + d.depth() + ". Ставь скважину";
             } else {
                 double angle = Math.atan2(d.z() - player.getZ(), d.x() - player.getX());
                 text = "§eНефть: " + (int) d.distance(player.getBlockPos()) + " блоков на "

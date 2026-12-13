@@ -73,7 +73,7 @@ final class MachineScreen extends HandledScreen<MachineMenu> {
             case Cooking.BURNT -> "§cПерегрел, партия сгорела";
             case Cooking.BURST -> "§cСорвало клапан: давление";
             case Cooking.COLD -> "§cСлишком долго, партия испорчена";
-            default -> handler.get(MachineMenu.OIL) < MachineBlock.MachineEntity.BATCH
+            default -> handler.get(MachineMenu.OIL) < MachineEntity.BATCH
                 ? "§eНужно 1000 л нефти: подведи трубу" : "Нажми «Старт»";
         };
         line(c, status, 10, 156, WHITE);

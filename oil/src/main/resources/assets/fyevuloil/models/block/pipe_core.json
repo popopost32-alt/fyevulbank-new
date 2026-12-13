@@ -1,9 +1,9 @@
 {
  "parent": "minecraft:block/block",
  "textures": {
-  "s": "fyevuloil:block/steel",
+  "s": "fyevuloil:block/pipe",
   "d": "fyevuloil:block/dark",
-  "particle": "fyevuloil:block/steel"
+  "particle": "fyevuloil:block/pipe"
  },
  "elements": [
   {
@@ -19,22 +19,22 @@
    ],
    "faces": {
     "north": {
-     "texture": "#d"
+     "texture": "#s"
     },
     "south": {
-     "texture": "#d"
+     "texture": "#s"
     },
     "east": {
-     "texture": "#d"
+     "texture": "#s"
     },
     "west": {
-     "texture": "#d"
+     "texture": "#s"
     },
     "up": {
-     "texture": "#d"
+     "texture": "#s"
     },
     "down": {
-     "texture": "#d"
+     "texture": "#s"
     }
    }
   }
