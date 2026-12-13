@@ -1,11 +1,15 @@
 package mine.fyevul;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.CampfireBlock;
+import net.minecraft.block.PaneBlock;
+import net.minecraft.block.SlabBlock;
+import net.minecraft.block.WallBlock;
+import net.minecraft.block.enums.SlabType;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.BlockEntityTicker;
 import net.minecraft.block.entity.BlockEntityType;
@@ -52,116 +56,11 @@ final class Furnace {
         }
     }
 
-    private static void disc(Map<Cell, Block> plan, int cu, int cv, double r, int h0, int h1, Block block) {
-        int n = (int) Math.ceil(r);
-        for (int u = -n; u <= n; u++) {
-            for (int v = -n; v <= n; v++) {
-                if (Math.hypot(u, v) <= r) {
-                    for (int h = h0; h <= h1; h++) plan.put(new Cell(cu + u, h, cv + v), block);
-                }
-            }
-        }
-    }
-
     static Map<Cell, Block> plan(Core panel) {
-        Map<Cell, Block> p = panel.alu ? potroom() : blast();
+        Map<Cell, Block> p = panel.alu ? Plans.potroom() : Plans.blast();
         p.put(new Cell(-1, 1, 0), Blocks.POLISHED_BLACKSTONE);
         p.put(new Cell(1, 1, 0), Blocks.POLISHED_BLACKSTONE);
         p.put(new Cell(0, 1, 0), panel);
-        return p;
-    }
-
-    /** Алюминиевая печь: цех с электролизными ваннами, подстанция и силосы. */
-    private static Map<Cell, Block> potroom() {
-        Map<Cell, Block> p = new LinkedHashMap<>();
-        for (int u = -10; u <= 10; u++) {
-            for (int v = 0; v <= 18; v++) p.put(new Cell(u, 0, v), Blocks.SMOOTH_STONE);
-        }
-        for (int u = -6; u <= 6; u++) {
-            for (int v = 2; v <= 16; v++) {
-                boolean side = Math.abs(u) == 6, end = v == 2 || v == 16;
-                for (int h = 1; h <= 8; h++) {
-                    if (!side && !end) continue;
-                    if (v == 2 && Math.abs(u) <= 4 && h <= 6) continue; // открытый фасад, видно ванны
-                    Block wall = h == 7 ? Blocks.BLUE_CONCRETE
-                        : h >= 3 && h <= 5 && (u + v) % 3 != 0 ? Blocks.LIGHT_BLUE_STAINED_GLASS : Blocks.WHITE_CONCRETE;
-                    p.put(new Cell(u, h, v), wall);
-                }
-                p.put(new Cell(u, 9, v), Blocks.LIGHT_GRAY_CONCRETE);
-                if (Math.abs(u) <= 2) { // вытяжной фонарь на крыше
-                    if (Math.abs(u) == 2 || end) p.put(new Cell(u, 10, v), Blocks.IRON_BLOCK);
-                    p.put(new Cell(u, 11, v), Blocks.GRAY_CONCRETE);
-                }
-            }
-        }
-        for (int side : new int[] {-1, 1}) { // ванны и медные шины
-            for (int v = 4; v <= 13; v += 3) {
-                for (int u = 2; u <= 4; u++) {
-                    for (int dv = 0; dv <= 1; dv++) {
-                        p.put(new Cell(side * u, 1, v + dv), Blocks.POLISHED_ANDESITE);
-                        p.put(new Cell(side * u, 2, v + dv), u == 3 ? Blocks.SHROOMLIGHT : Blocks.IRON_BLOCK);
-                    }
-                }
-            }
-            for (int v = 3; v <= 15; v++) p.put(new Cell(side * 5, 3, v), Blocks.CUT_COPPER);
-        }
-        for (int v = 5; v <= 11; v += 3) { // подстанция
-            for (int u = -10; u <= -8; u++) {
-                p.put(new Cell(u, 1, v), Blocks.GRAY_CONCRETE);
-                p.put(new Cell(u, 2, v), Blocks.IRON_BLOCK);
-            }
-            p.put(new Cell(-9, 3, v), Blocks.CUT_COPPER);
-            p.put(new Cell(-9, 4, v), Blocks.LIGHTNING_ROD);
-            p.put(new Cell(-7, 3, v), Blocks.CUT_COPPER);
-        }
-        for (int v : new int[] {5, 11}) { // силосы с глинозёмом
-            disc(p, 9, v, 1.5, 1, 13, Blocks.WHITE_CONCRETE);
-            disc(p, 9, v, 1.5, 7, 7, Blocks.IRON_BLOCK);
-            disc(p, 9, v, 1, 14, 14, Blocks.LIGHT_GRAY_CONCRETE);
-        }
-        for (int h = 1; h <= 22; h++) { // труба
-            disc(p, 0, 18, 0.5, h, h, (h / 3) % 2 == 0 ? Blocks.RED_CONCRETE : Blocks.WHITE_CONCRETE);
-        }
-        p.put(new Cell(0, 23, 18), Blocks.HAY_BLOCK);
-        p.put(new Cell(0, 24, 18), Blocks.CAMPFIRE);
-        return p;
-    }
-
-    private static Map<Cell, Block> blast() {
-        Map<Cell, Block> p = new LinkedHashMap<>();
-        for (int u = -7; u <= 7; u++) {
-            for (int v = 0; v <= 13; v++) p.put(new Cell(u, 0, v), Blocks.POLISHED_DEEPSLATE);
-        }
-        disc(p, 0, 6, 4.4, 1, 6, Blocks.BRICKS);
-        disc(p, 0, 6, 4.4, 7, 7, Blocks.IRON_BLOCK);
-        disc(p, 0, 6, 3.4, 8, 15, Blocks.GRAY_CONCRETE);
-        disc(p, 0, 6, 3.8, 11, 11, Blocks.IRON_BLOCK);
-        disc(p, 0, 6, 4.4, 16, 16, Blocks.POLISHED_ANDESITE); // колошниковая площадка
-        disc(p, 0, 6, 2.4, 17, 20, Blocks.LIGHT_GRAY_CONCRETE);
-        disc(p, 0, 6, 1.5, 21, 21, Blocks.IRON_BLOCK);
-        for (int u : new int[] {-5, 5}) { // воздухонагреватели
-            disc(p, u, 11, 1.5, 1, 13, Blocks.LIGHT_GRAY_CONCRETE);
-            disc(p, u, 11, 1.5, 5, 5, Blocks.IRON_BLOCK);
-            disc(p, u, 11, 1.5, 10, 10, Blocks.IRON_BLOCK);
-            disc(p, u, 11, 1, 14, 14, Blocks.IRON_BLOCK);
-            for (int i = 2; i < 5; i++) p.put(new Cell(u < 0 ? -i : i, 9, 9), Blocks.CUT_COPPER);
-        }
-        for (int h = 1; h <= 24; h++) { // труба с дымом
-            disc(p, 6, 3, 1, h, h, (h / 3) % 2 == 0 ? Blocks.RED_CONCRETE : Blocks.WHITE_CONCRETE);
-        }
-        p.put(new Cell(6, 25, 3), Blocks.HAY_BLOCK);
-        p.put(new Cell(6, 26, 3), Blocks.CAMPFIRE);
-        for (int i = 0; i <= 15; i++) { // наклонный подъёмник сырья
-            int u = -7 + i / 3, h = 1 + i;
-            p.put(new Cell(u, h, 4), Blocks.POLISHED_BLACKSTONE);
-            p.put(new Cell(u, h, 5), Blocks.POLISHED_BLACKSTONE);
-        }
-        for (int u = -2; u <= 2; u++) { // горн: арка и жар
-            for (int h = 1; h <= 4; h++) {
-                p.put(new Cell(u, h, 1), Math.abs(u) == 2 || h == 4 ? Blocks.POLISHED_BLACKSTONE_BRICKS
-                    : Blocks.MAGMA_BLOCK);
-            }
-        }
         return p;
     }
 
@@ -175,7 +74,16 @@ final class Furnace {
         plan.forEach((cell, block) -> {
             BlockState state = block.getDefaultState();
             if (block == panel) state = state.with(FACING, forward.getOpposite());
+            if (block instanceof SlabBlock && block != Blocks.SMOOTH_STONE_SLAB) state = state.with(SlabBlock.TYPE, SlabType.TOP);
+            if (block == Blocks.CAMPFIRE) state = state.with(CampfireBlock.SIGNAL_FIRE, true);
             world.setBlockState(cell.at(ground, forward), state, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+        });
+        plan.forEach((cell, block) -> { // решётки и стенки соединяются с соседями
+            if (block instanceof PaneBlock || block instanceof WallBlock) {
+                BlockPos at = cell.at(ground, forward);
+                BlockState joined = Block.postProcessState(world.getBlockState(at), world, at);
+                if (!joined.isAir()) world.setBlockState(at, joined, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+            }
         });
         return true;
     }
@@ -374,7 +282,7 @@ final class Furnace {
             if (!player.isCreative()) {
                 player.sendMessage(Text.literal("Печь ставится только в творческом режиме"), false);
             } else if (!build(context.getWorld(), context.getBlockPos(), context.getHorizontalPlayerFacing(), panel)) {
-                player.sendMessage(Text.literal("Здесь мешают блоки: нужно свободное место примерно 21×19 и 27 в высоту"), false);
+                player.sendMessage(Text.literal("Здесь мешают блоки: нужно свободное место доменной 31×28, алюминиевой 33×37, и 40 в высоту"), false);
             }
             return ActionResult.SUCCESS;
         }
