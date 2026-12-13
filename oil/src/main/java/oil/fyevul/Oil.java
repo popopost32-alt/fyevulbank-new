@@ -1,0 +1,96 @@
+package oil.fyevul;
+
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
+import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.minecraft.block.AbstractBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.block.entity.BlockEntityType;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.resource.featuretoggle.FeatureFlags;
+import net.minecraft.screen.ScreenHandlerType;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.world.gen.GenerationStep;
+
+public final class Oil implements ModInitializer {
+    static Identifier id(String path) { return Identifier.of("fyevuloil", path); }
+
+    private static <T extends Block> T block(String name, T block) {
+        return Registry.register(Registries.BLOCK, id(name), block);
+    }
+
+    private static <T extends Item> T item(String name, T item) {
+        return Registry.register(Registries.ITEM, id(name), item);
+    }
+
+    private static <T extends Block> T placed(String name, T block) {
+        item(name, new BlockItem(block(name, block), new Item.Settings()));
+        return block;
+    }
+
+    private static <T extends BlockEntity> BlockEntityType<T> entity(String name,
+            BlockEntityType.BlockEntityFactory<T> factory, Block... blocks) {
+        return Registry.register(Registries.BLOCK_ENTITY_TYPE, id(name),
+            BlockEntityType.Builder.create(factory, blocks).build(null));
+    }
+
+    private static AbstractBlock.Settings metal() {
+        return AbstractBlock.Settings.create().strength(2.0f).nonOpaque();
+    }
+
+    static final Block OIL_SAND = placed("oil_sand", new Block(AbstractBlock.Settings.create().strength(1.5f)));
+    static final Pipes.PipeBlock PIPE = placed("pipe", new Pipes.PipeBlock(metal()));
+    static final Block PART = block("part", new Big.Part(metal().dropsNothing()));
+    static final Big.Core WELL = placed("well", new Big.Core(metal(), Big.WELL));
+    static final Big.Core TANK = placed("tank", new Big.Core(metal(), Big.TANK));
+    static final ChimneyBlock CHIMNEY = placed("chimney", new ChimneyBlock(metal()));
+    static final MachineBlock[] MACHINES = new MachineBlock[5];
+    static {
+        String[] names = {"asphalt_unit", "diesel_unit", "kerosene_unit", "fuel_unit", "bitumen_unit"};
+        for (int i = 0; i < 5; i++) MACHINES[i] = placed(names[i], new MachineBlock(metal(), Fluid.values()[i + 2]));
+    }
+    static final Item SCANNER = item("scanner", new ScannerItem(new Item.Settings().maxCount(1)));
+    static final Item REFINERY = item("refinery", new Refinery.RefineryItem(new Item.Settings().maxCount(1)));
+
+    static final BlockEntityType<Big.WellEntity> WELL_ENTITY = entity("well", Big.WellEntity::new, WELL);
+    static final BlockEntityType<Big.TankEntity> TANK_ENTITY = entity("tank", Big.TankEntity::new, TANK);
+    static final BlockEntityType<MachineBlock.MachineEntity> MACHINE_ENTITY =
+        entity("machine", MachineBlock.MachineEntity::new, MACHINES);
+    static final BlockEntityType<ChimneyBlock.ChimneyEntity> CHIMNEY_ENTITY =
+        entity("chimney", ChimneyBlock.ChimneyEntity::new, CHIMNEY);
+    static final ScreenHandlerType<MachineMenu> MENU = Registry.register(Registries.SCREEN_HANDLER,
+        id("machine"), new ScreenHandlerType<>(MachineMenu::new, FeatureFlags.VANILLA_FEATURES));
+
+    @Override public void onInitialize() {
+        Registry.register(Registries.FEATURE, id("oil"), new Deposits.OilFeature());
+        BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Feature.UNDERGROUND_ORES,
+            RegistryKey.of(RegistryKeys.PLACED_FEATURE, id("oil")));
+        Registry.register(Registries.ITEM_GROUP, id("main"), FabricItemGroup.builder()
+            .displayName(Text.translatable("itemGroup.fyevuloil"))
+            .icon(() -> new ItemStack(WELL))
+            .entries((context, entries) -> {
+                entries.add(SCANNER);
+                entries.add(WELL);
+                entries.add(PIPE);
+                for (Block machine : MACHINES) entries.add(machine);
+                entries.add(TANK);
+                entries.add(CHIMNEY);
+                entries.add(REFINERY);
+                entries.add(OIL_SAND);
+            })
+            .build());
+        ServerTickEvents.END_WORLD_TICK.register(Refinery::tick);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> Refinery.clear());
+    }
+}

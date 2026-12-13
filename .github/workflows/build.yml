@@ -12,7 +12,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: bash ./gradlew build --no-daemon
       - run: bash ./gradlew -p phones build --no-daemon
-      - run: mkdir dist && cp build/libs/*.jar phones/build/libs/*.jar dist/
+      - run: bash ./gradlew -p oil build --no-daemon
+      - run: mkdir dist && cp build/libs/*.jar phones/build/libs/*.jar oil/build/libs/*.jar dist/
       - uses: actions/upload-artifact@v4
         with:
           name: fyevul-mods
