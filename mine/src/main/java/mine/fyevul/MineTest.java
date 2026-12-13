@@ -1,6 +1,14 @@
 package mine.fyevul;
 
+import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.Box;
+import net.minecraft.world.GameMode;
 import net.minecraft.block.Blocks;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.test.GameTest;
@@ -21,7 +29,7 @@ public final class MineTest implements FabricGameTest {
             System.out.println("SMOKE quarry ms=" + (System.currentTimeMillis() - started));
             int ores = 0;
             for (BlockPos p : BlockPos.iterate(origin.add(-90, -46, 0), origin.add(90, -10, 150))) {
-                if (w.getBlockState(p).isOf(iron ? Blocks.IRON_ORE : Blocks.COAL_ORE)) ores++;
+                if (w.getBlockState(p).isOf(iron ? Mine.IRON_ORE : Mine.COAL_ORE)) ores++;
             }
             ctx.assertTrue(ores > 2000, "ores " + ores);
             BlockPos bottom = origin.add(18, -45, Quarry.CV);
@@ -49,5 +57,32 @@ public final class MineTest implements FabricGameTest {
             }
         }
         ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    public void regrow(TestContext ctx) {
+        ServerWorld w = ctx.getWorld();
+        BlockPos a = ctx.getAbsolutePos(new BlockPos(1, 2, 1)), b = a.east(3);
+        w.setBlockState(a, Mine.COAL_ORE.getDefaultState());
+        w.setBlockState(b, Mine.IRON_ORE.getDefaultState());
+        ServerPlayerEntity player = FakePlayer.get(w);
+        player.interactionManager.changeGameMode(GameMode.CREATIVE);
+        player.setPosition(a.getX(), a.getY() + 1, a.getZ());
+        player.interactionManager.tryBreakBlock(a);
+        ctx.assertTrue(w.getBlockState(a).isOf(Mine.COAL_ORE.spent), "creative " + w.getBlockState(a));
+        player.interactionManager.changeGameMode(GameMode.SURVIVAL);
+        player.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+        player.interactionManager.tryBreakBlock(b);
+        ctx.assertTrue(w.getBlockState(b).isOf(Mine.IRON_ORE.spent), "survival " + w.getBlockState(b));
+        ctx.assertTrue(w.getBlockState(b).getHardness(w, b) < 0, "spent rock is breakable");
+        int drops = w.getEntitiesByClass(ItemEntity.class, new Box(b).expand(2),
+            e -> e.getStack().isOf(Items.RAW_IRON)).size();
+        ctx.assertTrue(drops > 0, "no raw iron dropped");
+        ctx.runAtTick(150, () -> ctx.assertTrue(w.getBlockState(b).isOf(Mine.IRON_ORE.spent), "regrew early"));
+        ctx.runAtTick(230, () -> {
+            ctx.assertTrue(w.getBlockState(a).isOf(Mine.COAL_ORE) && w.getBlockState(b).isOf(Mine.IRON_ORE),
+                "no regrowth " + w.getBlockState(a) + " " + w.getBlockState(b));
+            ctx.complete();
+        });
     }
 }
