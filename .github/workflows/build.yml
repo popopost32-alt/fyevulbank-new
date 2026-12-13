@@ -10,7 +10,13 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-<<<<<<< HEAD
+      - run: bash ./gradlew -p oil runGametest --no-daemon
+      - name: oil client
+        run: |
+          timeout 600 xvfb-run -a bash ./gradlew -p oil runClient --no-daemon > oil.log 2>&1 || true
+          grep -nE 'SMOKE|fyevuloil|Unreported|Crash|Exception' oil.log | head -30 || true
+          grep -q 'SMOKE oil ok' oil.log
+          ! grep -E '(Unable to load model|Missing textures|Exception).*fyevuloil' oil.log
       - run: bash ./gradlew runGametest --no-daemon
       - run: bash ./gradlew -p phones runGametest --no-daemon
       - name: client start
@@ -22,13 +28,3 @@ jobs:
           grep -qE 'SMOKE voice ok towers=[1-9]' client.log
           grep -q 'SMOKE games ok' client.log
           ! grep -E '(Unable to load model|Missing textures|Exception).*fyevulphone' client.log
-=======
-      - run: bash ./gradlew build --no-daemon
-      - run: bash ./gradlew -p phones build --no-daemon
-      - run: bash ./gradlew -p oil build --no-daemon
-      - run: mkdir dist && cp build/libs/*.jar phones/build/libs/*.jar oil/build/libs/*.jar dist/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: fyevul-mods
-          path: dist/*.jar
->>>>>>> main

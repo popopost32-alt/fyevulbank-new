@@ -9,7 +9,11 @@
    "oil.fyevul.Oil"
   ],
   "client": [
-   "oil.fyevul.OilClient"
+   "oil.fyevul.OilClient",
+   "oil.fyevul.OilSmoke"
+  ],
+  "fabric-gametest": [
+   "oil.fyevul.OilTest"
   ]
  },
  "depends": {
