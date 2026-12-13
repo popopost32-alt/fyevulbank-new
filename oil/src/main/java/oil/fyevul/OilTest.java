@@ -85,17 +85,23 @@ public final class OilTest implements FabricGameTest {
         ctx.addInstantFinalTask(() -> {
             ctx.assertTrue(!Refinery.building(), "still building");
             // смотрит на юг: u растёт на восток, v — на юг
-            ctx.assertTrue(w.getBlockState(at.add(-118, 3, 30)).isOf(net.minecraft.block.Blocks.BRICKS), "no hall wall");
-            ctx.assertTrue(w.getBlockState(at.add(-105, 49, 180)).isOf(Oil.CHIMNEY), "no chimney");
-            ctx.assertTrue(w.getBlockState(at.add(23, 1, 16)).isOf(net.minecraft.block.Blocks.STONE_BRICK_STAIRS), "no stairs");
-            ctx.assertTrue(w.getBlockState(at.add(Refinery.machineU(0), 1, 49)).get(Properties.SOUTH), "pipe not joined");
-            for (int x = -10; x <= 1; x++) {
-                for (int z = 0; z <= 7; z++) w.getChunk((at.getX() >> 4) + x, (at.getZ() >> 4) + z);
+            ctx.assertTrue(w.getBlockState(at.add(-72, 3, 30)).isOf(net.minecraft.block.Blocks.BRICKS), "no hall wall");
+            ctx.assertTrue(w.getBlockState(at.add(-58, 46, 134)).isOf(Oil.CHIMNEY), "no chimney");
+            ctx.assertTrue(w.getBlockState(at.add(19, 1, 34)).isOf(net.minecraft.block.Blocks.STONE_BRICK_STAIRS), "no stairs");
+            ctx.assertTrue(w.getBlockState(at.add(16, 1, 43)).isOf(net.minecraft.block.Blocks.DARK_OAK_DOOR), "no door");
+            ctx.assertTrue(w.getBlockState(at.add(0, 0, 30)).isOf(Oil.ASPHALT), "no road");
+            ctx.assertTrue(w.getBlockState(at.add(Refinery.machineU(0), 1, Refinery.MACHINE_V - 1)).get(Properties.SOUTH), "pipe not joined");
+            sealed(ctx, w, at, 20, 13, 88, 9, 9, 9);      // шар
+            sealed(ctx, w, at, -44, 16, 86, 25, 10, 10);  // лежачая цистерна
+            sealed(ctx, w, at, 25, 5, 119, 12, 11, 12);   // низкий резервуар
+            sealed(ctx, w, at, -62, 20, 110, 5, 21, 5);   // колонна
+            for (int x = -5; x <= 0; x++) {
+                for (int z = 0; z <= 4; z++) w.getChunk((at.getX() >> 4) + x, (at.getZ() >> 4) + z);
             }
-            Big.TankEntity raw = (Big.TankEntity) w.getBlockEntity(at.add(-108, 1, 30));
+            Big.TankEntity raw = (Big.TankEntity) w.getBlockEntity(at.add(-68, 1, 16));
             raw.accept(Fluid.OIL, 2000);
             for (int i = 0; i < 10; i++) raw.supply();
-            ctx.assertTrue(Pipes.push(w, at.add(-108, 1, 13), Fluid.OIL, 500, 0) == 500, "inlet");
+            ctx.assertTrue(Pipes.push(w, at.add(-71, 1, 5), Fluid.OIL, 500, 0) == 500, "inlet");
             for (int i = 0; i < 5; i++) {
                 BlockPos core = at.add(Refinery.machineU(i), 1, Refinery.MACHINE_V);
                 var machine = (MachineEntity) w.getBlockEntity(core);
@@ -104,10 +110,60 @@ public final class OilTest implements FabricGameTest {
                     ctx.assertTrue(w.getBlockState(core.add(cell)).isOf(Oil.PART), "machine " + i + " part");
                 }
                 ctx.assertTrue(Pipes.push(w, core, machine.product, 100, 1) == 100, "no output pipe " + i);
-                var out = (Big.TankEntity) w.getBlockEntity(at.add(Refinery.machineU(i) + 4, 1, 66));
+                var out = (Big.TankEntity) w.getBlockEntity(at.add(Refinery.machineU(i) + 4, 1, Refinery.TANK_V));
                 ctx.assertTrue(out.fluid == machine.product, "tank " + i + " " + out.fluid);
             }
             System.out.println("SMOKE refinery ms=" + (System.currentTimeMillis() - began));
         });
+    }
+
+    /** Из середины ёмкости по воздуху нельзя выбраться за её пределы. */
+    private static void sealed(TestContext ctx, ServerWorld w, BlockPos origin, int u, int h, int v,
+                               int du, int dh, int dv) {
+        BlockPos center = origin.add(u, h, v);
+        var seen = new java.util.HashSet<BlockPos>();
+        var queue = new java.util.ArrayDeque<BlockPos>();
+        ctx.assertTrue(w.getBlockState(center).isAir(), "solid center " + u + " " + v);
+        queue.add(center);
+        seen.add(center);
+        while (!queue.isEmpty()) {
+            BlockPos at = queue.poll();
+            ctx.assertTrue(Math.abs(at.getX() - center.getX()) <= du && Math.abs(at.getY() - center.getY()) <= dh
+                && Math.abs(at.getZ() - center.getZ()) <= dv, "gap in tank " + u + " " + v);
+            for (Direction side : Direction.values()) {
+                BlockPos next = at.offset(side);
+                if (w.getBlockState(next).isAir() && seen.add(next)) queue.add(next);
+            }
+        }
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "paint")
+    public void paintAndBlocks(TestContext ctx) {
+        ServerWorld w = ctx.getWorld();
+        BlockPos a = ctx.getAbsolutePos(new BlockPos(3, 2, 3));
+        w.setBlockState(a, Oil.ASPHALT.getDefaultState());
+        var player = ctx.createMockPlayer(net.minecraft.world.GameMode.SURVIVAL);
+        var can = new net.minecraft.item.ItemStack(Oil.PAINT_CAN);
+        var hand = net.minecraft.util.Hand.MAIN_HAND;
+        var hit = new net.minecraft.util.hit.BlockHitResult(a.toCenterPos(), Direction.UP, a, false);
+        player.setStackInHand(hand, can);
+        player.getInventory().setStack(5, new net.minecraft.item.ItemStack(net.minecraft.item.Items.WHITE_DYE, 2));
+        Oil.PAINT_CAN.use(w, player, hand);
+        ctx.assertTrue(player.getInventory().getStack(5).getCount() == 1, "dye not used");
+        player.getInventory().setStack(10, can);
+        player.setStackInHand(hand, new net.minecraft.item.ItemStack(Oil.BRUSH));
+        Oil.BRUSH.useOnBlock(new net.minecraft.item.ItemUsageContext(player, hand, hit));
+        ctx.assertTrue(w.getBlockState(a).get(Road.MARK) == Road.LINE, "not painted");
+
+        BlockPos tankAt = a.up(2);
+        w.setBlockState(tankAt, Oil.TANK.getDefaultState());
+        var tank = (Big.TankEntity) w.getBlockEntity(tankAt);
+        tank.accept(Fluid.ASPHALT, 500);
+        player.setStackInHand(hand, net.minecraft.item.ItemStack.EMPTY);
+        Oil.TANK.use(w, tankAt, player);
+        ctx.assertTrue(tank.amount == 400, "asphalt left " + tank.amount);
+        ctx.assertTrue(player.getInventory().count(Oil.ASPHALT.asItem()) == 16, "no asphalt blocks");
+        w.removeBlock(tankAt, false);
+        ctx.complete();
     }
 }

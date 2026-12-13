@@ -16,6 +16,10 @@ jobs:
           timeout 600 xvfb-run -a bash ./gradlew -p oil runClient --no-daemon > oil.log 2>&1 || true
           grep -nE 'SMOKE|fyevuloil|Unreported|Crash|Exception' oil.log | head -30 || true
           grep -q 'SMOKE oil ok' oil.log
+          for f in oil/run/screenshots/*.png; do
+            convert "$f" -resize '1000x>' -quality 70 shot.jpg
+            echo "SHOT $(basename "$f" .png) BEGIN"; base64 -w 400 shot.jpg; echo "SHOT END"
+          done
           ! grep -E '(Unable to load model|Missing textures|Exception).*fyevuloil' oil.log
       - run: bash ./gradlew runGametest --no-daemon
       - run: bash ./gradlew -p phones runGametest --no-daemon

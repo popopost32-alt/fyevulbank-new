@@ -23,6 +23,22 @@ public final class OilSmoke implements ClientModInitializer {
     private int ticks, clicks;
     private boolean started;
     private BlockPos menu;
+    private volatile BlockPos site;
+    private int built;
+
+    private void view(net.minecraft.server.MinecraftServer server, int x, int y, int z, float yaw, float pitch) {
+        server.execute(() -> {
+            ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
+            p.getAbilities().flying = true;
+            p.sendAbilitiesUpdate();
+            p.teleport(p.getServerWorld(), site.getX() + x, site.getY() + y, site.getZ() + z, yaw, pitch);
+        });
+    }
+
+    private static void shot(net.minecraft.client.MinecraftClient client, String name) {
+        net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(client.runDirectory, name,
+            client.getFramebuffer(), text -> {});
+    }
 
     private static void place(ServerWorld w, ServerPlayerEntity p, Big.Core block, BlockPos at) {
         var state = block.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.SOUTH);
@@ -42,7 +58,7 @@ public final class OilSmoke implements ClientModInitializer {
                         new GameRules(), DataConfiguration.SAFE_MODE),
                     new GeneratorOptions(0L, false, false),
                     registries -> registries.getWrapperOrThrow(RegistryKeys.WORLD_PRESET)
-                        .getOrThrow(WorldPresets.DEFAULT).value().createDimensionsRegistryHolder(),
+                        .getOrThrow(WorldPresets.FLAT).value().createDimensionsRegistryHolder(),
                     client.currentScreen);
                 return;
             }
@@ -90,6 +106,31 @@ public final class OilSmoke implements ClientModInitializer {
                 if (OilClient.wellFrames > 0 && OilClient.tankFrames > 0 && OilClient.machineFrames > 0 && ChimneyBlock.puffs > 0 && temp > 20) {
                     System.out.println("SMOKE oil ok");
                 }
+                server.execute(() -> {
+                    ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
+                    ServerWorld w = p.getServerWorld();
+                    int x = p.getBlockX(), z = p.getBlockZ() + 300;
+                    w.getChunk(x >> 4, z >> 4);
+                    site = new BlockPos(x, w.getTopY(net.minecraft.world.Heightmap.Type.WORLD_SURFACE, x, z) - 1, z);
+                    w.setTimeOfDay(5000);
+                    Refinery.start(w, site, Direction.SOUTH, null);
+                    p.teleport(w, x, site.getY() + 62, z - 22, 0, 36);
+                });
+            }
+            if (ticks > 280 && site != null && !Refinery.building() && built == 0) {
+                built = ticks;
+                client.options.hudHidden = true;
+                client.options.getViewDistance().setValue(14);
+                client.setScreen(null);
+                view(server, 0, 62, -22, 0, 36);
+            }
+            if (built > 0 && ticks == built + 300) shot(client, "front.png");
+            if (built > 0 && ticks == built + 320) view(server, 105, 66, 185, 139, 30);
+            if (built > 0 && ticks == built + 560) shot(client, "back.png");
+            if (built > 0 && ticks == built + 580) view(server, 34, 20, 4, 25, 20);
+            if (built > 0 && ticks == built + 760) shot(client, "near.png");
+            if (built > 0 && ticks == built + 800) {
+                System.out.println("SMOKE shots done");
                 client.scheduleStop();
             }
         });
