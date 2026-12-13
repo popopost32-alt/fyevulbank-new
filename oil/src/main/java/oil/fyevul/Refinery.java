@@ -33,6 +33,7 @@ final class Refinery {
         final List<Fill> fills = new ArrayList<>();
 
         void box(int u0, int h0, int v0, int u1, int h1, int v1, Block block) {
+            if (u1 < u0 || h1 < h0 || v1 < v0) return; // пустой слой
             fills.add(new Fill(u0, h0, v0, u1, h1, v1, block.getDefaultState()));
         }
 
