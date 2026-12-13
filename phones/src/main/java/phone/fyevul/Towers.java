@@ -5,8 +5,14 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockEntityProvider;
+import net.minecraft.block.BlockRenderType;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.block.entity.BlockEntityTicker;
+import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ShapeContext;
 import net.minecraft.entity.LivingEntity;
@@ -26,6 +32,8 @@ import net.minecraft.state.StateManager;
 import net.minecraft.state.property.Properties;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.chunk.WorldChunk;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.BlockView;
@@ -47,7 +55,7 @@ final class Towers {
         return Registry.register(Registries.BLOCK, Phones.id(name), block);
     }
 
-    static final Part RED = block("post_red", new Part(settings(), Block.createCuboidShape(5, 0, 5, 11, 16, 11)));
+    static final Part RED = block("post_red", new Part(settings(), Block.createCuboidShape(3, 0, 3, 13, 16, 13)));
     static final Part WHITE = block("post_white", new Part(settings(), Block.createCuboidShape(5, 0, 5, 11, 16, 11)));
     static final Beam BEAM = block("beam", new Beam(settings()));
     static final Part PANEL = block("panel", new Part(settings(), Block.createCuboidShape(3, 0, 3, 13, 16, 13)));
@@ -60,58 +68,79 @@ final class Towers {
             ITEMS[kind] = Registry.register(Registries.ITEM, Phones.id(NAMES[kind]),
                 new BlockItem(CORES[kind], new Item.Settings()));
         }
-    }
-
-    /** Все клетки конструкции относительно основания. */
-    static Map<BlockPos, BlockState> layout(int kind) {
-        Map<BlockPos, BlockState> cells = new LinkedHashMap<>();
-        if (kind == 0) { // антенна 1x5x1
-            for (int y = 1; y < 4; y++) put(cells, 0, y, 0, stripe(y, 1));
-            put(cells, 0, 4, 0, PANEL.getDefaultState());
-        } else if (kind == 1) { // городская 3x20x3
-            for (int y = 0; y < 18; y++) corners(cells, 1, y, stripe(y, 4));
-            for (int y = 4; y <= 16; y += 4) ring(cells, 1, y);
-            for (int y = 1; y < 19; y++) put(cells, 0, y, 0, stripe(y, 4));
-            for (Direction d : Direction.Type.HORIZONTAL) {
-                put(cells, d.getOffsetX(), 17, d.getOffsetZ(), PANEL.getDefaultState());
-            }
-            put(cells, 0, 19, 0, PANEL.getDefaultState());
-        } else { // трассовая 5x30x5
-            for (int y = 0; y <= 12; y++) corners(cells, 2, y, stripe(y, 5));
-            for (int y = 12; y < 25; y++) corners(cells, 1, y, stripe(y, 5));
-            for (int y = 4; y <= 12; y += 4) ring(cells, 2, y);
-            for (int y = 16; y <= 24; y += 4) ring(cells, 1, y);
-            for (int y = 1; y < 29; y++) put(cells, 0, y, 0, stripe(y, 5));
-            for (int y = 25; y <= 26; y++) {
-                for (Direction d : Direction.Type.HORIZONTAL) {
-                    put(cells, d.getOffsetX(), y, d.getOffsetZ(), PANEL.getDefaultState());
+        entity = Registry.register(Registries.BLOCK_ENTITY_TYPE, Phones.id("tower"),
+            BlockEntityType.Builder.create(TowerEntity::new, CORES).build(null));
+        // старым вышкам блок-сущность создаётся при загрузке чанка, до отправки игрокам
+        ServerChunkEvents.CHUNK_LOAD.register((world, chunk) -> {
+            String dimension = world.getRegistryKey().getValue().toString();
+            for (Entry tower : TowerList.get(world.getServer()).towers) {
+                if (tower.dimension().equals(dimension) && chunk.getPos().equals(new ChunkPos(tower.pos()))) {
+                    chunk.getBlockEntity(tower.pos(), WorldChunk.CreationType.IMMEDIATE);
                 }
             }
-            put(cells, 0, 29, 0, PANEL.getDefaultState());
+        });
+    }
+
+    /** Невидимые клетки, за которые держится вышка. Саму форму рисует TowerRenderer. */
+    static Map<BlockPos, BlockState> layout(int kind) {
+        Map<BlockPos, BlockState> cells = new LinkedHashMap<>();
+        int height = kind == 0 ? 5 : kind == 1 ? 20 : 30;
+        for (int y = 1; y < height; y++) put(cells, 0, y, 0);
+        if (kind == 2) { // опоры трассовой вышки, чтобы сквозь них нельзя было пройти
+            for (int y = 0; y < 25; y++) {
+                int r = y < 12 ? 2 : 1;
+                for (int x : new int[] {-r, r}) for (int z : new int[] {-r, r}) put(cells, x, y, z);
+            }
         }
-        cells.remove(BlockPos.ORIGIN);
         return cells;
     }
 
-    private static void put(Map<BlockPos, BlockState> cells, int x, int y, int z, BlockState state) {
-        cells.put(new BlockPos(x, y, z), state);
+    private static void put(Map<BlockPos, BlockState> cells, int x, int y, int z) {
+        cells.put(new BlockPos(x, y, z), RED.getDefaultState());
     }
 
-    private static BlockState stripe(int y, int step) {
-        return (y / step) % 2 == 0 ? RED.getDefaultState() : WHITE.getDefaultState();
-    }
+    static BlockEntityType<TowerEntity> entity;
 
-    private static void corners(Map<BlockPos, BlockState> cells, int r, int y, BlockState state) {
-        for (int x : new int[] {-r, r}) for (int z : new int[] {-r, r}) put(cells, x, y, z, state);
-    }
-
-    private static void ring(Map<BlockPos, BlockState> cells, int r, int y) {
-        for (int t = -r + 1; t < r; t++) {
-            for (int side : new int[] {-r, r}) {
-                put(cells, t, y, side, BEAM.getDefaultState());
-                put(cells, side, y, t,
-                    BEAM.getDefaultState().with(Properties.HORIZONTAL_AXIS, Direction.Axis.Z));
+    /** Перестраивает вышку, поставленную прежней версией мода: убирает старые балки. */
+    private static void rebuild(World world, BlockPos base, int kind) {
+        Map<BlockPos, BlockState> cells = layout(kind);
+        int r = kind == 0 ? 0 : kind == 1 ? 1 : 2, height = kind == 0 ? 5 : kind == 1 ? 20 : 30;
+        dismantling = true;
+        for (BlockPos at : BlockPos.iterate(base.add(-r, 0, -r), base.add(r, height - 1, r))) {
+            BlockPos offset = at.subtract(base);
+            boolean old = world.getBlockState(at).getBlock() instanceof Part;
+            BlockState wanted = cells.get(offset);
+            if (wanted == null) {
+                if (old) world.removeBlock(at, false);
+            } else if (old || world.getBlockState(at).isReplaceable()) {
+                world.setBlockState(at, wanted, Block.NOTIFY_LISTENERS);
             }
+        }
+        dismantling = false;
+    }
+
+    static final class TowerEntity extends BlockEntity {
+        private boolean built;
+
+        TowerEntity(BlockPos pos, BlockState state) {
+            super(entity, pos, state);
+        }
+
+        private void tick() {
+            if (built || !(getCachedState().getBlock() instanceof Core core)) return;
+            built = true;
+            rebuild(world, pos, core.kind);
+            markDirty();
+        }
+
+        @Override protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
+            super.writeNbt(nbt, registries);
+            nbt.putBoolean("built2", built);
+        }
+
+        @Override protected void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
+            super.readNbt(nbt, registries);
+            built = nbt.getBoolean("built2");
         }
     }
 
@@ -206,12 +235,27 @@ final class Towers {
         }
     }
 
-    static final class Core extends Block {
+    static final class Core extends Block implements BlockEntityProvider {
         final int kind;
 
         Core(Settings settings, int kind) {
             super(settings);
             this.kind = kind;
+        }
+
+        @Override public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
+            return new TowerEntity(pos, state);
+        }
+
+        @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(World world, BlockState state,
+                                                                               BlockEntityType<T> type) {
+            if (world.isClient || type != entity) return null;
+            return (w, pos, current, tower) -> ((TowerEntity) tower).tick();
+        }
+
+        @Override protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos,
+                                                       ShapeContext context) {
+            return Block.createCuboidShape(0, 0, 0, 16, 4, 16);
         }
 
         @Override protected MapCodec<? extends Block> getCodec() {
@@ -253,6 +297,10 @@ final class Towers {
     }
 
     static class Part extends Block {
+        @Override protected BlockRenderType getRenderType(BlockState state) {
+            return BlockRenderType.INVISIBLE;
+        }
+
         private final VoxelShape shape;
 
         Part(Settings settings, VoxelShape shape) {
