@@ -238,7 +238,7 @@ public final class OilTest implements FabricGameTest {
         ctx.assertTrue(player.getMainHandStack().isOf(Oil.NOZZLE) && column.holderId == player.getId(), "nozzle");
         column.fill(player);
         ctx.assertTrue(column.amount == 0 && Fuel.Canister.liters(can) == 100, "fill");
-        column.release();
+        column.use(player);
         ctx.assertTrue(player.getMainHandStack().isEmpty() && column.holderId == -1, "release");
         w.breakBlock(c.up(), false);
         ctx.assertTrue(w.getBlockState(c).isAir(), "column left");
