@@ -278,7 +278,8 @@ final class Fuel {
             if (hand.getItem() instanceof Hose) {
                 pour(player);
             } else if (hand.getItem() instanceof Nozzle) {
-                release();
+                hand.setCount(0);
+                if (player.getUuid().equals(holder)) release();
                 say(player, "Пистолет на месте");
             } else if (hand.isEmpty() && holder == null) {
                 ItemStack nozzle = new ItemStack(Oil.NOZZLE);
