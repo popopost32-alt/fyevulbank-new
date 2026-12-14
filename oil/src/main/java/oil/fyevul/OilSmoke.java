@@ -70,34 +70,40 @@ public final class OilSmoke implements ClientModInitializer {
                 ServerWorld w = p.getServerWorld();
                 w.setTimeOfDay(6000);
                 menu = p.getBlockPos().add(0, 0, 8);
-                place(w, p, Oil.RUBBER_UNIT, menu);
-                p.getInventory().setStack(0, new ItemStack(Oil.RUBBER_UNIT));
-                p.getInventory().setStack(1, new ItemStack(Oil.RUBBER, 5));
-                p.getInventory().setStack(2, new ItemStack(Oil.MACHINES[1]));
-                ((MachineEntity) w.getBlockEntity(menu)).accept(Fluid.OIL, 2000);
-                p.getAbilities().flying = true;
-                p.sendAbilitiesUpdate();
-                p.teleport(w, menu.getX() + 0.5, menu.getY() + 1, menu.getZ() - 2, 0, 10);
+                place(w, p, Oil.TANK, menu);
+                for (int x = 3; x <= 4; x++) {
+                    w.setBlockState(menu.add(x, 0, 2), Oil.PIPES[2].getDefaultState());
+                    w.setBlockState(menu.add(-x, 0, 2), Oil.PIPES[4].getDefaultState());
+                }
+                w.setBlockState(menu.add(5, 0, 2), Oil.DIESEL_BARREL.getDefaultState());
+                w.setBlockState(menu.add(-5, 0, 2), Oil.FUEL_BARREL.getDefaultState());
+                ((Big.TankEntity) w.getBlockEntity(menu)).accept(Fluid.DIESEL, 3000);
+                BlockPos c = menu.add(5, 0, -2);
+                w.setBlockState(c, Oil.COLUMN.getDefaultState());
+                Oil.COLUMN.onPlaced(w, c, Oil.COLUMN.getDefaultState(), p, ItemStack.EMPTY);
+                ItemStack red = new ItemStack(Oil.CANISTER), yellow = new ItemStack(Oil.CANISTER);
+                Fuel.Canister.set(red, Fluid.FUEL, 60);
+                Fuel.Canister.set(yellow, Fluid.DIESEL, 100);
+                ItemStack[] items = {ItemStack.EMPTY, new ItemStack(Oil.CANISTER), yellow, red, new ItemStack(Oil.HOSE),
+                    new ItemStack(Oil.COLUMN), new ItemStack(Oil.DIESEL_BARREL), new ItemStack(Oil.FUEL_BARREL)};
+                for (int i = 0; i < items.length; i++) p.getInventory().setStack(i, items[i]);
+                p.getInventory().selectedSlot = 0;
+                p.teleport(w, c.getX() + 2.5, c.getY(), c.getZ() - 1.5, 20, 15);
+                ((Fuel.ColumnEntity) w.getBlockEntity(c)).use(p);
             });
-            if (ticks == 90) server.execute(() -> {
-                ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
-                p.getServerWorld().getBlockState(menu).onUse(p.getServerWorld(), p,
-                    new BlockHitResult(menu.toCenterPos(), Direction.UP, menu, false));
-            });
-            if (client.currentScreen instanceof MachineScreen screen && ticks % 20 == 0) {
-                client.interactionManager.clickButton(screen.getScreenHandler().syncId,
-                    clicks++ == 0 ? MachineMenu.START : clicks < 4 ? MachineMenu.MORE : -1);
-            }
-            if (ticks == 240) shot(client, "menu.png");
-            if (ticks == 250) {
-                client.player.closeHandledScreen();
+            if (ticks == 60) client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+            if (ticks == 160) shot(client, "hose.png");
+            if (ticks == 170) {
+                client.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON);
                 server.execute(() -> {
                     ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
-                    p.teleport(p.getServerWorld(), menu.getX() + 6.5, menu.getY() + 6, menu.getZ() - 5, 40, 30);
+                    p.getAbilities().flying = true;
+                    p.sendAbilitiesUpdate();
+                    p.teleport(p.getServerWorld(), menu.getX() + 0.5, menu.getY() + 4, menu.getZ() - 8, 0, 22);
                 });
             }
-            if (ticks == 330) shot(client, "unit.png");
-            if (ticks == 340) {
+            if (ticks == 260) shot(client, "barrels.png");
+            if (ticks == 270) {
                 System.out.println("SMOKE oil ok");
                 System.out.println("SMOKE shots done");
                 client.scheduleStop();

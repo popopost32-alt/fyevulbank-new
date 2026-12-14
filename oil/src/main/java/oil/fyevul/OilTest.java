@@ -191,4 +191,57 @@ public final class OilTest implements FabricGameTest {
         ctx.assertTrue(machine.output == 0 && player.getInventory().count(Oil.RUBBER) == made, "take");
         ctx.complete();
     }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "fuel")
+    public void fuel(TestContext ctx) {
+        ServerWorld w = ctx.getWorld();
+        BlockPos t = ctx.getAbsolutePos(BlockPos.ORIGIN).add(700, 0, 700).withY(100);
+        w.getChunk(t);
+        var state = Oil.TANK.getDefaultState().with(Properties.HORIZONTAL_FACING, Direction.SOUTH);
+        w.setBlockState(t, state);
+        Oil.TANK.onPlaced(w, t, state, null, net.minecraft.item.ItemStack.EMPTY);
+        var diesel = Oil.PIPES[Fluid.DIESEL.ordinal() - 1];
+        for (int side : new int[] {-1, 1}) {
+            for (int x = 3; x <= 4; x++) w.setBlockState(t.add(side * x, 0, 2), diesel.getDefaultState());
+            w.setBlockState(t.add(side * 5, 0, 2), Oil.DIESEL_BARREL.getDefaultState());
+        }
+        w.setBlockState(t.add(0, 0, 5), diesel.getDefaultState());
+        w.setBlockState(t.add(0, 0, 6), Oil.FUEL_BARREL.getDefaultState());
+        var tank = (Big.TankEntity) w.getBlockEntity(t);
+        tank.accept(Fluid.DIESEL, 5000);
+        for (int i = 0; i < 5; i++) tank.supply();
+        var right = (Fuel.BarrelEntity) w.getBlockEntity(t.add(5, 0, 2));
+        var left = (Fuel.BarrelEntity) w.getBlockEntity(t.add(-5, 0, 2));
+        ctx.assertTrue(right.amount == 500 && left.amount == 500, "outlets " + right.amount + " " + left.amount);
+        ctx.assertTrue(((Fuel.BarrelEntity) w.getBlockEntity(t.add(0, 0, 6))).amount == 0, "fuel barrel took diesel");
+        ctx.assertTrue(w.getBlockState(t.add(3, 0, 2)).get(net.minecraft.block.ConnectingBlock.FACING_PROPERTIES
+            .get(Direction.WEST)), "pipe not joined to outlet");
+        var player = net.fabricmc.fabric.api.entity.FakePlayer.get(w);
+        player.getInventory().clear();
+        var can = new net.minecraft.item.ItemStack(Oil.CANISTER);
+        player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, can);
+        right.tap(player);
+        ctx.assertTrue(Fuel.Canister.liters(can) == 100 && right.amount == 400, "tap");
+        BlockPos c = t.add(9, 0, 0);
+        w.setBlockState(c, Oil.COLUMN.getDefaultState());
+        Oil.COLUMN.onPlaced(w, c, Oil.COLUMN.getDefaultState(), null, net.minecraft.item.ItemStack.EMPTY);
+        ctx.assertTrue(w.getBlockState(c.up()).isOf(Oil.COLUMN), "column top");
+        player.setPosition(c.getX(), c.getY(), c.getZ() - 2);
+        var column = (Fuel.ColumnEntity) w.getBlockEntity(c);
+        player.getInventory().clear();
+        player.getInventory().setStack(5, can);
+        player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, new net.minecraft.item.ItemStack(Oil.HOSE));
+        column.use(player);
+        ctx.assertTrue(column.amount == 100 && column.fluid == Fluid.DIESEL && Fuel.Canister.liters(can) == 0, "pour");
+        player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, net.minecraft.item.ItemStack.EMPTY);
+        column.use(player);
+        ctx.assertTrue(player.getMainHandStack().isOf(Oil.NOZZLE) && column.holderId == player.getId(), "nozzle");
+        column.fill(player);
+        ctx.assertTrue(column.amount == 0 && Fuel.Canister.liters(can) == 100, "fill");
+        column.release();
+        ctx.assertTrue(player.getMainHandStack().isEmpty() && column.holderId == -1, "release");
+        w.breakBlock(c.up(), false);
+        ctx.assertTrue(w.getBlockState(c).isAir(), "column left");
+        ctx.complete();
+    }
 }
