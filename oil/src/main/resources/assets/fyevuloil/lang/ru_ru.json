@@ -20,5 +20,7 @@
  "block.fyevuloil.pipe_bitumen": "Труба для битума",
  "block.fyevuloil.asphalt": "Асфальт",
  "item.fyevuloil.paint_can": "Канистра с краской",
- "item.fyevuloil.paint_brush": "Кисть для разметки"
+ "item.fyevuloil.paint_brush": "Кисть для разметки",
+ "block.fyevuloil.rubber_unit": "Станок: резина",
+ "item.fyevuloil.rubber": "Резина"
 }

@@ -11,6 +11,8 @@ import net.minecraft.text.Text;
 final class MachineScreen extends HandledScreen<MachineMenu> {
     private static final int WHITE = 0xffffffff, GREY = 0xff9aa6b8, ACCENT = 0xffffa23a;
 
+    private FlatButton take;
+
     MachineScreen(MachineMenu menu, PlayerInventory inventory, Text title) {
         super(menu, inventory, title);
         backgroundWidth = 220;
@@ -23,6 +25,8 @@ final class MachineScreen extends HandledScreen<MachineMenu> {
         addDrawableChild(new FlatButton(x + 61, y + 130, 48, "Огонь +", MachineMenu.MORE));
         addDrawableChild(new FlatButton(x + 112, y + 130, 48, "Клапан", MachineMenu.VALVE));
         addDrawableChild(new FlatButton(x + 163, y + 130, 47, "Старт", MachineMenu.START));
+        take = addDrawableChild(new FlatButton(x + 150, y + 2, 60, "Забрать", MachineMenu.TAKE));
+        take.visible = false;
     }
 
     private void click(int id) {
@@ -51,7 +55,9 @@ final class MachineScreen extends HandledScreen<MachineMenu> {
         int target = Cooking.TARGET[kind], half = Cooking.HALF[kind];
         line(c, title.getString(), 10, 9, WHITE);
         line(c, "Нефть " + handler.get(MachineMenu.OIL) + " л", 10, 21, GREY);
-        String out = "Готово " + handler.get(MachineMenu.OUTPUT) + " л";
+        take.visible = kind == 5;
+        String unit = kind == 5 ? " шт." : " л";
+        String out = "Готово " + handler.get(MachineMenu.OUTPUT) + unit;
         line(c, out, 210 - textRenderer.getWidth(out), 21, GREY);
 
         line(c, "Температура " + temp + "° (нужно " + (target - half) + "–" + (target + half) + "°)", 10, 36, WHITE);
@@ -69,7 +75,7 @@ final class MachineScreen extends HandledScreen<MachineMenu> {
 
         String status = switch (handler.get(MachineMenu.STATE)) {
             case Cooking.COOKING -> "Держи стрелку в зелёной зоне";
-            case Cooking.DONE -> "§aГотово: +" + handler.get(MachineMenu.RESULT) + " л";
+            case Cooking.DONE -> "§aГотово: +" + handler.get(MachineMenu.RESULT) / (kind == 5 ? 100 : 1) + unit;
             case Cooking.BURNT -> "§cПерегрел, партия сгорела";
             case Cooking.BURST -> "§cСорвало клапан: давление";
             case Cooking.COLD -> "§cСлишком долго, партия испорчена";

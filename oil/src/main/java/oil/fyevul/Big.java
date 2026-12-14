@@ -46,6 +46,7 @@ final class Big {
         {{-3, -1, 0, 3, 3, 7}, {-2, -2, 4, 12, 5, 5}, {1, 3, 0, 13, 4, 5}},   // керосин
         {{-2, 0, 0, 16, 3, 5}, {1, 3, 0, 3, 2, 6}},                           // топливо
         {{-2, 2, 0, 9, 3, 6}, {-2, 2, 0, 1, 1, 2}},                           // битум
+        {{-3, 3, 0, 2, 2, 6}, {-3, -1, 0, 8, 4, 5}},                          // резина
     };
 
     /** Клетки частей. u — вбок, h — вверх, v — от игрока. */
@@ -101,7 +102,12 @@ final class Big {
                 .with(Properties.LIT, false));
         }
 
-        Fluid product() { return kind >= MACHINE ? Fluid.values()[Fluid.ASPHALT.ordinal() + kind - MACHINE] : Fluid.NONE; }
+        /** У резинового станка нет жидкости: он выдаёт предметы. */
+        Fluid product() {
+            return kind >= MACHINE && !rubber() ? Fluid.values()[Fluid.ASPHALT.ordinal() + kind - MACHINE] : Fluid.NONE;
+        }
+
+        boolean rubber() { return kind == MACHINE + 5; }
 
         @Override protected BlockState rotate(BlockState state, BlockRotation rotation) {
             return state.with(Properties.HORIZONTAL_FACING, rotation.rotate(state.get(Properties.HORIZONTAL_FACING)));
@@ -188,7 +194,7 @@ final class Big {
             } else if (world.getBlockEntity(pos) instanceof MachineEntity machine) {
                 player.openHandledScreen(new SimpleNamedScreenHandlerFactory(
                     (syncId, inventory, user) -> new MachineMenu(syncId, machine),
-                    Text.literal("Станок: " + machine.product.title)));
+                    Text.literal("Станок: " + (machine.rubber() ? "резина" : machine.product.title))));
             }
         }
 

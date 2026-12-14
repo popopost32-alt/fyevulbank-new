@@ -8,7 +8,7 @@ import net.minecraft.screen.PropertyDelegate;
 import net.minecraft.screen.ScreenHandler;
 
 public final class MachineMenu extends ScreenHandler {
-    static final int START = 0, LESS = 1, MORE = 2, VALVE = 3;
+    static final int START = 0, LESS = 1, MORE = 2, VALVE = 3, TAKE = 4;
     static final int KIND = 0, OIL = 1, OUTPUT = 2, TEMP = 3, PRESSURE = 4, PROGRESS = 5, BURNER = 6, STATE = 7,
         RESULT = 8, SIZE = 9;
 
@@ -51,6 +51,15 @@ public final class MachineMenu extends ScreenHandler {
     @Override public boolean onButtonClick(PlayerEntity player, int button) {
         if (machine == null || !canUse(player)) return false;
         if (button == START) machine.start();
+        else if (button == TAKE && machine.rubber()) {
+            while (machine.output > 0) {
+                ItemStack stack = new ItemStack(Oil.RUBBER, Math.min(64, machine.output));
+                machine.output -= stack.getCount();
+                player.getInventory().insertStack(stack);
+                if (!stack.isEmpty()) player.dropItem(stack, false);
+            }
+            machine.markDirty();
+        }
         else if (machine.cooking.state == Cooking.COOKING) {
             if (button == LESS) machine.cooking.burner(-1);
             else if (button == MORE) machine.cooking.burner(1);
