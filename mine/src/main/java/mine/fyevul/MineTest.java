@@ -121,4 +121,28 @@ public final class MineTest implements FabricGameTest {
         ctx.assertTrue(w.getBlockState(ground.south(10).up(3)).isAir(), "structure not removed");
         ctx.complete();
     }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 400)
+    public void mills(TestContext ctx) {
+        ServerWorld w = ctx.getWorld();
+        BlockPos base = ctx.getAbsolutePos(BlockPos.ORIGIN).add(-900, 0, 900).withY(100);
+        for (var core : new Furnace.Core[] {Mine.SHEET_MILL, Mine.ROD_MILL}) {
+            BlockPos ground = base.add(core == Mine.ROD_MILL ? 100 : 0, 0, 0);
+            w.getChunk(ground);
+            ctx.assertTrue(Furnace.build(w, ground, Direction.SOUTH, core), "build " + core);
+            var mill = (Furnace.Entity) w.getBlockEntity(ground.up());
+            boolean rods = core == Mine.ROD_MILL;
+            for (var metal : new net.minecraft.item.Item[] {Mine.STEEL, Mine.ALUMINIUM}) {
+                mill.items.setStack(2, ItemStack.EMPTY);
+                mill.items.setStack(0, new ItemStack(metal, 2));
+                for (int i = 0; i < 200; i++) mill.tick();
+                var want = metal == Mine.STEEL ? (rods ? Mine.STEEL_ROD : Mine.STEEL_SHEET)
+                    : rods ? Mine.ALUMINIUM_ROD : Mine.ALUMINIUM_SHEET;
+                ItemStack out = mill.items.getStack(2);
+                ctx.assertTrue(out.isOf(want) && out.getCount() == (rods ? 4 : 2), "mill " + out);
+                ctx.assertTrue(mill.items.getStack(0).isEmpty(), "ingots left");
+            }
+        }
+        ctx.complete();
+    }
 }

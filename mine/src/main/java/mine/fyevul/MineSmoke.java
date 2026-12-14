@@ -60,31 +60,29 @@ public final class MineSmoke implements ClientModInitializer {
                 ServerWorld w = p.getServerWorld();
                 w.setTimeOfDay(6000);
                 ground = p.getBlockPos().down().add(0, 0, 8);
-                Furnace.build(w, ground, Direction.SOUTH, Mine.FURNACE);
-                Furnace.build(w, ground.add(70, 0, 0), Direction.SOUTH, Mine.ALU_FURNACE);
-                p.getInventory().setStack(0, new ItemStack(Mine.STEEL_FURNACE));
-                p.getInventory().setStack(1, new ItemStack(Mine.ALU_FURNACE_ITEM));
-                var furnace = (Furnace.Entity) w.getBlockEntity(ground.up());
-                furnace.items.setStack(0, new ItemStack(Items.RAW_IRON, 40));
-                furnace.items.setStack(1, new ItemStack(Items.COAL, 40));
+                Furnace.build(w, ground, Direction.SOUTH, Mine.SHEET_MILL);
+                Furnace.build(w, ground.add(60, 0, 0), Direction.SOUTH, Mine.ROD_MILL);
+                net.minecraft.item.Item[] items = {Mine.SHEET_MILL_ITEM, Mine.ROD_MILL_ITEM, Mine.STEEL, Mine.ALUMINIUM,
+                    Mine.STEEL_SHEET, Mine.ALUMINIUM_SHEET, Mine.STEEL_ROD, Mine.ALUMINIUM_ROD};
+                for (int i = 0; i < items.length; i++) p.getInventory().setStack(i, new ItemStack(items[i]));
+                var mill = (Furnace.Entity) w.getBlockEntity(ground.up());
+                mill.items.setStack(0, new ItemStack(Mine.STEEL, 40));
                 p.teleport(w, ground.getX() + 0.5, ground.getY() + 1, ground.getZ() - 1.5, 0, 0);
             });
             if (ticks == 100) server.execute(() -> {
                 ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
                 p.openHandledScreen((Furnace.Entity) p.getServerWorld().getBlockEntity(ground.up()));
             });
-            if (ticks == 160) shot(client, "menu.png");
-            if (ticks == 170) {
+            if (ticks == 220) shot(client, "menu.png");
+            if (ticks == 230) {
                 client.player.closeHandledScreen();
                 client.options.hudHidden = true;
-                view(server, 30, 30, -26, 38, 16);
+                view(server, 16, 18, -14, 34, 34);
             }
-            if (ticks == 330) shot(client, "blast.png");
-            if (ticks == 340) view(server, -36, 28, 38, -124, 18);
-            if (ticks == 440) shot(client, "blast_side.png");
-            if (ticks == 450) view(server, 98, 30, -20, 33, 24);
-            if (ticks == 590) shot(client, "alu.png");
-            if (ticks == 610) {
+            if (ticks == 380) shot(client, "sheet.png");
+            if (ticks == 390) view(server, 76, 18, -14, 34, 34);
+            if (ticks == 530) shot(client, "rod.png");
+            if (ticks == 540) {
                 System.out.println("SMOKE shots done");
                 client.scheduleStop();
             }
