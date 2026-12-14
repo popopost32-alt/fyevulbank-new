@@ -1,0 +1,1 @@
+{"parent": "minecraft:item/generated", "textures": {"layer0": "fyevuloil:item/canister"}, "overrides": [{"predicate": {"custom_model_data": 1}, "model": "fyevuloil:item/canister_diesel"}, {"predicate": {"custom_model_data": 2}, "model": "fyevuloil:item/canister_fuel"}]}

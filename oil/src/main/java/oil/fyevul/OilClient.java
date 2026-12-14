@@ -28,6 +28,7 @@ public final class OilClient implements ClientModInitializer {
         BlockEntityRendererFactories.register(Oil.TANK_ENTITY, context -> new TankRenderer());
 
         BlockEntityRendererFactories.register(Oil.MACHINE_ENTITY, context -> new MachineRenderer());
+        BlockEntityRendererFactories.register(Oil.COLUMN_ENTITY, context -> new ColumnRenderer());
         for (int i = 0; i < 6; i++) {
             Shapes model = MACHINES[i];
             BuiltinItemRendererRegistry.INSTANCE.register((i < 5 ? Oil.MACHINES[i] : Oil.RUBBER_UNIT).asItem(), (stack, mode, matrices, consumers, light, overlay) -> {
@@ -124,6 +125,41 @@ public final class OilClient implements ClientModInitializer {
 
         @Override public boolean rendersOutsideBoundingBox(Big.WellEntity entity) { return true; }
         @Override public int getRenderDistance() { return 128; }
+    }
+
+    /** Шланг колонки: висит петлёй сбоку или тянется к руке игрока с пистолетом. */
+    private static final class ColumnRenderer implements BlockEntityRenderer<Fuel.ColumnEntity> {
+        @Override public void render(Fuel.ColumnEntity column, float tickDelta, MatrixStack matrices,
+                                     VertexConsumerProvider consumers, int light, int overlay) {
+            if (!column.getCachedState().contains(Properties.HORIZONTAL_FACING)) return;
+            var side = column.getCachedState().get(Properties.HORIZONTAL_FACING).rotateYCounterclockwise();
+            double sx = 0.5 + side.getOffsetX() * 0.5, sz = 0.5 + side.getOffsetZ() * 0.5;
+            var holder = column.getWorld().getEntityById(column.holderId);
+            double ex = sx + side.getOffsetX() * 0.08, ey = 1.05, ez = sz + side.getOffsetZ() * 0.08, low = 0.25;
+            if (holder != null) {
+                var at = holder.getLerpedPos(tickDelta);
+                double yaw = Math.toRadians(holder.getYaw(tickDelta));
+                ex = at.x - column.getPos().getX() - Math.cos(yaw) * 0.35 - Math.sin(yaw) * 0.35;
+                ey = at.y - column.getPos().getY() + 0.85;
+                ez = at.z - column.getPos().getZ() - Math.sin(yaw) * 0.35 + Math.cos(yaw) * 0.35;
+                low = Math.max(0.05, Math.min(1.4, ey) - 0.8);
+            }
+            double[] points = new double[13 * 3];
+            double mx = (sx + ex) / 2, mz = (sz + ez) / 2;
+            if (holder == null) {
+                mx += side.getOffsetX() * 0.3;
+                mz += side.getOffsetZ() * 0.3;
+            }
+            for (int i = 0; i <= 12; i++) { // кривая Безье с провисом
+                double t = i / 12.0, a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t;
+                points[i * 3] = a * sx + b * mx + c * ex;
+                points[i * 3 + 1] = a * 1.6 + b * (2 * low - 1.2) + c * ey;
+                points[i * 3 + 2] = a * sz + b * mz + c * ez;
+            }
+            draw(Shapes.hose(points), matrices, consumers, light, overlay);
+        }
+
+        @Override public boolean rendersOutsideBoundingBox(Fuel.ColumnEntity column) { return true; }
     }
 
     private static final class MachineRenderer implements BlockEntityRenderer<MachineEntity> {

@@ -23,6 +23,7 @@ import net.minecraft.screen.SimpleNamedScreenHandlerFactory;
 import net.minecraft.util.BlockRotation;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.StateManager;
+import net.minecraft.state.property.BooleanProperty;
 import net.minecraft.state.property.Properties;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
@@ -85,6 +86,27 @@ final class Big {
             if (state.getBlock() instanceof Core core
                     && cells(core.kind, state.get(Properties.HORIZONTAL_FACING)).contains(part.subtract(at))) {
                 return at.toImmutable();
+            }
+        }
+        return null;
+    }
+
+    static boolean isPort(BlockState state) { return state.getBlock() instanceof Part && state.get(Part.PORT); }
+
+    /** Три боковых вывода башни: слева, справа и сзади. */
+    static List<BlockPos> outlets(BlockPos core, Direction facing) {
+        Direction side = facing.rotateYCounterclockwise();
+        return List.of(core.offset(side, 2).offset(facing, 2), core.offset(side, -2).offset(facing, 2),
+            core.offset(facing, 4));
+    }
+
+    /** Башня, которой принадлежит вывод. */
+    static TankEntity tankAt(World world, BlockPos outlet) {
+        for (Direction facing : Direction.Type.HORIZONTAL) {
+            for (BlockPos offset : outlets(BlockPos.ORIGIN, facing)) {
+                BlockPos core = outlet.subtract(offset);
+                if (world.getBlockEntity(core) instanceof TankEntity tank
+                        && tank.getCachedState().get(Properties.HORIZONTAL_FACING) == facing) return tank;
             }
         }
         return null;
@@ -217,7 +239,16 @@ final class Big {
     }
 
     static final class Part extends Block {
-        Part(Settings settings) { super(settings); }
+        static final BooleanProperty PORT = BooleanProperty.of("port");
+
+        Part(Settings settings) {
+            super(settings);
+            setDefaultState(getDefaultState().with(PORT, false));
+        }
+
+        @Override protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+            builder.add(PORT);
+        }
 
         @Override protected BlockRenderType getRenderType(BlockState state) { return BlockRenderType.INVISIBLE; }
 
@@ -314,10 +345,18 @@ final class Big {
             return taken;
         }
 
-        /** Нефть из резервуара сама идёт в станки. */
+        /** Из резервуара жидкость сама идёт в станки и бочки по всем выводам. */
         void supply() {
-            if (fluid != Fluid.OIL) return;
-            int moved = Pipes.push(world, pos, Fluid.OIL, Math.min(200, amount), 0);
+            List<BlockPos> from = new ArrayList<>();
+            from.add(pos);
+            for (BlockPos outlet : outlets(pos, getCachedState().get(Properties.HORIZONTAL_FACING))) {
+                BlockState state = world.getBlockState(outlet);
+                if (!state.isOf(Oil.PART)) continue;
+                from.add(outlet);
+                if (!state.get(Part.PORT)) world.setBlockState(outlet, state.with(Part.PORT, true)); // и у старых башен
+            }
+            if (fluid == Fluid.NONE) return;
+            int moved = Pipes.push(world, from, fluid, Math.min(200, amount), 0);
             if (moved > 0) {
                 amount -= moved;
                 if (amount == 0) fluid = Fluid.NONE;

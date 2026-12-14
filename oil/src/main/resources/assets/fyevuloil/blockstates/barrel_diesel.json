@@ -1,0 +1,1 @@
+{"variants": {"facing=north": {"model": "fyevuloil:block/barrel_diesel", "y": 0}, "facing=east": {"model": "fyevuloil:block/barrel_diesel", "y": 90}, "facing=south": {"model": "fyevuloil:block/barrel_diesel", "y": 180}, "facing=west": {"model": "fyevuloil:block/barrel_diesel", "y": 270}}}
