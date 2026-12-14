@@ -166,4 +166,29 @@ public final class OilTest implements FabricGameTest {
         w.removeBlock(tankAt, false);
         ctx.complete();
     }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "rubber")
+    public void rubber(TestContext ctx) {
+        ServerWorld w = ctx.getWorld();
+        BlockPos at = ctx.getAbsolutePos(new BlockPos(1, 2, 1));
+        w.setBlockState(at, Oil.RUBBER_UNIT.getDefaultState());
+        var machine = (MachineEntity) w.getBlockEntity(at);
+        ctx.assertTrue(machine.rubber() && Pipes.connects(Oil.PIPES[0].getDefaultState(), Fluid.OIL), "setup");
+        ctx.assertTrue(machine.accept(Fluid.OIL, 1000) == 1000 && machine.start(), "start");
+        Cooking c = machine.cooking;
+        while (c.state == Cooking.COOKING) {
+            int want = Math.round((Cooking.TARGET[c.kind] - 20 - c.offset) / 50f);
+            c.burner(Integer.signum(want - c.burner));
+            if (c.pressure > 60) c.valve();
+            machine.tick();
+        }
+        ctx.assertTrue(c.state == Cooking.DONE && machine.output >= 5 && machine.output <= 8,
+            "rubber " + c.state + " " + machine.output);
+        var player = net.fabricmc.fabric.api.entity.FakePlayer.get(w);
+        player.setPosition(at.getX(), at.getY(), at.getZ() - 1);
+        int made = machine.output;
+        new MachineMenu(1, machine).onButtonClick(player, MachineMenu.TAKE);
+        ctx.assertTrue(machine.output == 0 && player.getInventory().count(Oil.RUBBER) == made, "take");
+        ctx.complete();
+    }
 }

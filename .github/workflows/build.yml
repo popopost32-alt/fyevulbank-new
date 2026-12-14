@@ -10,15 +10,15 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - run: bash ./gradlew -p mine runGametest --no-daemon
-      - name: mine client
+      - run: bash ./gradlew -p oil runGametest --no-daemon
+      - name: oil client
         run: |
-          timeout 900 xvfb-run -a bash ./gradlew -p mine runClient --no-daemon > mine.log 2>&1 || true
-          grep -nE 'SMOKE|fyevulmine|Unreported|Crash|Exception' mine.log | head -30 || true
-          grep -q 'SMOKE shots done' mine.log
+          timeout 900 xvfb-run -a bash ./gradlew -p oil runClient --no-daemon > oil.log 2>&1 || true
+          grep -nE 'SMOKE|fyevuloil|Unreported|Crash|Exception' oil.log | head -30 || true
+          grep -q 'SMOKE shots done' oil.log
           pip install --quiet --break-system-packages pillow
-          for f in mine/run/screenshots/*.png; do
+          for f in oil/run/screenshots/*.png; do
             python3 -c "import sys; from PIL import Image; im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((1000,1000)); im.save('shot.jpg', quality=72)" "$f"
             echo "SHOT $(basename "$f" .png) BEGIN"; base64 -w 400 shot.jpg; echo "SHOT END"
           done
-          ! grep -E '(Unable to load model|Missing textures|Exception).*fyevulmine' mine.log
+          ! grep -E '(Unable to load model|Missing textures|Exception).*fyevuloil' oil.log

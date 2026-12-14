@@ -68,68 +68,37 @@ public final class OilSmoke implements ClientModInitializer {
             if (ticks == 40) server.execute(() -> {
                 ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
                 ServerWorld w = p.getServerWorld();
+                w.setTimeOfDay(6000);
+                menu = p.getBlockPos().add(0, 0, 8);
+                place(w, p, Oil.RUBBER_UNIT, menu);
+                p.getInventory().setStack(0, new ItemStack(Oil.RUBBER_UNIT));
+                p.getInventory().setStack(1, new ItemStack(Oil.RUBBER, 5));
+                p.getInventory().setStack(2, new ItemStack(Oil.MACHINES[1]));
+                ((MachineEntity) w.getBlockEntity(menu)).accept(Fluid.OIL, 2000);
                 p.getAbilities().flying = true;
                 p.sendAbilitiesUpdate();
-                p.teleport(w, p.getX(), 150, p.getZ(), 0, 10);
-                menu = p.getBlockPos().add(0, 0, 6);
-                place(w, p, Oil.WELL, menu.add(8, 0, 0));
-                place(w, p, Oil.TANK, menu.add(-8, 0, 0));
-                place(w, p, Oil.MACHINES[1], menu);
-                for (int i = 0; i < 5; i++) place(w, p, Oil.MACHINES[i], menu.add(-16 + 8 * i, 0, 10));
-                w.setBlockState(menu.add(-1, 0, 0), Oil.PIPES[0].getDefaultState());
-                w.setBlockState(menu.add(1, 0, 0), Oil.PIPES[2].getDefaultState());
-                w.setBlockState(menu.add(0, 0, -3), Oil.CHIMNEY.getDefaultState());
-                ((MachineEntity) w.getBlockEntity(menu)).accept(Fluid.OIL, 2000);
-                p.getInventory().setStack(1, new ItemStack(Oil.WELL));
-                p.getInventory().setStack(2, new ItemStack(Oil.TANK));
-                p.getInventory().setStack(3, new ItemStack(Oil.REFINERY));
-                p.getInventory().setStack(4, new ItemStack(Oil.MACHINES[0]));
-                p.getInventory().setStack(5, new ItemStack(Oil.PIPES[2]));
-                p.setStackInHand(Hand.MAIN_HAND, new ItemStack(Oil.SCANNER));
-            });
-            if (ticks == 140) server.execute(() -> {
-                ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
-                ServerWorld w = p.getServerWorld();
-                p.getMainHandStack().use(w, p, Hand.MAIN_HAND);
                 p.teleport(w, menu.getX() + 0.5, menu.getY() + 1, menu.getZ() - 2, 0, 10);
-                w.getBlockState(menu).onUse(w, p, new BlockHitResult(menu.toCenterPos(), Direction.UP, menu, false));
+            });
+            if (ticks == 90) server.execute(() -> {
+                ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
+                p.getServerWorld().getBlockState(menu).onUse(p.getServerWorld(), p,
+                    new BlockHitResult(menu.toCenterPos(), Direction.UP, menu, false));
             });
             if (client.currentScreen instanceof MachineScreen screen && ticks % 20 == 0) {
                 client.interactionManager.clickButton(screen.getScreenHandler().syncId,
-                    clicks++ == 0 ? MachineMenu.START : MachineMenu.MORE);
+                    clicks++ == 0 ? MachineMenu.START : clicks < 4 ? MachineMenu.MORE : -1);
             }
-            if (ticks == 260) {
-                int temp = client.currentScreen instanceof MachineScreen screen
-                    ? screen.getScreenHandler().get(MachineMenu.TEMP) : -1;
-                System.out.println("SMOKE oil well=" + OilClient.wellFrames + " tank=" + OilClient.tankFrames
-                    + " machines=" + OilClient.machineFrames + " puffs=" + ChimneyBlock.puffs + " temp=" + temp);
-                if (OilClient.wellFrames > 0 && OilClient.tankFrames > 0 && OilClient.machineFrames > 0 && ChimneyBlock.puffs > 0 && temp > 20) {
-                    System.out.println("SMOKE oil ok");
-                }
+            if (ticks == 240) shot(client, "menu.png");
+            if (ticks == 250) {
+                client.player.closeHandledScreen();
                 server.execute(() -> {
                     ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
-                    ServerWorld w = p.getServerWorld();
-                    int x = p.getBlockX(), z = p.getBlockZ() + 300;
-                    w.getChunk(x >> 4, z >> 4);
-                    site = new BlockPos(x, w.getTopY(net.minecraft.world.Heightmap.Type.WORLD_SURFACE, x, z) - 1, z);
-                    w.setTimeOfDay(5000);
-                    Refinery.start(w, site, Direction.SOUTH, null);
-                    p.teleport(w, x, site.getY() + 62, z - 22, 0, 36);
+                    p.teleport(p.getServerWorld(), menu.getX() + 6.5, menu.getY() + 6, menu.getZ() - 5, 40, 30);
                 });
             }
-            if (ticks > 280 && site != null && !Refinery.building() && built == 0) {
-                built = ticks;
-                client.options.hudHidden = true;
-                client.options.getViewDistance().setValue(14);
-                client.setScreen(null);
-                view(server, 0, 62, -22, 0, 36);
-            }
-            if (built > 0 && ticks == built + 300) shot(client, "front.png");
-            if (built > 0 && ticks == built + 320) view(server, 105, 66, 185, 139, 30);
-            if (built > 0 && ticks == built + 560) shot(client, "back.png");
-            if (built > 0 && ticks == built + 580) view(server, 34, 20, 4, 25, 20);
-            if (built > 0 && ticks == built + 760) shot(client, "near.png");
-            if (built > 0 && ticks == built + 800) {
+            if (ticks == 330) shot(client, "unit.png");
+            if (ticks == 340) {
+                System.out.println("SMOKE oil ok");
                 System.out.println("SMOKE shots done");
                 client.scheduleStop();
             }
