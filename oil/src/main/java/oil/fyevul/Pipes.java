@@ -31,24 +31,29 @@ final class Pipes {
         int priority();
     }
 
-    private static List<Port> ports(World world, BlockPos from, Fluid fluid) {
+    private static List<Port> ports(World world, List<BlockPos> origins, Fluid fluid) {
         Block kind = Oil.PIPES[fluid.ordinal() - 1];
         Set<BlockPos> seen = new HashSet<>();
         Set<Port> found = new LinkedHashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-        for (Direction side : Direction.values()) {
-            BlockPos next = from.offset(side);
-            if (world.isChunkLoaded(next) && world.getBlockState(next).isOf(kind) && seen.add(next)) queue.add(next);
+        for (BlockPos from : origins) {
+            for (Direction side : Direction.values()) {
+                BlockPos next = from.offset(side);
+                if (world.isChunkLoaded(next) && world.getBlockState(next).isOf(kind) && seen.add(next)) queue.add(next);
+            }
         }
         while (!queue.isEmpty() && seen.size() < 4000) {
             BlockPos pipe = queue.poll();
             for (Direction side : Direction.values()) {
                 BlockPos next = pipe.offset(side);
-                if (next.equals(from) || !world.isChunkLoaded(next)) continue;
+                if (origins.contains(next) || !world.isChunkLoaded(next)) continue;
                 if (world.getBlockState(next).isOf(kind)) {
                     if (seen.add(next)) queue.add(next);
                 } else if (world.getBlockEntity(next) instanceof Port port) {
                     found.add(port);
+                } else if (Big.isPort(world.getBlockState(next))) { // боковой вывод башни
+                    Port tank = Big.tankAt(world, next);
+                    if (tank != null) found.add(tank);
                 }
             }
         }
@@ -62,8 +67,13 @@ final class Pipes {
      * Получатели одного приоритета (например, все станки на трубе) получают поровну.
      */
     static int push(World world, BlockPos from, Fluid fluid, int amount, int maxPriority) {
+        return push(world, List.of(from), fluid, amount, maxPriority);
+    }
+
+    /** То же, но из нескольких выводов сразу. */
+    static int push(World world, List<BlockPos> origins, Fluid fluid, int amount, int maxPriority) {
         if (amount <= 0 || fluid == Fluid.NONE) return 0;
-        List<Port> all = ports(world, from, fluid);
+        List<Port> all = ports(world, origins, fluid);
         int moved = 0;
         for (int priority = 0; priority <= maxPriority; priority++) {
             int level = priority;
@@ -83,6 +93,8 @@ final class Pipes {
     /** Труба стыкуется с такой же трубой, с башней и с конструкцией, которой нужна эта жидкость. */
     static boolean connects(BlockState state, Fluid fluid) {
         if (state.getBlock() instanceof PipeBlock pipe) return pipe.fluid == fluid;
+        if (state.getBlock() instanceof Fuel.Barrel barrel) return barrel.fluid == fluid;
+        if (Big.isPort(state)) return true;
         if (!(state.getBlock() instanceof Big.Core core)) return false;
         return core.kind == Big.TANK || fluid == Fluid.OIL || core.kind >= Big.MACHINE && core.product() == fluid;
     }

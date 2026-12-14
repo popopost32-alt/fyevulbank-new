@@ -70,6 +70,15 @@ public final class Oil implements ModInitializer {
     }
     static final Big.Core RUBBER_UNIT = placed("rubber_unit", new Big.Core(metal(), Big.MACHINE + 5));
     static final Item RUBBER = item("rubber", new Item(new Item.Settings()));
+    static final Fuel.Barrel DIESEL_BARREL = placed("barrel_diesel", new Fuel.Barrel(metal(), Fluid.DIESEL));
+    static final Fuel.Barrel FUEL_BARREL = placed("barrel_fuel", new Fuel.Barrel(metal(), Fluid.FUEL));
+    static final Fuel.Column COLUMN = placed("fuel_column", new Fuel.Column(metal()));
+    static final Item CANISTER = item("canister", new Fuel.Canister(new Item.Settings().maxCount(1)));
+    static final Item HOSE = item("hose", new Fuel.Hose(new Item.Settings().maxCount(1)));
+    static final Item NOZZLE = item("nozzle", new Fuel.Nozzle(new Item.Settings().maxCount(1)));
+    static final BlockEntityType<Fuel.BarrelEntity> BARREL_ENTITY =
+        entity("barrel", Fuel.BarrelEntity::new, DIESEL_BARREL, FUEL_BARREL);
+    static final BlockEntityType<Fuel.ColumnEntity> COLUMN_ENTITY = entity("column", Fuel.ColumnEntity::new, COLUMN);
     static final Road ASPHALT = placed("asphalt", new Road(AbstractBlock.Settings.create().strength(1.5f)));
     static final Item PAINT_CAN = item("paint_can", new Paint.Can(new Item.Settings().maxCount(1)));
     static final Item BRUSH = item("paint_brush", new Paint.Brush(new Item.Settings().maxCount(1)));
@@ -100,6 +109,11 @@ public final class Oil implements ModInitializer {
                 for (Block machine : MACHINES) entries.add(machine);
                 entries.add(RUBBER_UNIT);
                 entries.add(RUBBER);
+                entries.add(DIESEL_BARREL);
+                entries.add(FUEL_BARREL);
+                entries.add(CANISTER);
+                entries.add(COLUMN);
+                entries.add(HOSE);
                 entries.add(TANK);
                 entries.add(CHIMNEY);
                 entries.add(REFINERY);

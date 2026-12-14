@@ -22,5 +22,11 @@
  "item.fyevuloil.paint_can": "Канистра с краской",
  "item.fyevuloil.paint_brush": "Кисть для разметки",
  "block.fyevuloil.rubber_unit": "Станок: резина",
- "item.fyevuloil.rubber": "Резина"
+ "item.fyevuloil.rubber": "Резина",
+ "block.fyevuloil.barrel_diesel": "Бочка для дизеля",
+ "block.fyevuloil.barrel_fuel": "Бочка для топлива",
+ "block.fyevuloil.fuel_column": "Топливная колонка",
+ "item.fyevuloil.canister": "Канистра",
+ "item.fyevuloil.hose": "Шланг",
+ "item.fyevuloil.nozzle": "Пистолет колонки"
 }

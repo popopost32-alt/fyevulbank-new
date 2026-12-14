@@ -22,5 +22,11 @@
  "item.fyevuloil.paint_can": "Канистра с краской",
  "item.fyevuloil.paint_brush": "Кисть для разметки",
  "block.fyevuloil.rubber_unit": "Rubber Unit",
- "item.fyevuloil.rubber": "Rubber"
+ "item.fyevuloil.rubber": "Rubber",
+ "block.fyevuloil.barrel_diesel": "Diesel Barrel",
+ "block.fyevuloil.barrel_fuel": "Fuel Barrel",
+ "block.fyevuloil.fuel_column": "Fuel Column",
+ "item.fyevuloil.canister": "Canister",
+ "item.fyevuloil.hose": "Hose",
+ "item.fyevuloil.nozzle": "Pump Nozzle"
 }

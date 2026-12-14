@@ -152,6 +152,12 @@ final class Shapes {
 
     static Shapes tank(int fluidColor, double level) {
         Shapes s = new Shapes();
+        for (double side : new double[] {-1, 1}) { // боковые выводы для труб
+            s.tube(side * 2.0, 0.5, 2, side * 2.55, 0.5, 2, 0.22, 0.22, 10, STEEL);
+            s.tube(side * 2.42, 0.5, 2, side * 2.55, 0.5, 2, 0.36, 0.36, 10, YELLOW);
+        }
+        s.tube(0, 0.5, 4.0, 0, 0.5, 4.55, 0.22, 0.22, 10, STEEL);
+        s.tube(0, 0.5, 4.42, 0, 0.5, 4.55, 0.36, 0.36, 10, YELLOW);
         double z = 2, r = 2.4;
         s.tube(0, 0, z, 0, 0.3, z, r + 0.1, r + 0.1, 24, CONCRETE);
         s.tube(0, 0.3, z, 0, 12.4, z, r, r, 24, SILVER);
@@ -227,6 +233,15 @@ final class Shapes {
         for (int i = 3; i < points.length; i += 3) {
             rod(points[i - 3], points[i - 2], points[i - 1], points[i], points[i + 1], points[i + 2], 0.16, color);
         }
+    }
+
+    /** Шланг по точкам x, y, z. */
+    static Shapes hose(double... points) {
+        Shapes s = new Shapes();
+        for (int i = 3; i < points.length; i += 3) {
+            s.rod(points[i - 3], points[i - 2], points[i - 1], points[i], points[i + 1], points[i + 2], 0.05, 0x1c1c1e);
+        }
+        return s;
     }
 
     static Shapes machine(int kind, int color) {
