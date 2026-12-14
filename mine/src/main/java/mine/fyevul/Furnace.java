@@ -48,6 +48,25 @@ final class Furnace {
     static final DirectionProperty FACING = Properties.HORIZONTAL_FACING;
     static final BooleanProperty LIT = Properties.LIT;
 
+    /** fuel — нужен ли уголь. */
+    enum Kind {
+        BLAST("furnace", "Доменная печь", "Руда", "Слиток", true),
+        ALU("alu_furnace", "Алюминиевая печь", "Боксит", "Слиток", true),
+        SHEET("sheet_mill", "Листопрокатный стан", "Слиток", "Лист", false),
+        ROD("rod_mill", "Прутковый стан", "Слиток", "Прутки", false);
+
+        final String id, title, in, out;
+        final boolean fuel;
+
+        Kind(String id, String title, String in, String out, boolean fuel) {
+            this.id = id;
+            this.title = title;
+            this.in = in;
+            this.out = out;
+            this.fuel = fuel;
+        }
+    }
+
     /** u — вбок, h — высота над землёй, v — вглубь от пульта. */
     record Cell(int u, int h, int v) {
         BlockPos at(BlockPos ground, Direction forward) {
@@ -57,7 +76,12 @@ final class Furnace {
     }
 
     static Map<Cell, Block> plan(Core panel) {
-        Map<Cell, Block> p = panel.alu ? Plans.potroom() : Plans.blast();
+        Map<Cell, Block> p = switch (panel.kind) {
+            case BLAST -> Plans.blast();
+            case ALU -> Plans.potroom();
+            case SHEET -> Plans.sheetMill();
+            case ROD -> Plans.rodMill();
+        };
         p.put(new Cell(-1, 1, 0), Blocks.POLISHED_BLACKSTONE);
         p.put(new Cell(1, 1, 0), Blocks.POLISHED_BLACKSTONE);
         p.put(new Cell(0, 1, 0), panel);
@@ -76,6 +100,8 @@ final class Furnace {
             if (block == panel) state = state.with(FACING, forward.getOpposite());
             if (block instanceof SlabBlock && block != Blocks.SMOOTH_STONE_SLAB) state = state.with(SlabBlock.TYPE, SlabType.TOP);
             if (block == Blocks.CAMPFIRE) state = state.with(CampfireBlock.SIGNAL_FIRE, true);
+            if (block == Blocks.POLISHED_BASALT) state = state.with(Properties.AXIS, forward.getAxis()); // валки
+            if (block == Blocks.END_ROD) state = state.with(Properties.FACING, forward.rotateYCounterclockwise());
             world.setBlockState(cell.at(ground, forward), state, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
         });
         plan.forEach((cell, block) -> { // решётки и стенки соединяются с соседями
@@ -89,11 +115,11 @@ final class Furnace {
     }
 
     static final class Core extends Block implements BlockEntityProvider {
-        final boolean alu;
+        final Kind kind;
 
-        Core(boolean alu, Settings settings) {
+        Core(Kind kind, Settings settings) {
             super(settings);
-            this.alu = alu;
+            this.kind = kind;
             setDefaultState(getDefaultState().with(FACING, Direction.NORTH).with(LIT, false));
         }
 
@@ -141,7 +167,7 @@ final class Furnace {
         }
 
         @Override public void randomDisplayTick(BlockState state, World world, BlockPos pos, Random random) {
-            if (!state.get(LIT)) return;
+            if (!state.get(LIT) || !kind.fuel) return;
             Direction front = state.get(FACING);
             for (int i = 0; i < 6; i++) {
                 world.addParticle(i % 2 == 0 ? ParticleTypes.FLAME : ParticleTypes.LARGE_SMOKE,
@@ -152,10 +178,17 @@ final class Furnace {
         }
     }
 
-    static ItemStack result(boolean alu, ItemStack ore) {
-        if (alu) return ore.isOf(Mine.RAW_BAUXITE) ? new ItemStack(Mine.ALUMINIUM) : ItemStack.EMPTY;
-        boolean iron = ore.isOf(Items.RAW_IRON) || ore.isOf(Items.IRON_INGOT);
-        return iron ? new ItemStack(Mine.STEEL) : ItemStack.EMPTY;
+    static ItemStack result(Kind kind, ItemStack in) {
+        boolean steel = in.isOf(Mine.STEEL), alu = in.isOf(Mine.ALUMINIUM);
+        return switch (kind) {
+            case BLAST -> in.isOf(Items.RAW_IRON) || in.isOf(Items.IRON_INGOT)
+                ? new ItemStack(Mine.STEEL) : ItemStack.EMPTY;
+            case ALU -> in.isOf(Mine.RAW_BAUXITE) ? new ItemStack(Mine.ALUMINIUM) : ItemStack.EMPTY;
+            case SHEET -> steel ? new ItemStack(Mine.STEEL_SHEET)
+                : alu ? new ItemStack(Mine.ALUMINIUM_SHEET) : ItemStack.EMPTY;
+            case ROD -> steel ? new ItemStack(Mine.STEEL_ROD, 2)
+                : alu ? new ItemStack(Mine.ALUMINIUM_ROD, 2) : ItemStack.EMPTY;
+        };
     }
 
     static boolean isFuel(ItemStack stack) { return stack.isOf(Items.COAL) || stack.isOf(Items.CHARCOAL); }
@@ -169,31 +202,32 @@ final class Furnace {
         };
         int progress;
 
-        private boolean alu() { return getCachedState().getBlock() instanceof Core core && core.alu; }
+        private Kind kind() { return getCachedState().getBlock() instanceof Core core ? core.kind : Kind.BLAST; }
 
         Entity(BlockPos pos, BlockState state) { super(Mine.FURNACE_ENTITY, pos, state); }
 
         void tick() {
-            ItemStack out = result(alu(), items.getStack(0)), have = items.getStack(2);
-            boolean work = !out.isEmpty() && isFuel(items.getStack(1))
-                && (have.isEmpty() || have.isOf(out.getItem()) && have.getCount() < have.getMaxCount());
+            Kind kind = kind();
+            ItemStack out = result(kind, items.getStack(0)), have = items.getStack(2);
+            boolean work = !out.isEmpty() && (!kind.fuel || isFuel(items.getStack(1)))
+                && (have.isEmpty() || have.isOf(out.getItem()) && have.getCount() + out.getCount() <= have.getMaxCount());
             progress = work ? progress + 1 : 0;
             if (progress >= TIME) {
                 progress = 0;
                 items.getStack(0).decrement(1);
-                items.getStack(1).decrement(1);
+                if (kind.fuel) items.getStack(1).decrement(1);
                 if (have.isEmpty()) items.setStack(2, out);
-                else have.increment(1);
+                else have.increment(out.getCount());
                 markDirty();
             }
             BlockState state = getCachedState();
             if (state.get(LIT) != work) world.setBlockState(pos, state.with(LIT, work));
         }
 
-        @Override public Text getDisplayName() { return Text.literal(alu() ? "Алюминиевая печь" : "Доменная печь"); }
+        @Override public Text getDisplayName() { return Text.literal(kind().title); }
 
         @Override public ScreenHandler createMenu(int syncId, PlayerInventory inventory, PlayerEntity player) {
-            return new Menu(syncId, inventory, alu(), items, new PropertyDelegate() {
+            return new Menu(syncId, inventory, kind(), items, new PropertyDelegate() {
                 @Override public int get(int index) { return progress; }
                 @Override public void set(int index, int value) {}
                 @Override public int size() { return 1; }
@@ -216,23 +250,24 @@ final class Furnace {
         private final Inventory items;
         final PropertyDelegate data;
         private final BlockPos pos;
-        final boolean alu;
+        final Kind kind;
 
-        Menu(int syncId, PlayerInventory inventory, boolean alu) {
-            this(syncId, inventory, alu, new SimpleInventory(3), new ArrayPropertyDelegate(1), null);
+        Menu(int syncId, PlayerInventory inventory, Kind kind) {
+            this(syncId, inventory, kind, new SimpleInventory(3), new ArrayPropertyDelegate(1), null);
         }
 
-        Menu(int syncId, PlayerInventory inventory, boolean alu, Inventory items, PropertyDelegate data, BlockPos pos) {
-            super(alu ? Mine.ALU_MENU : Mine.FURNACE_MENU, syncId);
-            this.alu = alu;
+        Menu(int syncId, PlayerInventory inventory, Kind kind, Inventory items, PropertyDelegate data, BlockPos pos) {
+            super(Mine.MENUS.get(kind), syncId);
+            this.kind = kind;
             this.items = items;
             this.data = data;
             this.pos = pos;
-            addSlot(new Slot(items, 0, 44, 22) {
-                @Override public boolean canInsert(ItemStack stack) { return !result(alu, stack).isEmpty(); }
+            addSlot(new Slot(items, 0, 44, kind.fuel ? 22 : 37) {
+                @Override public boolean canInsert(ItemStack stack) { return !result(kind, stack).isEmpty(); }
             });
             addSlot(new Slot(items, 1, 44, 52) {
-                @Override public boolean canInsert(ItemStack stack) { return isFuel(stack); }
+                @Override public boolean canInsert(ItemStack stack) { return kind.fuel && isFuel(stack); }
+                @Override public boolean isEnabled() { return kind.fuel; }
             });
             addSlot(new Slot(items, 2, 116, 37) {
                 @Override public boolean canInsert(ItemStack stack) { return false; }
@@ -252,9 +287,9 @@ final class Furnace {
             ItemStack stack = slot.getStack(), before = stack.copy();
             if (index < 3) {
                 if (!insertItem(stack, 3, slots.size(), true)) return ItemStack.EMPTY;
-            } else if (!result(alu, stack).isEmpty()) {
+            } else if (!result(kind, stack).isEmpty()) {
                 if (!insertItem(stack, 0, 1, false)) return ItemStack.EMPTY;
-            } else if (!isFuel(stack) || !insertItem(stack, 1, 2, false)) {
+            } else if (!kind.fuel || !isFuel(stack) || !insertItem(stack, 1, 2, false)) {
                 return ItemStack.EMPTY;
             }
             if (stack.isEmpty()) slot.setStack(ItemStack.EMPTY);
@@ -280,9 +315,9 @@ final class Furnace {
             PlayerEntity player = context.getPlayer();
             if (player == null || context.getWorld().isClient) return ActionResult.SUCCESS;
             if (!player.isCreative()) {
-                player.sendMessage(Text.literal("Печь ставится только в творческом режиме"), false);
+                player.sendMessage(Text.literal("Это ставится только в творческом режиме"), false);
             } else if (!build(context.getWorld(), context.getBlockPos(), context.getHorizontalPlayerFacing(), panel)) {
-                player.sendMessage(Text.literal("Здесь мешают блоки: нужно свободное место доменной 31×28, алюминиевой 33×37, и 40 в высоту"), false);
+                player.sendMessage(Text.literal("Здесь мешают блоки: освободи площадку под постройку"), false);
             }
             return ActionResult.SUCCESS;
         }
