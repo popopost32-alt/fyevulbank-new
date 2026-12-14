@@ -20,8 +20,10 @@ final class MachineEntity extends BlockEntity implements Pipes.Port {
     MachineEntity(BlockPos pos, BlockState state) {
         super(Oil.MACHINE_ENTITY, pos, state);
         product = ((Big.Core) state.getBlock()).product();
-        cooking = new Cooking(product.ordinal() - Fluid.ASPHALT.ordinal());
+        cooking = new Cooking(((Big.Core) state.getBlock()).kind - Big.MACHINE);
     }
+
+    boolean rubber() { return ((Big.Core) getCachedState().getBlock()).rubber(); }
 
     @Override public int priority() { return 0; }
 
@@ -49,14 +51,14 @@ final class MachineEntity extends BlockEntity implements Pipes.Port {
                     pos.getZ() + 0.5, 2, 0.2, 0.2, 0.2, 0.01);
             }
             if (cooking.state == Cooking.DONE) {
-                output += cooking.result;
+                output += rubber() ? cooking.result / 100 : cooking.result; // резина считается в штуках
                 world.playSound(null, pos, SoundEvents.BLOCK_BREWING_STAND_BREW, SoundCategory.BLOCKS, 1, 1);
                 markDirty();
             } else if (cooking.state != Cooking.COOKING) {
                 world.playSound(null, pos, SoundEvents.BLOCK_FIRE_EXTINGUISH, SoundCategory.BLOCKS, 1, 0.6f);
             }
         }
-        if (world.getTime() % 20 == 0 && output > 0) {
+        if (!rubber() && world.getTime() % 20 == 0 && output > 0) {
             int moved = Pipes.push(world, pos, product, Math.min(200, output), 1);
             output -= moved;
             if (moved > 0) markDirty();

@@ -9,8 +9,8 @@ import java.util.Random;
 final class Cooking {
     static final int IDLE = 0, COOKING = 1, DONE = 2, BURNT = 3, BURST = 4, COLD = 5;
     static final int NEEDED = 200, LIMIT = 900, MAX_BURNER = 10;
-    // порядок: асфальт, дизель, керосин, топливо, битум
-    static final int[] TARGET = {350, 300, 220, 130, 420}, HALF = {30, 22, 25, 25, 20};
+    // порядок: асфальт, дизель, керосин, топливо, битум, резина
+    static final int[] TARGET = {350, 300, 220, 130, 420, 160}, HALF = {30, 22, 25, 25, 20, 18};
 
     private final Random random = new Random();
     final int kind;

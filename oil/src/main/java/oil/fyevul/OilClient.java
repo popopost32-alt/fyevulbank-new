@@ -16,9 +16,10 @@ public final class OilClient implements ClientModInitializer {
     static volatile int wellFrames, tankFrames, machineFrames; // для проверки, что всё рисуется
 
     private static final Shapes BASE = Shapes.wellBase(), BEAM = Shapes.wellBeam(), CRANK = Shapes.wellCrank();
-    private static final Shapes[] MACHINES = new Shapes[5];
+    private static final Shapes[] MACHINES = new Shapes[6];
     static {
         for (int i = 0; i < 5; i++) MACHINES[i] = Shapes.machine(i, Oil.MACHINES[i].product().color);
+        MACHINES[5] = Shapes.machine(5, 0x3f8a66);
     }
 
     @Override public void onInitializeClient() {
@@ -27,9 +28,9 @@ public final class OilClient implements ClientModInitializer {
         BlockEntityRendererFactories.register(Oil.TANK_ENTITY, context -> new TankRenderer());
 
         BlockEntityRendererFactories.register(Oil.MACHINE_ENTITY, context -> new MachineRenderer());
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 6; i++) {
             Shapes model = MACHINES[i];
-            BuiltinItemRendererRegistry.INSTANCE.register(Oil.MACHINES[i].asItem(), (stack, mode, matrices, consumers, light, overlay) -> {
+            BuiltinItemRendererRegistry.INSTANCE.register((i < 5 ? Oil.MACHINES[i] : Oil.RUBBER_UNIT).asItem(), (stack, mode, matrices, consumers, light, overlay) -> {
                 fit(matrices, 1f / 14, 1f / 17, 0, 8, 3.5f);
                 draw(model, matrices, consumers, light, overlay);
                 matrices.pop();
@@ -131,7 +132,7 @@ public final class OilClient implements ClientModInitializer {
             if (!entity.getCachedState().contains(Properties.HORIZONTAL_FACING)) return;
             machineFrames++;
             turn(matrices, entity);
-            draw(MACHINES[entity.product.ordinal() - Fluid.ASPHALT.ordinal()], matrices, consumers, light, overlay);
+            draw(MACHINES[((Big.Core) entity.getCachedState().getBlock()).kind - Big.MACHINE], matrices, consumers, light, overlay);
             matrices.pop();
         }
 
