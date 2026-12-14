@@ -59,6 +59,98 @@ final class Plans {
         set(u, top + 2, v, Blocks.CAMPFIRE);
     }
 
+    /** Общая часть цеха: пол, задняя стена, кран, нагревательная печь и рольганг. */
+    private static Plans mill(int craneU, int tableEnd) {
+        Plans b = new Plans();
+        b.box(-17, 0, 0, 17, 0, 15, Blocks.SMOOTH_STONE);
+        b.box(-17, 0, 2, 17, 0, 2, Blocks.YELLOW_CONCRETE);
+        for (int u = -17; u <= 17; u++) {
+            for (int h = 1; h <= 10; h++) {
+                b.set(u, h, 15, (u + 17) % 6 == 0 ? Blocks.LIGHT_GRAY_CONCRETE : h >= 4 && h <= 7
+                    ? Blocks.LIGHT_BLUE_STAINED_GLASS_PANE : h == 10 ? Blocks.BLUE_CONCRETE : Blocks.WHITE_CONCRETE);
+            }
+        }
+        b.box(-17, 11, 12, 17, 11, 15, Blocks.LIGHT_GRAY_CONCRETE);
+        for (int u : new int[] {-17, -9, 9, 17}) b.box(u, 1, 3, u, 10, 3, Blocks.POLISHED_DEEPSLATE_WALL);
+        b.box(-17, 11, 3, 17, 11, 3, Blocks.POLISHED_DEEPSLATE);
+        b.box(craneU, 12, 3, craneU, 12, 12, Blocks.YELLOW_CONCRETE); // мостовой кран
+        b.box(craneU, 10, 8, craneU, 11, 8, Blocks.CHAIN);
+        b.set(craneU, 9, 8, Blocks.IRON_BLOCK);
+        b.box(-16, 1, 5, -11, 6, 11, Blocks.BRICKS); // нагревательная печь
+        b.box(-16, 4, 5, -11, 4, 11, Blocks.POLISHED_DEEPSLATE);
+        b.box(-16, 7, 6, -11, 7, 10, Blocks.IRON_BLOCK);
+        b.box(-11, 3, 7, -11, 3, 9, Blocks.MAGMA_BLOCK);
+        b.chimney(-14, 13, 1.2, 18);
+        for (int u = -10; u <= tableEnd; u += 2) {
+            b.box(u, 1, 6, u, 1, 6, Blocks.POLISHED_DEEPSLATE_WALL);
+            b.box(u, 1, 10, u, 1, 10, Blocks.POLISHED_DEEPSLATE_WALL);
+            b.box(u, 2, 6, u, 2, 10, Blocks.POLISHED_BASALT);
+        }
+        b.box(-10, 2, 5, tableEnd, 2, 5, Blocks.POLISHED_DEEPSLATE_SLAB);
+        b.box(-10, 2, 11, tableEnd, 2, 11, Blocks.POLISHED_DEEPSLATE_SLAB);
+        return b;
+    }
+
+    /** Вертикальный рулон: кольцо в плоскости u–h. */
+    private void coil(int cu, int ch, int v0, int v1, double r, Block block) {
+        for (int du = -3; du <= 3; du++) {
+            for (int dh = -3; dh <= 3; dh++) {
+                double d = Math.hypot(du, dh);
+                if (d <= r && d >= 0.9) box(cu + du, ch + dh, v0, cu + du, ch + dh, v1, block);
+            }
+        }
+        box(cu, ch, v0, cu, ch, v1, Blocks.GRAY_CONCRETE);
+    }
+
+    /** Листопрокатный стан: три клети с валками, моталка с рулоном, стопки листов. */
+    static Map<Cell, Block> sheetMill() {
+        Plans b = mill(3, 11);
+        b.box(-10, 3, 7, -7, 3, 9, Blocks.MAGMA_BLOCK); // раскалённый сляб
+        b.box(-2, 3, 7, 11, 3, 9, Blocks.SMOOTH_STONE_SLAB); // прокатанный лист
+        for (int u : new int[] {-5, 0, 5}) {
+            b.box(u, 1, 4, u + 1, 9, 5, Blocks.BLUE_CONCRETE);
+            b.box(u, 1, 11, u + 1, 9, 12, Blocks.BLUE_CONCRETE);
+            b.box(u, 8, 6, u + 1, 9, 10, Blocks.BLUE_CONCRETE);
+            b.box(u, 4, 6, u, 5, 10, Blocks.IRON_BLOCK);
+            b.box(u, 6, 6, u, 6, 10, Blocks.POLISHED_BASALT);
+            b.set(u, 10, 4, Blocks.LIGHTNING_ROD);
+            b.set(u, 10, 12, Blocks.LIGHTNING_ROD);
+            b.box(u, 1, 13, u + 1, 3, 14, Blocks.GRAY_CONCRETE); // привод
+        }
+        b.coil(14, 3, 7, 9, 2.6, Blocks.IRON_BLOCK);
+        b.box(14, 1, 6, 14, 2, 6, Blocks.POLISHED_DEEPSLATE);
+        b.box(14, 1, 10, 14, 2, 10, Blocks.POLISHED_DEEPSLATE);
+        b.coil(13, 2, 0, 1, 1.5, Blocks.IRON_BLOCK);
+        b.box(5, 1, 0, 9, 1, 1, Blocks.SMOOTH_STONE_SLAB);
+        b.box(-10, 1, 0, -7, 1, 1, Blocks.IRON_BLOCK); // заготовки
+        return b.p;
+    }
+
+    /** Прутковый стан: цепочка малых клетей, холодильник и пакеты прутков. */
+    static Map<Cell, Block> rodMill() {
+        Plans b = mill(12, 5);
+        b.box(-10, 3, 8, -4, 3, 8, Blocks.ORANGE_CARPET); // раскалённый пруток
+        b.box(-3, 3, 8, 5, 3, 8, Blocks.RED_CARPET);
+        for (int u : new int[] {-8, -4, 0, 4}) {
+            b.box(u, 1, 4, u, 5, 5, Blocks.CYAN_TERRACOTTA);
+            b.box(u, 1, 11, u, 5, 12, Blocks.CYAN_TERRACOTTA);
+            b.box(u, 5, 6, u, 5, 10, Blocks.CYAN_TERRACOTTA);
+            b.box(u, 4, 7, u, 4, 9, Blocks.IRON_BLOCK);
+            b.box(u, 1, 13, u, 2, 14, Blocks.ORANGE_CONCRETE); // моторы
+        }
+        for (int u : new int[] {-6, -2, 2}) {
+            b.box(u, 3, 7, u, 4, 7, Blocks.IRON_BLOCK); // вертикальные валки
+            b.box(u, 3, 9, u, 4, 9, Blocks.IRON_BLOCK);
+        }
+        for (int u : new int[] {7, 11, 15}) b.box(u, 1, 4, u, 1, 12, Blocks.POLISHED_DEEPSLATE_WALL);
+        for (int v = 4; v <= 12; v += 2) b.box(7, 2, v, 16, 2, v, Blocks.END_ROD); // холодильник
+        for (int u : new int[] {3, 11}) {
+            b.box(u, 1, 0, u + 4, 2, 1, Blocks.END_ROD);
+            b.box(u + 2, 1, 0, u + 2, 2, 1, Blocks.IRON_BLOCK); // обвязка пакета
+        }
+        return b.p;
+    }
+
     /** Доменная печь: горн, заплечики, шахта, колошник, башня, газоотводы, пылеуловитель, скип, кауперы. */
     static Map<Cell, Block> blast() {
         Plans b = new Plans();

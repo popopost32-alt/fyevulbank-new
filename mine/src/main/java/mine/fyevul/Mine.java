@@ -4,6 +4,8 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import java.util.EnumMap;
+import java.util.Map;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
@@ -28,8 +30,8 @@ public final class Mine implements ModInitializer {
     static final Item COAL = item("coal_quarry", new Quarry.QuarryItem(Quarry.Type.COAL, new Item.Settings().maxCount(1)));
     static final Item IRON = item("iron_quarry", new Quarry.QuarryItem(Quarry.Type.IRON, new Item.Settings().maxCount(1)));
 
-    private static Furnace.Core panel(String name, boolean alu) {
-        return Registry.register(Registries.BLOCK, id(name), new Furnace.Core(alu,
+    private static Furnace.Core panel(Furnace.Kind kind) {
+        return Registry.register(Registries.BLOCK, id(kind.id), new Furnace.Core(kind,
             AbstractBlock.Settings.copy(Blocks.IRON_BLOCK).strength(-1, 3600000).dropsNothing()
                 .luminance(state -> state.get(Furnace.LIT) ? 13 : 0)));
     }
@@ -52,16 +54,27 @@ public final class Mine implements ModInitializer {
     static final Ores.Ore BAUXITE_ORE = ore("bauxite_ore", "spent_bauxite", Blocks.IRON_ORE);
     static final Item BAUXITE_QUARRY = item("bauxite_quarry",
         new Quarry.QuarryItem(Quarry.Type.BAUXITE, new Item.Settings().maxCount(1)));
-    static final Furnace.Core FURNACE = panel("furnace", false);
-    static final Furnace.Core ALU_FURNACE = panel("alu_furnace", true);
+    static final Furnace.Core FURNACE = panel(Furnace.Kind.BLAST);
+    static final Furnace.Core ALU_FURNACE = panel(Furnace.Kind.ALU);
+    static final Furnace.Core SHEET_MILL = panel(Furnace.Kind.SHEET);
+    static final Furnace.Core ROD_MILL = panel(Furnace.Kind.ROD);
     static final BlockEntityType<Furnace.Entity> FURNACE_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE,
-        id("furnace"), BlockEntityType.Builder.create(Furnace.Entity::new, FURNACE, ALU_FURNACE).build(null));
-    static final ScreenHandlerType<Furnace.Menu> FURNACE_MENU = Registry.register(Registries.SCREEN_HANDLER,
-        id("furnace"), new ScreenHandlerType<>((syncId, inventory) -> new Furnace.Menu(syncId, inventory, false),
-            FeatureFlags.VANILLA_FEATURES));
-    static final ScreenHandlerType<Furnace.Menu> ALU_MENU = Registry.register(Registries.SCREEN_HANDLER,
-        id("alu_furnace"), new ScreenHandlerType<>((syncId, inventory) -> new Furnace.Menu(syncId, inventory, true),
-            FeatureFlags.VANILLA_FEATURES));
+        id("furnace"), BlockEntityType.Builder.create(Furnace.Entity::new, FURNACE, ALU_FURNACE, SHEET_MILL, ROD_MILL).build(null));
+    static final Map<Furnace.Kind, ScreenHandlerType<Furnace.Menu>> MENUS = new EnumMap<>(Furnace.Kind.class);
+    static {
+        for (Furnace.Kind kind : Furnace.Kind.values()) {
+            MENUS.put(kind, Registry.register(Registries.SCREEN_HANDLER, id(kind.id), new ScreenHandlerType<>(
+                (syncId, inventory) -> new Furnace.Menu(syncId, inventory, kind), FeatureFlags.VANILLA_FEATURES)));
+        }
+    }
+    static final Item STEEL_SHEET = item("steel_sheet", new Item(new Item.Settings()));
+    static final Item ALUMINIUM_SHEET = item("aluminium_sheet", new Item(new Item.Settings()));
+    static final Item STEEL_ROD = item("steel_rod", new Item(new Item.Settings()));
+    static final Item ALUMINIUM_ROD = item("aluminium_rod", new Item(new Item.Settings()));
+    static final Item SHEET_MILL_ITEM = item("sheet_mill", new Furnace.FurnaceItem(SHEET_MILL,
+        new Item.Settings().maxCount(1)));
+    static final Item ROD_MILL_ITEM = item("rod_mill", new Furnace.FurnaceItem(ROD_MILL,
+        new Item.Settings().maxCount(1)));
     static final Item STEEL_FURNACE = item("steel_furnace", new Furnace.FurnaceItem(FURNACE,
         new Item.Settings().maxCount(1)));
     static final Item ALU_FURNACE_ITEM = item("aluminium_furnace", new Furnace.FurnaceItem(ALU_FURNACE,
@@ -80,10 +93,16 @@ public final class Mine implements ModInitializer {
                 entries.add(DEEP_IRON_ORE);
                 entries.add(STEEL_FURNACE);
                 entries.add(ALU_FURNACE_ITEM);
+                entries.add(SHEET_MILL_ITEM);
+                entries.add(ROD_MILL_ITEM);
                 entries.add(STEEL);
                 entries.add(BAUXITE_ORE);
                 entries.add(RAW_BAUXITE);
                 entries.add(ALUMINIUM);
+                entries.add(STEEL_SHEET);
+                entries.add(ALUMINIUM_SHEET);
+                entries.add(STEEL_ROD);
+                entries.add(ALUMINIUM_ROD);
             })
             .build());
         ServerTickEvents.END_WORLD_TICK.register(Quarry::tick);
