@@ -9,7 +9,11 @@
    "cars.fyevul.Cars"
   ],
   "client": [
-   "cars.fyevul.CarsClient"
+   "cars.fyevul.CarsClient",
+   "cars.fyevul.CarsSmoke"
+  ],
+  "fabric-gametest": [
+   "cars.fyevul.CarsTest"
   ]
  },
  "depends": {
