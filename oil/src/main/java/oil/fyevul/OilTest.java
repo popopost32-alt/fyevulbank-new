@@ -265,7 +265,7 @@ public final class OilTest implements FabricGameTest {
         w.setBlockState(big.add(0, 3, 1), diesel.getDefaultState());
         int moved = Pipes.push(w, big.add(0, 4, 1), Fluid.DIESEL, 300, 0);
         ctx.assertTrue(moved == 300 && ((Fuel.BarrelEntity) w.getBlockEntity(big)).amount == 300, "top pipe " + moved);
-        w.setBlockState(big.east(4).up(2), net.minecraft.block.Blocks.STONE.getDefaultState());
+        w.setBlockState(big.east(4), net.minecraft.block.Blocks.STONE.getDefaultState());
         var stack = new net.minecraft.item.ItemStack(Oil.DIESEL_BARREL);
         player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, stack);
         var place = new net.minecraft.item.ItemPlacementContext(player, net.minecraft.util.Hand.MAIN_HAND, stack,
