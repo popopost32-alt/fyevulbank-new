@@ -1,5 +1,7 @@
 package oil.fyevul;
 
+import net.minecraft.item.ItemStack;
+import net.minecraft.client.MinecraftClient;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 import net.minecraft.client.gui.screen.ingame.HandledScreens;
@@ -29,6 +31,15 @@ public final class OilClient implements ClientModInitializer {
 
         BlockEntityRendererFactories.register(Oil.MACHINE_ENTITY, context -> new MachineRenderer());
         BlockEntityRendererFactories.register(Oil.COLUMN_ENTITY, context -> new ColumnRenderer());
+        BlockEntityRendererFactories.register(Oil.BARREL_ENTITY, context -> new BarrelRenderer());
+        for (Fuel.Barrel barrel : new Fuel.Barrel[] {Oil.DIESEL_BARREL, Oil.FUEL_BARREL}) {
+            Shapes shape = barrel.fluid == Fluid.DIESEL ? DIESEL_BARREL : FUEL_BARREL;
+            BuiltinItemRendererRegistry.INSTANCE.register(barrel.asItem(), (stack, mode, matrices, consumers, light, overlay) -> {
+                fit(matrices, 1f / 4.6f, 1f / 4.6f, 0, 2, 1);
+                draw(shape, matrices, consumers, light, overlay);
+                matrices.pop();
+            });
+        }
         for (int i = 0; i < 6; i++) {
             Shapes model = MACHINES[i];
             BuiltinItemRendererRegistry.INSTANCE.register((i < 5 ? Oil.MACHINES[i] : Oil.RUBBER_UNIT).asItem(), (stack, mode, matrices, consumers, light, overlay) -> {
@@ -127,33 +138,61 @@ public final class OilClient implements ClientModInitializer {
         @Override public int getRenderDistance() { return 128; }
     }
 
+    private static final Shapes DIESEL_BARREL = Shapes.barrel(0xd6aa22), FUEL_BARREL = Shapes.barrel(0xc43228);
+
+    private static final class BarrelRenderer implements BlockEntityRenderer<Fuel.BarrelEntity> {
+        @Override public void render(Fuel.BarrelEntity barrel, float tickDelta, MatrixStack matrices,
+                                     VertexConsumerProvider consumers, int light, int overlay) {
+            if (!barrel.getCachedState().contains(Properties.HORIZONTAL_FACING)) return;
+            var back = barrel.getCachedState().get(Properties.HORIZONTAL_FACING).getOpposite();
+            matrices.push();
+            matrices.translate(0.5, 0, 0.5);
+            matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(-back.asRotation()));
+            draw(barrel.fluid() == Fluid.DIESEL ? DIESEL_BARREL : FUEL_BARREL, matrices, consumers, light, overlay);
+            matrices.pop();
+        }
+
+        @Override public boolean rendersOutsideBoundingBox(Fuel.BarrelEntity barrel) { return true; }
+    }
+
     /** Шланг колонки: висит петлёй сбоку или тянется к руке игрока с пистолетом. */
     private static final class ColumnRenderer implements BlockEntityRenderer<Fuel.ColumnEntity> {
         @Override public void render(Fuel.ColumnEntity column, float tickDelta, MatrixStack matrices,
                                      VertexConsumerProvider consumers, int light, int overlay) {
             if (!column.getCachedState().contains(Properties.HORIZONTAL_FACING)) return;
             var side = column.getCachedState().get(Properties.HORIZONTAL_FACING).rotateYCounterclockwise();
-            double sx = 0.5 + side.getOffsetX() * 0.5, sz = 0.5 + side.getOffsetZ() * 0.5;
+            int dx = side.getOffsetX(), dz = side.getOffsetZ();
+            double sx = 0.5 + dx * 0.39, sz = 0.5 + dz * 0.39; // выход шланга прямо на стенке колонки
             var holder = column.getWorld().getEntityById(column.holderId);
-            double ex = sx + side.getOffsetX() * 0.08, ey = 1.05, ez = sz + side.getOffsetZ() * 0.08, low = 0.25;
-            if (holder != null) {
+            double ex, ey, ez, low;
+            if (holder == null) { // пистолет в гнезде
+                ex = 0.5 + dx * 0.77;
+                ey = 0.95;
+                ez = 0.5 + dz * 0.77;
+                low = -0.1;
+                matrices.push();
+                matrices.translate(0.5 + dx * 0.6, 1.35, 0.5 + dz * 0.6);
+                matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(-side.asRotation()));
+                matrices.scale(0.85f, 0.85f, 0.85f);
+                MinecraftClient.getInstance().getItemRenderer().renderItem(new ItemStack(Oil.NOZZLE),
+                    net.minecraft.client.render.model.json.ModelTransformationMode.NONE, light, overlay, matrices,
+                    consumers, column.getWorld(), 0);
+                matrices.pop();
+            } else {
                 var at = holder.getLerpedPos(tickDelta);
                 double yaw = Math.toRadians(holder.getYaw(tickDelta));
                 ex = at.x - column.getPos().getX() - Math.cos(yaw) * 0.35 - Math.sin(yaw) * 0.35;
                 ey = at.y - column.getPos().getY() + 0.85;
                 ez = at.z - column.getPos().getZ() - Math.sin(yaw) * 0.35 + Math.cos(yaw) * 0.35;
-                low = Math.max(0.05, Math.min(1.4, ey) - 0.8);
+                low = -0.3;
             }
             double[] points = new double[13 * 3];
-            double mx = (sx + ex) / 2, mz = (sz + ez) / 2;
-            if (holder == null) {
-                mx += side.getOffsetX() * 0.3;
-                mz += side.getOffsetZ() * 0.3;
-            }
+            double mx = holder == null ? 0.5 + dx * 1.0 : (sx + ex) / 2;
+            double mz = holder == null ? 0.5 + dz * 1.0 : (sz + ez) / 2;
             for (int i = 0; i <= 12; i++) { // кривая Безье с провисом
                 double t = i / 12.0, a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t;
                 points[i * 3] = a * sx + b * mx + c * ex;
-                points[i * 3 + 1] = a * 1.6 + b * (2 * low - 1.2) + c * ey;
+                points[i * 3 + 1] = Math.max(0.06, a * 0.3 + b * low + c * ey);
                 points[i * 3 + 2] = a * sz + b * mz + c * ez;
             }
             draw(Shapes.hose(points), matrices, consumers, light, overlay);

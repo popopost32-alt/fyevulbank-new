@@ -27,6 +27,7 @@ import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.state.StateManager;
+import net.minecraft.state.property.BooleanProperty;
 import net.minecraft.state.property.EnumProperty;
 import net.minecraft.state.property.Properties;
 import net.minecraft.text.Text;
@@ -126,9 +127,45 @@ final class Fuel {
             builder.add(Properties.HORIZONTAL_FACING);
         }
 
+        /** Бочка 3×3 и 4 в высоту: кран спереди внизу по центру, остальное — невидимые части. */
         @Override public BlockState getPlacementState(ItemPlacementContext context) {
-            return getDefaultState().with(Properties.HORIZONTAL_FACING,
-                context.getHorizontalPlayerFacing().getOpposite());
+            Direction facing = context.getHorizontalPlayerFacing().getOpposite();
+            for (BlockPos cell : cells(facing)) {
+                BlockPos at = context.getBlockPos().add(cell);
+                if (context.getWorld().isOutOfHeightLimit(at) || !context.getWorld().getBlockState(at).isReplaceable()) {
+                    if (context.getPlayer() != null && !context.getWorld().isClient) {
+                        say(context.getPlayer(), "§eЗдесь не хватает места: нужно 3×3 и 4 в высоту");
+                    }
+                    return null;
+                }
+            }
+            return getDefaultState().with(Properties.HORIZONTAL_FACING, facing);
+        }
+
+        @Override public void onPlaced(World world, BlockPos pos, BlockState state, LivingEntity placer,
+                ItemStack stack) {
+            Direction facing = state.get(Properties.HORIZONTAL_FACING);
+            BarrelPart part = fluid == Fluid.DIESEL ? Oil.DIESEL_BARREL_PART : Oil.FUEL_BARREL_PART;
+            List<BlockPos> ports = ports(facing);
+            for (BlockPos cell : cells(facing)) {
+                world.setBlockState(pos.add(cell), part.getDefaultState().with(BarrelPart.PORT, ports.contains(cell)));
+            }
+        }
+
+        @Override protected void onStateReplaced(BlockState state, World world, BlockPos pos, BlockState next,
+                boolean moved) {
+            if (!next.isOf(this)) {
+                for (BlockPos cell : cells(state.get(Properties.HORIZONTAL_FACING))) {
+                    if (world.getBlockState(pos.add(cell)).getBlock() instanceof BarrelPart) {
+                        world.removeBlock(pos.add(cell), false);
+                    }
+                }
+            }
+            super.onStateReplaced(state, world, pos, next, moved);
+        }
+
+        @Override protected net.minecraft.block.BlockRenderType getRenderType(BlockState state) {
+            return net.minecraft.block.BlockRenderType.INVISIBLE;
         }
 
         @Override public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
@@ -137,7 +174,7 @@ final class Fuel {
 
         @Override protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos,
                 net.minecraft.block.ShapeContext context) {
-            return Block.createCuboidShape(2, 0, 2, 14, 16, 14);
+            return VoxelShapes.fullCube();
         }
 
         @Override protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player,
@@ -148,7 +185,7 @@ final class Fuel {
     }
 
     static final class BarrelEntity extends BlockEntity implements Pipes.Port {
-        static final int CAPACITY = 4000;
+        static final int CAPACITY = 16000;
         int amount;
 
         BarrelEntity(BlockPos pos, BlockState state) { super(Oil.BARREL_ENTITY, pos, state); }
@@ -191,6 +228,74 @@ final class Fuel {
 
         @Override protected void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
             amount = nbt.getInt("amount");
+        }
+    }
+
+    /** u — вбок, h — вверх, v — от крана вглубь. */
+    private static BlockPos cell(Direction facing, int u, int h, int v) {
+        Direction back = facing.getOpposite();
+        return BlockPos.ORIGIN.offset(back.rotateYCounterclockwise(), u).offset(back, v).up(h);
+    }
+
+    static List<BlockPos> cells(Direction facing) {
+        List<BlockPos> cells = new java.util.ArrayList<>();
+        for (int u = -1; u <= 1; u++) {
+            for (int h = 0; h < 4; h++) {
+                for (int v = 0; v < 3; v++) {
+                    if (u != 0 || h != 0 || v != 0) cells.add(cell(facing, u, h, v));
+                }
+            }
+        }
+        return cells;
+    }
+
+    /** Куда подключаются трубы: сверху, по бокам и сзади. */
+    static List<BlockPos> ports(Direction facing) {
+        return List.of(cell(facing, 0, 3, 1), cell(facing, -1, 0, 1), cell(facing, 1, 0, 1), cell(facing, 0, 0, 2));
+    }
+
+    /** Бочка, которой принадлежит эта клетка. */
+    static BarrelEntity barrelAt(World world, BlockPos part) {
+        for (BlockPos at : BlockPos.iterate(part.add(-2, -3, -2), part.add(2, 0, 2))) {
+            if (world.getBlockEntity(at) instanceof BarrelEntity barrel
+                    && cells(barrel.getCachedState().get(Properties.HORIZONTAL_FACING)).contains(part.subtract(at))) {
+                return barrel;
+            }
+        }
+        return null;
+    }
+
+    static final class BarrelPart extends Block {
+        static final BooleanProperty PORT = BooleanProperty.of("port");
+        final Fluid fluid;
+
+        BarrelPart(Settings settings, Fluid fluid) {
+            super(settings);
+            this.fluid = fluid;
+            setDefaultState(getDefaultState().with(PORT, false));
+        }
+
+        @Override protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+            builder.add(PORT);
+        }
+
+        @Override protected net.minecraft.block.BlockRenderType getRenderType(BlockState state) {
+            return net.minecraft.block.BlockRenderType.INVISIBLE;
+        }
+
+        @Override protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player,
+                BlockHitResult hit) {
+            if (!world.isClient) {
+                BarrelEntity barrel = barrelAt(world, pos);
+                if (barrel != null) barrel.tap(player);
+            }
+            return ActionResult.success(world.isClient);
+        }
+
+        @Override public BlockState onBreak(World world, BlockPos pos, BlockState state, PlayerEntity player) {
+            BarrelEntity barrel = barrelAt(world, pos);
+            if (barrel != null && !world.isClient) world.breakBlock(barrel.getPos(), !player.isCreative(), player);
+            return super.onBreak(world, pos, state, player);
         }
     }
 

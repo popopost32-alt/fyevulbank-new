@@ -51,6 +51,10 @@ final class Pipes {
                     if (seen.add(next)) queue.add(next);
                 } else if (world.getBlockEntity(next) instanceof Port port) {
                     found.add(port);
+                } else if (world.getBlockState(next).getBlock() instanceof Fuel.BarrelPart part
+                        && world.getBlockState(next).get(Fuel.BarrelPart.PORT)) { // вывод большой бочки
+                    Port barrel = part.fluid == fluid ? Fuel.barrelAt(world, next) : null;
+                    if (barrel != null) found.add(barrel);
                 } else if (Big.isPort(world.getBlockState(next))) { // боковой вывод башни
                     Port tank = Big.tankAt(world, next);
                     if (tank != null) found.add(tank);
@@ -95,6 +99,7 @@ final class Pipes {
         if (state.getBlock() instanceof PipeBlock pipe) return pipe.fluid == fluid;
         if (state.getBlock() instanceof Fuel.Barrel barrel) return barrel.fluid == fluid;
         if (Big.isPort(state)) return true;
+        if (state.getBlock() instanceof Fuel.BarrelPart part) return state.get(Fuel.BarrelPart.PORT) && part.fluid == fluid;
         if (!(state.getBlock() instanceof Big.Core core)) return false;
         return core.kind == Big.TANK || fluid == Fluid.OIL || core.kind >= Big.MACHINE && core.product() == fluid;
     }
