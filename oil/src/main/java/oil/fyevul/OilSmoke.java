@@ -92,6 +92,8 @@ public final class OilSmoke implements ClientModInitializer {
                     for (int y = 1; y <= 3; y++) w.setBlockState(menu.add(side * 3, y, 2), pipe);
                     for (int x = 4; x <= 6; x++) w.setBlockState(menu.add(side * x, 3, 2), pipe);
                     w.removeBlock(menu.add(side * 4, 0, 2), false);
+                    BlockPos end = menu.add(side * 6, 3, 2);
+                    w.setBlockState(end, ((Pipes.PipeBlock) pipe.getBlock()).connected(w, end));
                 }
                 ((Big.TankEntity) w.getBlockEntity(menu)).accept(Fluid.DIESEL, 3000);
                 BlockPos c = menu.add(2, 0, -6);
@@ -132,7 +134,10 @@ public final class OilSmoke implements ClientModInitializer {
             if (ticks == 450) server.execute(() -> stand(server.getPlayerManager().getPlayerList().get(0),
                 menu.getX() + 11.5, menu.getY() + 3, menu.getZ() - 4, 45, 18));
             if (ticks == 520) shot(client, "barrel_side.png");
-            if (ticks == 530) {
+            if (ticks == 530) server.execute(() -> stand(server.getPlayerManager().getPlayerList().get(0),
+                menu.getX() + 6.5, menu.getY() + 2.6, menu.getZ() - 5, 0, 18));
+            if (ticks == 600) shot(client, "barrel_front.png");
+            if (ticks == 610) {
                 System.out.println("SMOKE oil ok");
                 System.out.println("SMOKE shots done");
                 client.scheduleStop();
