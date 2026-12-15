@@ -93,6 +93,7 @@ public final class CarsSmoke implements ClientModInitializer {
                 wheel.items.setStack(2, Parts.wheel(0, "steel"));
                 wheel.progress = 40;
             });
+            if (ticks == 407) view(server, 0.5, 1, -2, 0, 10);
             if (ticks == 410) open(server, 0);
             if (ticks == 440) shot(client, "gui_wheel.png");
             if (ticks == 445) client.execute(() -> client.setScreen(null));
@@ -106,6 +107,7 @@ public final class CarsSmoke implements ClientModInitializer {
                 hall.choice = 1;
                 hall.trailer = 2;
             });
+            if (ticks == 452) view(server, 60.5, 1, -2, 0, 10);
             if (ticks == 455) open(server, 60);
             if (ticks == 485) shot(client, "gui_assembly.png");
             if (ticks == 490) client.execute(() -> ((StationScreen) client.currentScreen).startGame());

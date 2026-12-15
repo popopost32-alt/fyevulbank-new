@@ -51,15 +51,13 @@ final class StationScreen extends HandledScreen<Station.Menu> {
         if (kind.assembly()) {
             for (int j = 0; j < Models.TRAILERS.size(); j++) {
                 int id = Station.TRAILER_BUTTON + j, index = j;
-                addDrawableChild(new Flat(x + 8 + j * 40, y + 54, 39, 14, shortName(Models.TRAILERS.get(j).title()),
+                addDrawableChild(new Flat(x + 8 + j % 2 * 81, y + 52 + j / 2 * 16, 79, 14, Models.TRAILERS.get(j).title(),
                     () -> click(id), () -> truck(), () -> handler.data.get(2) == index));
             }
-            addDrawableChild(new Flat(x + 100, y + 100, 44, 16, "Сборка", this::startGame,
+            addDrawableChild(new Flat(x + 106, y + 100, 42, 16, "Сборка", this::startGame,
                 () -> Station.ready(handler.items, handler.data.get(1), handler.data.get(2)), () -> false));
         }
     }
-
-    private static String shortName(String title) { return title.length() > 7 ? title.substring(0, 6) + "." : title; }
 
     private boolean truck() { return Models.MODELS.get(Math.min(handler.data.get(1), Models.MODELS.size() - 1)).truck(); }
 
@@ -124,10 +122,10 @@ final class StationScreen extends HandledScreen<Station.Menu> {
         Station.Kind kind = handler.kind;
         line(c, kind.title, 8, 6, WHITE);
         if (kind.assembly()) {
-            line(c, "Колёса", 10, 118, GREY);
-            line(c, "Кузов", 44, 118, GREY);
-            line(c, "Прицеп", 78, 118, GREY);
-            line(c, "Готово", 146, 118, GREY);
+            line(c, "Колёса", 8, 118, GREY);
+            line(c, "Кузов", 46, 118, GREY);
+            line(c, "Прицеп", 84, 118, GREY);
+            line(c, "Итог", 152, 118, GREY);
             Models.Model model = Models.MODELS.get(Math.min(handler.data.get(1), Models.MODELS.size() - 1));
             ItemStack wheels = handler.items.getStack(0), body = handler.items.getStack(1);
             boolean wheelsOk = wheels.isOf(Cars.WHEEL) && wheels.getCount() >= model.wheels()
@@ -140,8 +138,7 @@ final class StationScreen extends HandledScreen<Station.Menu> {
                 boolean ok = Station.ready(handler.items, handler.data.get(1), handler.data.get(2));
                 need += " §7· " + (ok ? "§a" : "§e") + "Прицеп";
             }
-            line(c, need, 8, 76 + (model.truck() ? 0 : 0), WHITE);
-            line(c, model.truck() ? "Тип прицепа выбери кнопками выше" : "Положи детали и нажми «Сборка»", 8, 90, GREY);
+            line(c, need, 8, 87, WHITE);
         } else {
             List<Models.Variant> variants = Models.variants(kind);
             Models.Variant v = variants.get(Math.min(handler.data.get(1), variants.size() - 1));

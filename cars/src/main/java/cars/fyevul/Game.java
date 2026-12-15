@@ -250,8 +250,9 @@ final class Game {
         } else if (hold == 0) {
             status = "Возьмите " + name(want) + " на складе слева (клик)";
         } else {
-            status = "Несите на зелёное место и нажмите. Правая кнопка — вернуть";
+            status = "Несите на зелёное место и кликните";
         }
+        c.fill(74, 171, 313, 183, 0xff14171c);
         c.drawText(text, Text.literal(status), 76, 173, color, false);
     }
 }
