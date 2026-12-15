@@ -205,7 +205,13 @@ public final class OilTest implements FabricGameTest {
             for (int x = 3; x <= 4; x++) w.setBlockState(t.add(side * x, 0, 2), diesel.getDefaultState());
             barrel(w, Oil.DIESEL_BARREL, t.add(side * 6, 0, 1), Direction.NORTH);
         }
-        w.setBlockState(t.add(0, 0, 5), diesel.getDefaultState());
+        for (int side : new int[] {-1, 1}) { // трубы поднимаются и заходят в бочки сверху
+            for (int y = 1; y <= 3; y++) w.setBlockState(t.add(side * 3, y, 2), diesel.getDefaultState());
+            for (int x = 4; x <= 6; x++) w.setBlockState(t.add(side * x, 3, 2), diesel.getDefaultState());
+        }
+        for (int y = 0; y <= 3; y++) w.setBlockState(t.add(0, y, 5), diesel.getDefaultState());
+        w.setBlockState(t.add(0, 3, 6), diesel.getDefaultState());
+        w.setBlockState(t.add(0, 3, 7), diesel.getDefaultState());
         barrel(w, Oil.FUEL_BARREL, t.add(0, 0, 8), Direction.SOUTH);
         var tank = (Big.TankEntity) w.getBlockEntity(t);
         tank.accept(Fluid.DIESEL, 5000);
@@ -249,9 +255,15 @@ public final class OilTest implements FabricGameTest {
         for (BlockPos cell : Fuel.cells(Direction.NORTH)) {
             if (w.getBlockState(big.add(cell)).isOf(Oil.DIESEL_BARREL_PART)) parts++;
         }
-        ctx.assertTrue(parts == 35, "parts " + parts);
-        w.setBlockState(big.add(0, 4, 1), diesel.getDefaultState());
-        int moved = Pipes.push(w, big.add(0, 5, 1), Fluid.DIESEL, 300, 0);
+        ctx.assertTrue(parts == 44, "parts " + parts);
+        for (BlockPos beside : new BlockPos[] {big.add(0, 0, -1), big.add(-3, 0, 1), big.add(0, 0, 3)}) {
+            w.setBlockState(beside, diesel.getDefaultState());
+            BlockPos from = beside.add(beside.getX() < big.getX() ? -1 : 0, 1, 0);
+            ctx.assertTrue(Pipes.push(w, from.down().west(beside.getX() < big.getX() ? 0 : 1), Fluid.DIESEL, 300, 0) == 0,
+                "filled from the side " + beside.subtract(big));
+        }
+        w.setBlockState(big.add(0, 3, 1), diesel.getDefaultState());
+        int moved = Pipes.push(w, big.add(0, 4, 1), Fluid.DIESEL, 300, 0);
         ctx.assertTrue(moved == 300 && ((Fuel.BarrelEntity) w.getBlockEntity(big)).amount == 300, "top pipe " + moved);
         w.setBlockState(big.east(4).up(2), net.minecraft.block.Blocks.STONE.getDefaultState());
         var stack = new net.minecraft.item.ItemStack(Oil.DIESEL_BARREL);
@@ -262,9 +274,11 @@ public final class OilTest implements FabricGameTest {
         ctx.assertTrue(Oil.DIESEL_BARREL.getPlacementState(place) == null, "placed into stone");
         BlockPos part = big.add(Fuel.cells(Direction.NORTH).get(30));
         var partState = w.getBlockState(part);
+        w.setBlockState(big.add(1, 3, 0), Oil.DIESEL_BARREL_PART.getDefaultState()); // остаток старой бочки
         partState.getBlock().onBreak(w, part, partState, player);
         w.removeBlock(part, false);
         ctx.assertTrue(w.getBlockState(big).isAir(), "barrel core left");
+        ctx.assertTrue(w.getBlockState(big.add(1, 3, 0)).isAir(), "old part left");
         for (BlockPos cell : Fuel.cells(Direction.NORTH)) ctx.assertTrue(w.getBlockState(big.add(cell)).isAir(), "part left");
         ctx.complete();
     }

@@ -87,6 +87,12 @@ public final class OilSmoke implements ClientModInitializer {
                     w.setBlockState(menu.add(side * 6, 0, 1), block.getDefaultState());
                     block.onPlaced(w, menu.add(side * 6, 0, 1), block.getDefaultState(), p, ItemStack.EMPTY);
                 }
+                for (int side : new int[] {-1, 1}) {
+                    var pipe = Oil.PIPES[side > 0 ? 2 : 4].getDefaultState();
+                    for (int y = 1; y <= 3; y++) w.setBlockState(menu.add(side * 3, y, 2), pipe);
+                    for (int x = 4; x <= 6; x++) w.setBlockState(menu.add(side * x, 3, 2), pipe);
+                    w.removeBlock(menu.add(side * 4, 0, 2), false);
+                }
                 ((Big.TankEntity) w.getBlockEntity(menu)).accept(Fluid.DIESEL, 3000);
                 BlockPos c = menu.add(2, 0, -6);
                 column = c;
