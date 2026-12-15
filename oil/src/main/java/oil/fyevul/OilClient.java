@@ -35,7 +35,7 @@ public final class OilClient implements ClientModInitializer {
         for (Fuel.Barrel barrel : new Fuel.Barrel[] {Oil.DIESEL_BARREL, Oil.FUEL_BARREL}) {
             Shapes shape = barrel.fluid == Fluid.DIESEL ? DIESEL_BARREL : FUEL_BARREL;
             BuiltinItemRendererRegistry.INSTANCE.register(barrel.asItem(), (stack, mode, matrices, consumers, light, overlay) -> {
-                fit(matrices, 1f / 4.6f, 1f / 4.6f, 0, 2, 1);
+                fit(matrices, 1f / 5.4f, 1f / 5.4f, 0, 1.5f, 1);
                 draw(shape, matrices, consumers, light, overlay);
                 matrices.pop();
             });

@@ -127,14 +127,14 @@ final class Fuel {
             builder.add(Properties.HORIZONTAL_FACING);
         }
 
-        /** Бочка 3×3 и 4 в высоту: кран спереди внизу по центру, остальное — невидимые части. */
+        /** Лежачая бочка 5×3 и 3 в высоту: кран спереди внизу по центру, остальное — невидимые части. */
         @Override public BlockState getPlacementState(ItemPlacementContext context) {
             Direction facing = context.getHorizontalPlayerFacing().getOpposite();
             for (BlockPos cell : cells(facing)) {
                 BlockPos at = context.getBlockPos().add(cell);
                 if (context.getWorld().isOutOfHeightLimit(at) || !context.getWorld().getBlockState(at).isReplaceable()) {
                     if (context.getPlayer() != null && !context.getWorld().isClient) {
-                        say(context.getPlayer(), "§eЗдесь не хватает места: нужно 3×3 и 4 в высоту");
+                        say(context.getPlayer(), "§eЗдесь не хватает места: нужно 5 в ширину, 3 в глубину и 3 в высоту");
                     }
                     return null;
                 }
@@ -154,14 +154,19 @@ final class Fuel {
 
         @Override protected void onStateReplaced(BlockState state, World world, BlockPos pos, BlockState next,
                 boolean moved) {
-            if (!next.isOf(this)) {
-                for (BlockPos cell : cells(state.get(Properties.HORIZONTAL_FACING))) {
-                    if (world.getBlockState(pos.add(cell)).getBlock() instanceof BarrelPart) {
-                        world.removeBlock(pos.add(cell), false);
-                    }
+            super.onStateReplaced(state, world, pos, next, moved);
+            if (next.isOf(this)) return;
+            Direction facing = state.get(Properties.HORIZONTAL_FACING);
+            List<BlockPos> cells = new java.util.ArrayList<>(cells(facing));
+            for (int u = -2; u <= 2; u++) { // верхний ряд бочек из прошлой версии
+                for (int v = 0; v < 3; v++) cells.add(cell(facing, u, 3, v));
+            }
+            for (BlockPos cell : cells) {
+                BlockPos at = pos.add(cell);
+                if (world.getBlockState(at).getBlock() instanceof BarrelPart && barrelAt(world, at) == null) {
+                    world.removeBlock(at, false);
                 }
             }
-            super.onStateReplaced(state, world, pos, next, moved);
         }
 
         @Override protected net.minecraft.block.BlockRenderType getRenderType(BlockState state) {
@@ -239,8 +244,8 @@ final class Fuel {
 
     static List<BlockPos> cells(Direction facing) {
         List<BlockPos> cells = new java.util.ArrayList<>();
-        for (int u = -1; u <= 1; u++) {
-            for (int h = 0; h < 4; h++) {
+        for (int u = -2; u <= 2; u++) {
+            for (int h = 0; h < 3; h++) {
                 for (int v = 0; v < 3; v++) {
                     if (u != 0 || h != 0 || v != 0) cells.add(cell(facing, u, h, v));
                 }
@@ -249,9 +254,9 @@ final class Fuel {
         return cells;
     }
 
-    /** Куда подключаются трубы: сверху, по бокам и сзади. */
+    /** Куда подключается труба: только сверху. */
     static List<BlockPos> ports(Direction facing) {
-        return List.of(cell(facing, 0, 3, 1), cell(facing, -1, 0, 1), cell(facing, 1, 0, 1), cell(facing, 0, 0, 2));
+        return List.of(cell(facing, 0, 2, 1));
     }
 
     /** Бочка, которой принадлежит эта клетка. */
