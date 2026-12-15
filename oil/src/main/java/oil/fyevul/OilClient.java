@@ -166,12 +166,12 @@ public final class OilClient implements ClientModInitializer {
             var holder = column.getWorld().getEntityById(column.holderId);
             double ex, ey, ez, low;
             if (holder == null) { // пистолет в гнезде
-                ex = 0.5 + dx * 0.77;
+                ex = 0.5 + dx * 0.70;
                 ey = 0.95;
-                ez = 0.5 + dz * 0.77;
+                ez = 0.5 + dz * 0.70;
                 low = -0.1;
                 matrices.push();
-                matrices.translate(0.5 + dx * 0.6, 1.35, 0.5 + dz * 0.6);
+                matrices.translate(0.5 + dx * 0.53, 1.35, 0.5 + dz * 0.53);
                 matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(-side.asRotation()));
                 matrices.scale(0.85f, 0.85f, 0.85f);
                 MinecraftClient.getInstance().getItemRenderer().renderItem(new ItemStack(Oil.NOZZLE),
@@ -182,7 +182,7 @@ public final class OilClient implements ClientModInitializer {
                 var at = holder.getLerpedPos(tickDelta);
                 double yaw = Math.toRadians(holder.getYaw(tickDelta));
                 ex = at.x - column.getPos().getX() - Math.cos(yaw) * 0.35 - Math.sin(yaw) * 0.35;
-                ey = at.y - column.getPos().getY() + 0.85;
+                ey = at.y - column.getPos().getY() + 0.7;
                 ez = at.z - column.getPos().getZ() - Math.sin(yaw) * 0.35 + Math.cos(yaw) * 0.35;
                 low = -0.3;
             }
