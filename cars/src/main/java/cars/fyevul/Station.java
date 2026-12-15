@@ -288,10 +288,10 @@ final class Station {
             this.data = data;
             this.entity = entity;
             if (kind.assembly()) {
-                addSlot(new Part(items, 0, 10, 100, stack -> stack.isOf(Cars.WHEEL)));
-                addSlot(new Part(items, 1, 44, 100, stack -> stack.isOf(Cars.BODY)));
-                addSlot(new Part(items, 2, 78, 100, stack -> stack.isOf(Cars.TRAILER)));
-                addSlot(new Part(items, 3, 150, 100, stack -> false));
+                addSlot(new Part(items, 0, 8, 100, stack -> stack.isOf(Cars.WHEEL)));
+                addSlot(new Part(items, 1, 46, 100, stack -> stack.isOf(Cars.BODY)));
+                addSlot(new Part(items, 2, 84, 100, stack -> stack.isOf(Cars.TRAILER)));
+                addSlot(new Part(items, 3, 152, 100, stack -> false));
             } else {
                 addSlot(new Part(items, 0, 18, 100, Parts::isSheet));
                 addSlot(new Part(items, 1, 60, 100, kind == Kind.WHEEL ? Parts::isRubber : Parts::isRod));

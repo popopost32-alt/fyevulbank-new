@@ -58,6 +58,31 @@ final class Plans {
         box(2, 1, 0, halfWidth, 1, 0, Blocks.SMOOTH_STONE);
     }
 
+    /** Стены с окнами и цветной полосой, портал спереди. */
+    private void shell(int halfWidth, int depth, int top, Block accent) {
+        for (int u : new int[] {-halfWidth, halfWidth}) {
+            box(u, 1, 1, u, top, depth, Blocks.LIGHT_GRAY_CONCRETE);
+            for (int v = 2; v < depth; v++) {
+                if (v % 4 != 0) box(u, 3, v, u, Math.min(4, top - 2), v, Blocks.LIGHT_BLUE_STAINED_GLASS);
+            }
+            box(u, top, 1, u, top, depth, accent);
+        }
+        box(-halfWidth, 1, depth, halfWidth, top, depth, Blocks.LIGHT_GRAY_CONCRETE);
+        box(-halfWidth + 2, 3, depth, halfWidth - 2, Math.min(4, top - 2), depth, Blocks.LIGHT_BLUE_STAINED_GLASS);
+        box(-halfWidth, top, depth, halfWidth, top, depth, accent);
+        box(-halfWidth, top - 1, 0, halfWidth, top, 0, accent);   // портал спереди
+    }
+
+    /** Крыша со световым фонарём и лампами. */
+    private void roof(int halfWidth, int depth, int top) {
+        box(-halfWidth, top + 1, 0, halfWidth, top + 1, depth, Blocks.GRAY_CONCRETE);
+        box(-1, top + 1, 2, 1, top + 1, depth - 1, Blocks.LIGHT_BLUE_STAINED_GLASS);
+        for (int v = 3; v < depth; v += 4) {
+            set(-2, top + 1, v, Blocks.SEA_LANTERN);
+            set(2, top + 1, v, Blocks.SEA_LANTERN);
+        }
+    }
+
     /** Рама из четырёх стоек и балок сверху. */
     private void gantry(int u, int v0, int v1, int top) {
         for (int uu : new int[] {-u, u}) {
@@ -75,6 +100,7 @@ final class Plans {
     static Map<Cell, Block> wheel() {
         Plans b = new Plans();
         b.hall(4, 9);
+        b.shell(4, 9, 7, Blocks.ORANGE_CONCRETE);
         b.gantry(4, 2, 9, 7);
         b.box(-1, 1, 4, 1, 2, 7, Blocks.BLACK_CONCRETE);          // станина пресса
         b.ring(0, 6, 0.9, 1.7, 3, Blocks.BLACK_CONCRETE);         // шина в форме
@@ -90,6 +116,7 @@ final class Plans {
         b.box(3, 1, 2, 4, 2, 3, Blocks.BLACK_CONCRETE);           // кипы резины
         b.tires(3, 7, 1, 3, Blocks.BLACK_CONCRETE);               // готовые колёса
         b.box(2, 1, 4, 2, 1, 5, Blocks.POLISHED_BLACKSTONE);      // рольганг
+        b.roof(4, 9, 7);
         return b.p;
     }
 
@@ -97,6 +124,7 @@ final class Plans {
     static Map<Cell, Block> body() {
         Plans b = new Plans();
         b.hall(5, 11);
+        b.shell(5, 11, 8, Blocks.LIGHT_BLUE_CONCRETE);
         b.gantry(4, 3, 10, 8);
         b.box(-3, 1, 5, 3, 2, 9, Blocks.BLACK_CONCRETE);          // стол пресса
         b.box(-2, 3, 6, 2, 3, 8, Blocks.LIGHT_GRAY_CONCRETE);     // лист в матрице
@@ -112,7 +140,8 @@ final class Plans {
         b.box(4, 1, 6, 4, 3, 6, Blocks.ORANGE_CONCRETE);          // робот-манипулятор
         b.line(4, 4, 6, 3, 5, 8, Blocks.ORANGE_CONCRETE);
         b.set(3, 5, 8, Blocks.BLACK_CONCRETE);
-        b.box(-5, 1, 6, -5, 1, 9, Blocks.POLISHED_BLACKSTONE);    // конвейер подачи
+        b.box(-4, 1, 6, -4, 1, 9, Blocks.POLISHED_BLACKSTONE);    // конвейер подачи
+        b.roof(5, 11, 8);
         return b.p;
     }
 
@@ -120,6 +149,7 @@ final class Plans {
     static Map<Cell, Block> trailer() {
         Plans b = new Plans();
         b.hall(4, 15);
+        b.shell(4, 15, 6, Blocks.LIME_CONCRETE);
         b.gantry(4, 3, 14, 6);
         b.box(-2, 1, 4, -2, 1, 13, Blocks.IRON_BLOCK);            // стапель: лонжероны
         b.box(2, 1, 4, 2, 1, 13, Blocks.IRON_BLOCK);
@@ -133,7 +163,7 @@ final class Plans {
         }
         b.box(-4, 1, 11, -3, 2, 12, Blocks.IRON_BLOCK);           // пачки прутков
         b.box(3, 1, 11, 4, 2, 12, Blocks.SMOOTH_STONE);           // листы
-        b.set(0, 1, 15, Blocks.LIGHT_GRAY_CONCRETE);
+        b.roof(4, 15, 6);
         return b.p;
     }
 
@@ -141,6 +171,7 @@ final class Plans {
     static Map<Cell, Block> assembly() {
         Plans b = new Plans();
         b.hall(6, 14);
+        b.shell(6, 14, 11, Blocks.YELLOW_CONCRETE);
         b.box(-3, 0, 4, 3, 0, 4, Blocks.WHITE_CONCRETE);          // разметка площадки
         b.box(-3, 0, 12, 3, 0, 12, Blocks.WHITE_CONCRETE);
         b.box(-3, 0, 4, -3, 0, 12, Blocks.WHITE_CONCRETE);
@@ -168,6 +199,7 @@ final class Plans {
         b.box(-5, 3, 8, -4, 3, 11, Blocks.LIGHT_BLUE_STAINED_GLASS);
         b.box(4, 1, 6, 5, 1, 12, Blocks.IRON_BLOCK);              // склад прицепов
         b.box(4, 2, 6, 5, 2, 12, Blocks.LIGHT_GRAY_CONCRETE);
+        b.roof(6, 14, 11);
         return b.p;
     }
 }
