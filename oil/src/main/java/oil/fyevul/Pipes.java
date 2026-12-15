@@ -49,7 +49,7 @@ final class Pipes {
                 if (origins.contains(next) || !world.isChunkLoaded(next)) continue;
                 if (world.getBlockState(next).isOf(kind)) {
                     if (seen.add(next)) queue.add(next);
-                } else if (world.getBlockEntity(next) instanceof Port port) {
+                } else if (world.getBlockEntity(next) instanceof Port port && !(port instanceof Fuel.BarrelEntity)) {
                     found.add(port);
                 } else if (world.getBlockState(next).getBlock() instanceof Fuel.BarrelPart part
                         && world.getBlockState(next).get(Fuel.BarrelPart.PORT)) { // вывод большой бочки
@@ -97,7 +97,6 @@ final class Pipes {
     /** Труба стыкуется с такой же трубой, с башней и с конструкцией, которой нужна эта жидкость. */
     static boolean connects(BlockState state, Fluid fluid) {
         if (state.getBlock() instanceof PipeBlock pipe) return pipe.fluid == fluid;
-        if (state.getBlock() instanceof Fuel.Barrel barrel) return barrel.fluid == fluid;
         if (Big.isPort(state)) return true;
         if (state.getBlock() instanceof Fuel.BarrelPart part) return state.get(Fuel.BarrelPart.PORT) && part.fluid == fluid;
         if (!(state.getBlock() instanceof Big.Core core)) return false;
