@@ -235,6 +235,50 @@ final class Shapes {
         }
     }
 
+    /** Цилиндр с закрытыми торцами. */
+    private void cyl(double x0, double y0, double z0, double x1, double y1, double z1, double r, int sides, int color) {
+        double dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+        double k = 0.001 / Math.sqrt(dx * dx + dy * dy + dz * dz);
+        tube(x0, y0, z0, x1, y1, z1, r, r, sides, color);
+        tube(x0, y0, z0, x0 - dx * k, y0 - dy * k, z0 - dz * k, r, 0, sides, color);
+        tube(x1, y1, z1, x1 + dx * k, y1 + dy * k, z1 + dz * k, r, 0, sides, color);
+    }
+
+    /** Большая бочка: выпуклые бока, обручи, труба сверху и кран спереди. */
+    static Shapes barrel(int color) {
+        Shapes s = new Shapes();
+        double z = 1;
+        double[][] side = {{0.2, 1.25}, {0.65, 1.39}, {1.1, 1.45}, {2.6, 1.45}, {3.05, 1.39}, {3.5, 1.25}};
+        for (int i = 1; i < side.length; i++) {
+            s.tube(0, side[i - 1][0], z, 0, side[i][0], z, side[i - 1][1], side[i][1], 24, color);
+        }
+        s.tube(0, 0.2, z, 0, 0.199, z, 1.25, 0, 24, DARK);   // дно
+        s.tube(0, 3.5, z, 0, 3.58, z, 1.25, 0, 24, color);   // крышка
+        for (double[] hoop : new double[][] {{0.3, 1.33}, {1.05, 1.5}, {2.5, 1.5}, {3.28, 1.35}}) {
+            s.cyl(0, hoop[0], z, 0, hoop[0] + 0.14, z, hoop[1], 24, DARK);
+        }
+        s.tube(0, 1.7, z, 0, 2.0, z, 1.465, 1.465, 24, 0xe8e8e8);
+        for (double x : new double[] {-0.75, 0.75}) {
+            for (double foot : new double[] {0.25, 1.75}) s.box(x - 0.2, 0, foot - 0.2, x + 0.2, 0.25, foot + 0.2, DARK);
+        }
+        s.cyl(0, 3.5, z, 0, 4.0, z, 0.2, 10, STEEL);   // труба сверху
+        s.cyl(0, 3.86, z, 0, 4.0, z, 0.34, 10, STEEL);
+        for (double x : new double[] {-1, 1}) { // боковые и задний выводы
+            s.cyl(x * 1.25, 0.5, z, x * 1.5, 0.5, z, 0.2, 10, STEEL);
+            s.cyl(x * 1.4, 0.5, z, x * 1.5, 0.5, z, 0.32, 10, STEEL);
+        }
+        s.cyl(0, 0.5, 2.25, 0, 0.5, 2.5, 0.2, 10, STEEL);
+        s.cyl(0, 0.5, 2.4, 0, 0.5, 2.5, 0.32, 10, STEEL);
+        s.cyl(0, 0.75, -0.3, 0, 0.75, -0.66, 0.11, 10, STEEL);   // кран
+        s.cyl(0, 0.78, -0.6, 0, 0.48, -0.6, 0.08, 10, STEEL);
+        s.cyl(0, 0.8, -0.5, 0, 1.0, -0.5, 0.035, 8, DARK);
+        s.tube(0, 1.0, -0.5, 0, 1.05, -0.5, 0.2, 0.2, 10, 0xe8e8e8);
+        s.tube(0, 1.05, -0.5, 0, 1.06, -0.5, 0.2, 0, 10, 0xe8e8e8);
+        s.box(0.52, 1.0, -0.42, 0.64, 2.45, -0.3, DARK);     // указатель уровня
+        s.box(0.55, 1.05, -0.44, 0.61, 2.4, -0.42, 0x8fd8ff);
+        return s;
+    }
+
     /** Шланг по точкам x, y, z. */
     static Shapes hose(double... points) {
         Shapes s = new Shapes();

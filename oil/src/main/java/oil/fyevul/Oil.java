@@ -72,6 +72,10 @@ public final class Oil implements ModInitializer {
     static final Item RUBBER = item("rubber", new Item(new Item.Settings()));
     static final Fuel.Barrel DIESEL_BARREL = placed("barrel_diesel", new Fuel.Barrel(metal(), Fluid.DIESEL));
     static final Fuel.Barrel FUEL_BARREL = placed("barrel_fuel", new Fuel.Barrel(metal(), Fluid.FUEL));
+    static final Fuel.BarrelPart DIESEL_BARREL_PART =
+        block("barrel_part_diesel", new Fuel.BarrelPart(metal().dropsNothing().pistonBehavior(net.minecraft.block.piston.PistonBehavior.BLOCK), Fluid.DIESEL));
+    static final Fuel.BarrelPart FUEL_BARREL_PART =
+        block("barrel_part_fuel", new Fuel.BarrelPart(metal().dropsNothing().pistonBehavior(net.minecraft.block.piston.PistonBehavior.BLOCK), Fluid.FUEL));
     static final Fuel.Column COLUMN = placed("fuel_column", new Fuel.Column(metal()));
     static final Item CANISTER = item("canister", new Fuel.Canister(new Item.Settings().maxCount(1)));
     static final Item HOSE = item("hose", new Fuel.Hose(new Item.Settings().maxCount(1)));
