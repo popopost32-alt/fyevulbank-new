@@ -112,6 +112,9 @@ public final class CarsTest implements FabricGameTest {
         Station.Core[] cores = {Cars.WHEEL_SHOP, Cars.BODY_SHOP, Cars.TRAILER_SHOP, Cars.ASSEMBLY_HALL};
         for (int i = 0; i < cores.length; i++) {
             BlockPos ground = ctx.getAbsolutePos(new BlockPos(i * 20, 1, 3));
+            for (BlockPos clear : BlockPos.iterate(ground.add(-7, 0, -1), ground.add(7, 14, 18))) {
+                w.setBlockState(clear, net.minecraft.block.Blocks.AIR.getDefaultState(), 2);
+            }
             ctx.assertTrue(Station.build(w, ground, Direction.SOUTH, cores[i]), "build " + cores[i].kind);
             ctx.assertTrue(w.getBlockEntity(ground.up()) instanceof Station.Entity, "panel " + cores[i].kind);
             ctx.assertTrue(Station.plan(cores[i]).size() > 80, "plan size " + cores[i].kind);
