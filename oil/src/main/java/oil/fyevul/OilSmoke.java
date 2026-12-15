@@ -110,7 +110,11 @@ public final class OilSmoke implements ClientModInitializer {
             if (ticks == 270) shot(client, "nozzle_hand.png");
             if (ticks == 280) client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_FRONT);
             if (ticks == 330) shot(client, "nozzle_third.png");
-            if (ticks == 340) {
+            if (ticks == 332) client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+            if (ticks == 333) server.execute(() -> stand(server.getPlayerManager().getPlayerList().get(0),
+                column.getX() - 1.8, column.getY(), column.getZ() - 0.8, 75, 15));
+            if (ticks == 344) shot(client, "nozzle_back.png");
+            if (ticks == 345) {
                 client.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON);
                 server.execute(() -> {
                     ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
