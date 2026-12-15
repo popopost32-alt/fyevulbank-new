@@ -23,6 +23,7 @@ public final class OilSmoke implements ClientModInitializer {
     private int ticks, clicks;
     private boolean started;
     private BlockPos menu;
+    private volatile BlockPos column;
     private volatile BlockPos site;
     private int built;
 
@@ -33,6 +34,12 @@ public final class OilSmoke implements ClientModInitializer {
             p.sendAbilitiesUpdate();
             p.teleport(p.getServerWorld(), site.getX() + x, site.getY() + y, site.getZ() + z, yaw, pitch);
         });
+    }
+
+    private static void stand(ServerPlayerEntity p, double x, double y, double z, float yaw, float pitch) {
+        p.getAbilities().flying = true;
+        p.sendAbilitiesUpdate();
+        p.teleport(p.getServerWorld(), x, y, z, yaw, pitch);
     }
 
     private static void shot(net.minecraft.client.MinecraftClient client, String name) {
@@ -75,35 +82,47 @@ public final class OilSmoke implements ClientModInitializer {
                     w.setBlockState(menu.add(x, 0, 2), Oil.PIPES[2].getDefaultState());
                     w.setBlockState(menu.add(-x, 0, 2), Oil.PIPES[4].getDefaultState());
                 }
-                w.setBlockState(menu.add(5, 0, 2), Oil.DIESEL_BARREL.getDefaultState());
-                w.setBlockState(menu.add(-5, 0, 2), Oil.FUEL_BARREL.getDefaultState());
+                for (int side : new int[] {-1, 1}) {
+                    Fuel.Barrel block = side > 0 ? Oil.DIESEL_BARREL : Oil.FUEL_BARREL;
+                    w.setBlockState(menu.add(side * 6, 0, 1), block.getDefaultState());
+                    block.onPlaced(w, menu.add(side * 6, 0, 1), block.getDefaultState(), p, ItemStack.EMPTY);
+                }
                 ((Big.TankEntity) w.getBlockEntity(menu)).accept(Fluid.DIESEL, 3000);
-                BlockPos c = menu.add(5, 0, -2);
+                BlockPos c = menu.add(2, 0, -6);
+                column = c;
                 w.setBlockState(c, Oil.COLUMN.getDefaultState());
                 Oil.COLUMN.onPlaced(w, c, Oil.COLUMN.getDefaultState(), p, ItemStack.EMPTY);
-                ItemStack red = new ItemStack(Oil.CANISTER), yellow = new ItemStack(Oil.CANISTER);
-                Fuel.Canister.set(red, Fluid.FUEL, 60);
-                Fuel.Canister.set(yellow, Fluid.DIESEL, 100);
-                ItemStack[] items = {ItemStack.EMPTY, new ItemStack(Oil.CANISTER), yellow, red, new ItemStack(Oil.HOSE),
+                ItemStack[] items = {ItemStack.EMPTY, new ItemStack(Oil.CANISTER), new ItemStack(Oil.HOSE),
                     new ItemStack(Oil.COLUMN), new ItemStack(Oil.DIESEL_BARREL), new ItemStack(Oil.FUEL_BARREL)};
                 for (int i = 0; i < items.length; i++) p.getInventory().setStack(i, items[i]);
                 p.getInventory().selectedSlot = 0;
-                p.teleport(w, c.getX() + 2.5, c.getY(), c.getZ() - 1.5, 20, 15);
-                ((Fuel.ColumnEntity) w.getBlockEntity(c)).use(p);
+                stand(p, c.getX() + 0.1, c.getY(), c.getZ() - 1.3, 0, 22);
             });
-            if (ticks == 60) client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
-            if (ticks == 160) shot(client, "hose.png");
-            if (ticks == 170) {
+            if (ticks == 140) shot(client, "nozzle_home.png");
+            if (ticks == 150) server.execute(() -> stand(server.getPlayerManager().getPlayerList().get(0),
+                column.getX() - 1.1, column.getY(), column.getZ() - 0.7, -50, 22));
+            if (ticks == 200) shot(client, "nozzle_angle.png");
+            if (ticks == 210) server.execute(() -> {
+                ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
+                stand(p, column.getX() - 1.8, column.getY(), column.getZ() - 0.8, 0, 12);
+                ((Fuel.ColumnEntity) p.getServerWorld().getBlockEntity(column)).use(p);
+            });
+            if (ticks == 270) shot(client, "nozzle_hand.png");
+            if (ticks == 280) client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_FRONT);
+            if (ticks == 330) shot(client, "nozzle_third.png");
+            if (ticks == 340) {
                 client.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON);
                 server.execute(() -> {
                     ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
-                    p.getAbilities().flying = true;
-                    p.sendAbilitiesUpdate();
-                    p.teleport(p.getServerWorld(), menu.getX() + 0.5, menu.getY() + 4, menu.getZ() - 8, 0, 22);
+                    p.getInventory().selectedSlot = 0;
+                    stand(p, menu.getX() + 0.5, menu.getY() + 4, menu.getZ() - 10, 0, 18);
                 });
             }
-            if (ticks == 260) shot(client, "barrels.png");
-            if (ticks == 270) {
+            if (ticks == 440) shot(client, "barrels.png");
+            if (ticks == 450) server.execute(() -> stand(server.getPlayerManager().getPlayerList().get(0),
+                menu.getX() + 11.5, menu.getY() + 3, menu.getZ() - 4, 45, 18));
+            if (ticks == 520) shot(client, "barrel_side.png");
+            if (ticks == 530) {
                 System.out.println("SMOKE oil ok");
                 System.out.println("SMOKE shots done");
                 client.scheduleStop();
