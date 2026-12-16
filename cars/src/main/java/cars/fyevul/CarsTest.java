@@ -269,7 +269,7 @@ public final class CarsTest implements FabricGameTest {
         ServerWorld w = ctx.getWorld();
         PlayerEntity player = ctx.createMockPlayer(GameMode.SURVIVAL);
         BlockPos at = ctx.getAbsolutePos(new BlockPos(5, 2, 5));
-        CarEntity car = spawn(w, Models.MODELS.get(0), "", at.getX() + 0.5, at.getY() + 3, at.getZ() + 0.5);
+        CarEntity car = spawn(w, Models.MODELS.get(0), "", at.getX() + 0.5, at.getY() + 6, at.getZ() + 0.5);
         ctx.assertTrue(car.model().id().equals("zhiguli9") && car.fuel() == 0, "new car");
         ctx.assertTrue(!car.hasKey(player), "no key yet");
 
@@ -322,7 +322,7 @@ public final class CarsTest implements FabricGameTest {
 
         ItemStack held = item.copy();
         player.setStackInHand(Hand.MAIN_HAND, held);
-        BlockPos ground = at.add(8, 0, 0);
+        BlockPos ground = ctx.getAbsolutePos(new BlockPos(2, 2, 2));
         w.setBlockState(ground, net.minecraft.block.Blocks.STONE.getDefaultState());
         var result = held.getItem().useOnBlock(new ItemUsageContext(player, Hand.MAIN_HAND,
             new BlockHitResult(Vec3d.ofCenter(ground).add(0, 0.5, 0), Direction.UP, ground, false)));
