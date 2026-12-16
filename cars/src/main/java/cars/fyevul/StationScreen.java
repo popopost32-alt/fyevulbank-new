@@ -27,6 +27,9 @@ final class StationScreen extends HandledScreen<Station.Menu> {
 
     Game game() { return play; }
 
+    /** Для проверок: клик по точке окна игры. */
+    boolean clickAt(int gx, int gy, int button) { return mouseClicked(x + gx, y + gy, button); }
+
     private void click(int id) {
         if (client != null && client.interactionManager != null) client.interactionManager.clickButton(handler.syncId, id);
     }
