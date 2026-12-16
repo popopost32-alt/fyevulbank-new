@@ -117,7 +117,7 @@ final class CarModels {
 
     static Mesh beam(double x, double y, double z) {
         Mesh m = new Mesh();
-        m.tube(x, y, z, x * 0.8, y - 0.35, z + 7.5, 0.18, 0.9, 8, 0x28fff0b0);
+        m.tube(x, y, z, x * 0.8, y - 0.35, z + 7.5, 0.18, 0.9, 8, 0x16fff0b0);
         return m;
     }
 

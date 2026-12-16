@@ -57,10 +57,10 @@ public final class CarsClient implements ClientModInitializer {
         int kmh = (int) Math.round(Math.abs(car.visSpeed) * 72);
         int fuel = Math.round(car.fuel());
         int w = context.getScaledWindowWidth(), h = context.getScaledWindowHeight();
-        int x = w - 112, y = h - 62;
-        context.fill(x - 2, y - 2, x + 110, y + 50, 0xff101014);
-        context.fill(x, y, x + 108, y + 48, 0xc0202a36);
-        context.fill(x, y, x + 108, y + 2, car.engineOn() ? 0xff3cc060 : 0xffffa23a);
+        int x = w - 136, y = h - 62;
+        context.fill(x - 2, y - 2, x + 134, y + 50, 0xff101014);
+        context.fill(x, y, x + 132, y + 48, 0xc0202a36);
+        context.fill(x, y, x + 132, y + 2, car.engineOn() ? 0xff3cc060 : 0xffffa23a);
         var text = client.textRenderer;
         context.drawText(text, Text.literal(kmh + " км/ч"), x + 6, y + 6, 0xffffff, true);
         context.drawText(text, Text.literal(car.engineOn() ? "§aДвигатель" : "§7Заглушен"), x + 6, y + 18, 0xffffff, false);
@@ -68,7 +68,7 @@ public final class CarsClient implements ClientModInitializer {
         context.drawText(text, Text.literal(low + fuel + " / " + model.tank() + " л"), x + 6, y + 30, 0xffffff, false);
         String marks = (car.flag(CarEntity.HEAD) ? "§eФ " : "§8Ф ") + (car.flag(CarEntity.WIPERS) ? "§bД " : "§8Д ")
             + (car.flag(CarEntity.LEFT) ? "§6< " : "§8< ") + (car.flag(CarEntity.RIGHT) ? "§6>" : "§8>");
-        context.drawText(text, Text.literal(marks), x + 60, y + 30, 0xffffff, false);
+        context.drawText(text, Text.literal(marks), x + 84, y + 30, 0xffffff, false);
         context.drawText(text, Text.literal("§7R · H · V · , · . · K"), x + 6, y + 40, 0xffffff, false);
     }
 }

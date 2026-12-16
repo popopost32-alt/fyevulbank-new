@@ -28,7 +28,11 @@ final class CarRenderer extends EntityRenderer<CarEntity> {
         return true; // прицеп далеко выходит за габариты сущности
     }
 
-    private static void draw(Mesh mesh, MatrixStack matrices, VertexConsumer buffer, int light, float mul) {
+    /** Слой рисования: буфер берётся заново при каждой отрисовке, иначе смена слоя закрывает старый буфер. */
+    private record Layer(VertexConsumerProvider provider, RenderLayer layer) {}
+
+    private static void draw(Mesh mesh, MatrixStack matrices, Layer target, int light, float mul) {
+        VertexConsumer buffer = target.provider().getBuffer(target.layer());
         MatrixStack.Entry entry = matrices.peek();
         for (Mesh.Quad quad : mesh.quads) {
             float[] p = quad.points();
@@ -53,8 +57,8 @@ final class CarRenderer extends EntityRenderer<CarEntity> {
         Models.Model model = car.model();
         String mat = car.material();
         CarModels.Spec spec = CarModels.spec(model);
-        VertexConsumer solid = consumers.getBuffer(RenderLayer.getEntityCutoutNoCull(FLAT));
-        VertexConsumer glass = consumers.getBuffer(RenderLayer.getEntityTranslucent(FLAT));
+        Layer solid = new Layer(consumers, RenderLayer.getEntityCutoutNoCull(FLAT));
+        Layer glass = new Layer(consumers, RenderLayer.getEntityTranslucent(FLAT));
         int paint = CarModels.paint(model, mat);
         boolean truck = model.truck();
         float spin = MathHelper.lerp(tickDelta, car.prevSpin, car.spin);
@@ -116,7 +120,7 @@ final class CarRenderer extends EntityRenderer<CarEntity> {
         matrices.pop();
     }
 
-    private void interior(CarEntity car, CarModels.Spec spec, MatrixStack matrices, VertexConsumer solid, int light,
+    private void interior(CarEntity car, CarModels.Spec spec, MatrixStack matrices, Layer solid, int light,
                           float steer) {
         boolean truck = car.model().truck();
         draw(CarModels.cached("in:" + truck, () -> truck ? CarModels.truckInterior() : CarModels.carInterior()),
@@ -143,7 +147,7 @@ final class CarRenderer extends EntityRenderer<CarEntity> {
         matrices.pop();
     }
 
-    private void trailer(CarEntity car, float yaw, float tickDelta, MatrixStack matrices, VertexConsumer solid,
+    private void trailer(CarEntity car, float yaw, float tickDelta, MatrixStack matrices, Layer solid,
                          int light, boolean head, boolean brake, boolean left, boolean right, String mat, float spin) {
         if (car.trailerId().isEmpty()) return;
         Models.Trailer type = Models.trailer(car.trailerId());
