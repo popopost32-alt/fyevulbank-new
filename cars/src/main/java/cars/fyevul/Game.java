@@ -12,7 +12,7 @@ import net.minecraft.text.Text;
 /** Мини-игра сборки: кран переносит колёса, кузов и прицеп со склада слева на подсвеченные места. */
 final class Game {
     static final int WIDTH = 320, HEIGHT = 190;
-    private static final int[][] BINS = {{10, 38, 72, 78}, {10, 82, 72, 122}, {10, 126, 72, 166}};
+    private static final int[][] BINS = {{10, 34, 72, 64}, {10, 68, 72, 98}, {10, 102, 72, 132}, {10, 136, 72, 166}};
 
     private final StationScreen screen;
     private final Inventory items;
@@ -21,7 +21,7 @@ final class Game {
     private final int[][] spots;
     private final int[] bodyBox, trailerBox;
     int wheels;
-    boolean body, towed, done;
+    boolean body, towed, engine, done;
     private long doneAt, noteAt;
     private String note = "";
     private int hold; // 0 ничего, 1 колесо, 2 кузов, 3 прицеп
@@ -42,6 +42,7 @@ final class Game {
     /** Что нужно положить следующим: 1 колесо, 2 кузов, 3 прицеп, 0 всё готово. */
     int next() {
         if (wheels < model.wheels()) return 1;
+        if (!engine) return 4;
         if (!body) return 2;
         if (model.truck() && !towed) return 3;
         return 0;
@@ -52,6 +53,7 @@ final class Game {
             case 1 -> "колёса";
             case 2 -> "кузов";
             case 3 -> "прицеп";
+            case 4 -> "двигатель";
             default -> "ничего";
         };
     }
@@ -65,12 +67,14 @@ final class Game {
         return switch (part) {
             case 1 -> items.getStack(0).getCount() - wheels;
             case 2 -> items.getStack(1).isEmpty() || body ? 0 : 1;
+            case 4 -> items.getStack(3).isEmpty() || engine ? 0 : 1;
             default -> items.getStack(2).isEmpty() || towed ? 0 : 1;
         };
     }
 
     private float[] target(int part) {
         if (part == 1) return new float[] {spots[wheels][0], spots[wheels][1]};
+        if (part == 4) return Art.engineSpot(model);
         if (part == 2) {
             return new float[] {Art.bodyX(model) + bodyBox[0] / 2f, Art.GROUND - (bodyBox[1] + bodyBox[2]) / 2f};
         }
@@ -80,11 +84,13 @@ final class Game {
     private boolean near() {
         float[] t = target(hold);
         float dx = Math.abs(px - t[0]), dy = Math.abs(py - t[1]);
+        if (hold == 4) return dx <= 24 && dy <= 20;
         return hold == 1 ? Math.hypot(dx, dy) <= 18 : dx <= (hold == 2 ? 28 : 34) && dy <= (hold == 2 ? 22 : 26);
     }
 
     private void placed() {
         if (hold == 1) wheels++;
+        else if (hold == 4) engine = true;
         else if (hold == 2) body = true;
         else towed = true;
         hold = 0;
@@ -118,7 +124,7 @@ final class Game {
             return true;
         }
         if (hold == 0) {
-            for (int part = 1; part <= 3; part++) {
+            for (int part = 1; part <= 4; part++) {
                 int[] bin = BINS[part - 1];
                 if (mx < bin[0] || mx >= bin[2] || my < bin[1] || my >= bin[3]) continue;
                 if (part == next() && stock(part) > 0) {
@@ -174,24 +180,18 @@ final class Game {
 
         int want = next();
         long ms = System.currentTimeMillis();
-        for (int part = 1; part <= 3; part++) { // склад слева
+        for (int part = 1; part <= 4; part++) { // склад слева
             int[] bin = BINS[part - 1];
             boolean unused = part == 3 && !model.truck();
             int count = unused ? 0 : stock(part);
             c.fill(bin[0] - 1, bin[1] - 1, bin[2] + 1, bin[3] + 1,
                 part == want && hold == 0 && ms / 300 % 2 == 0 ? 0xffffd060 : 0xff0c1016);
             c.fill(bin[0], bin[1], bin[2], bin[3], 0xff38424f);
-            Item item = part == 1 ? Cars.WHEEL : part == 2 ? Cars.BODY : Cars.TRAILER;
-            MatrixStack m = c.getMatrices();
-            m.push();
-            m.translate(bin[0] + 19, bin[1] + 3, 0);
-            m.scale(1.5f, 1.5f, 1f);
-            c.drawItem(new ItemStack(item), 0, 0);
-            m.pop();
-            String label = part == 1 ? "Колёса" : part == 2 ? (model.truck() ? "Кабина" : "Кузов") : "Прицеп";
-            c.drawText(text, Text.literal(label), bin[0] + 3, bin[3] - 11, 0xe0e0e0, false);
-            if (!unused) c.drawText(text, Text.literal("×" + Math.max(0, count)), bin[2] - 6 - text.getWidth("×" + count),
-                bin[1] + 4, 0xffe08a, false);
+            Item item = part == 1 ? Cars.WHEEL : part == 2 ? Cars.BODY : part == 3 ? Cars.TRAILER : Cars.ENGINE;
+            c.drawItem(new ItemStack(item), bin[0] + 3, bin[1] + 7);
+            String label = part == 1 ? "Колёса" : part == 2 ? (model.truck() ? "Кабина" : "Кузов") : part == 3 ? "Прицеп" : "Мотор";
+            c.drawText(text, Text.literal(label), bin[0] + 22, bin[1] + 5, 0xe0e0e0, false);
+            if (!unused) c.drawText(text, Text.literal("×" + Math.max(0, count)), bin[0] + 22, bin[1] + 16, 0xffe08a, false);
             if (count <= 0) c.fill(bin[0], bin[1], bin[2], bin[3], 0x90101820);
         }
 
@@ -202,11 +202,18 @@ final class Game {
         if (towed) Art.trailer(c, trailer, Art.TRAILER_X, Art.GROUND, 0);
         for (int i = 0; i < wheels; i++) if (spots[i][3] == 1) Art.wheel(c, spots[i][0], spots[i][1], spots[i][2], 0, true);
         if (body) Art.body(c, model, Art.bodyX(model), Art.GROUND, 0);
+        if (engine) {
+            float[] e = Art.engineSpot(model);
+            Art.engine(c, model, Math.round(e[0]), Math.round(e[1]), 0);
+        }
         for (int i = 0; i < wheels; i++) if (spots[i][3] == 0) Art.wheel(c, spots[i][0], spots[i][1], spots[i][2], 0, false);
 
         if (want == 1) { // подсвеченное место
             int[] s = spots[wheels];
             Art.wheel(c, s[0], s[1], s[2], 2, s[3] == 1);
+        } else if (want == 4) {
+            float[] e = Art.engineSpot(model);
+            Art.engine(c, model, Math.round(e[0]), Math.round(e[1]), 2);
         } else if (want == 2) {
             Art.body(c, model, Art.bodyX(model), Art.GROUND, 2);
         } else if (want == 3) {
@@ -216,9 +223,10 @@ final class Game {
         int px = Math.round(this.px), py = Math.round(this.py); // кран
         int top = py - 8;
         if (hold == 1) top = py - spots[0][2];
+        else if (hold == 4) top = py - 10;
         else if (hold == 2) top = py - (bodyBox[2] - bodyBox[1]) / 2;
         else if (hold == 3) top = py - (trailerBox[2] - trailerBox[1]) / 2;
-        if (hold == 0 || hold == 1) {
+        if (hold == 0 || hold == 1 || hold == 4) {
             c.fill(px, 32, px + 1, top, 0xffc0c4cc);
         } else {
             int half = hold == 2 ? 28 : 34;
@@ -233,6 +241,8 @@ final class Game {
             c.fill(px - 4, py - 4, px - 2, py, 0xffd0d4dc);
         } else if (hold == 1) {
             Art.wheel(c, px, py, spots[0][2], 0, false);
+        } else if (hold == 4) {
+            Art.engine(c, model, px, py, 0);
         } else if (hold == 2) {
             Art.body(c, model, px - bodyBox[0] / 2, py + (bodyBox[1] + bodyBox[2]) / 2, 0);
         } else {

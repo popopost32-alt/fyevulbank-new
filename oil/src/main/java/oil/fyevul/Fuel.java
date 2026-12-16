@@ -467,7 +467,7 @@ final class Fuel {
             sync();
         }
 
-        private void sync() {
+        void sync() {
             markDirty();
             world.updateListeners(pos, getCachedState(), getCachedState(), Block.NOTIFY_LISTENERS);
         }
@@ -507,7 +507,7 @@ final class Fuel {
     static final class Nozzle extends Item {
         Nozzle(Settings settings) { super(settings); }
 
-        private static ColumnEntity column(World world, ItemStack stack) {
+        static ColumnEntity column(World world, ItemStack stack) {
             NbtCompound data = data(stack);
             return data.contains("column")
                 && world.getBlockEntity(BlockPos.fromLong(data.getLong("column"))) instanceof ColumnEntity column
