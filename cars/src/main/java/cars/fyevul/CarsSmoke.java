@@ -151,6 +151,13 @@ public final class CarsSmoke implements ClientModInitializer {
             if (ticks == 455) open(server, 60);
             if (ticks == 485) shot(client, "gui_assembly.png");
             if (ticks == 490) client.execute(() -> ((StationScreen) client.currentScreen).startGame());
+            if (ticks == 492) client.execute(() -> {
+                var screen = (StationScreen) client.currentScreen;
+                screen.clickAt(20, 40, 0);
+                System.out.println("SMOKE click hold " + screen.game().holding());
+                screen.clickAt(160, 100, 1);
+                System.out.println("SMOKE click cancelled " + screen.game().holding());
+            });
             if (ticks == 495) client.execute(() -> ((StationScreen) client.currentScreen).game().aim(120, 60, true));
             if (ticks == 520) shot(client, "game_start.png");
             if (ticks == 525) client.execute(() -> {
