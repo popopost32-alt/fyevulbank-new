@@ -100,6 +100,9 @@ final class Game {
         }
     }
 
+    /** Для проверок: что сейчас держит кран. */
+    int holding() { return hold; }
+
     /** Для проверок: взять нужную деталь и держать кран в точке. */
     void aim(int x, int y, boolean take) {
         aimX = x;

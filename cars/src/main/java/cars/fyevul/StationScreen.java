@@ -77,10 +77,17 @@ final class StationScreen extends HandledScreen<Station.Menu> {
 
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (playing()) {
-            if (super.mouseClicked(mouseX, mouseY, button)) return true; // кнопка «Назад»
+            // HandledScreen.mouseClicked всегда «съедает» клик, поэтому кнопки проверяем сами
+            for (var child : children()) {
+                if (child.mouseClicked(mouseX, mouseY, button)) return true;
+            }
             return play.click((int) mouseX - x, (int) mouseY - y, button);
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        return playing() || super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override protected void drawBackground(DrawContext c, float delta, int mx, int my) {
