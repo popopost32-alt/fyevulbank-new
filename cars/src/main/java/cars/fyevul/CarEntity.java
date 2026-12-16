@@ -76,7 +76,7 @@ final class CarEntity extends Entity {
 
     boolean engineOn() { return flag(ENGINE); }
 
-    private void setFlag(int bit, boolean on) {
+    private void setBit(int bit, boolean on) {
         int now = flags();
         dataTracker.set(FLAGS, (byte) (on ? now | bit : now & ~bit));
     }
@@ -94,6 +94,12 @@ final class CarEntity extends Entity {
         st.trailerYaw = yaw;
         dataTracker.set(TRAILER_YAW, yaw);
         started = true;
+    }
+
+    /** Для проверок: задать излом прицепа. */
+    void setTrailerYaw(float value) {
+        st.trailerYaw = value;
+        dataTracker.set(TRAILER_YAW, value);
     }
 
     ItemStack asItem() {
@@ -170,7 +176,7 @@ final class CarEntity extends Entity {
         switch (cmd) {
             case CMD_ENGINE -> {
                 if (engineOn()) {
-                    setFlag(ENGINE, false);
+                    setBit(ENGINE, false);
                     playSound(SoundEvents.BLOCK_PISTON_CONTRACT, 0.8f, 0.6f);
                     say(player, "Двигатель заглушен");
                 } else if (!hasKey(player)) {
@@ -178,27 +184,27 @@ final class CarEntity extends Entity {
                 } else if (fuel() <= 0) {
                     say(player, "§eБак пустой");
                 } else {
-                    setFlag(ENGINE, true);
+                    setBit(ENGINE, true);
                     playSound(SoundEvents.BLOCK_PISTON_EXTEND, 0.8f, 0.6f);
                     say(player, "Двигатель заведён");
                 }
             }
-            case CMD_HEAD -> setFlag(HEAD, !flag(HEAD));
-            case CMD_WIPERS -> setFlag(WIPERS, !flag(WIPERS));
+            case CMD_HEAD -> setBit(HEAD, !flag(HEAD));
+            case CMD_WIPERS -> setBit(WIPERS, !flag(WIPERS));
             case CMD_LEFT -> {
                 boolean on = flag(LEFT) && !flag(RIGHT);
-                setFlag(LEFT, !on);
-                setFlag(RIGHT, false);
+                setBit(LEFT, !on);
+                setBit(RIGHT, false);
             }
             case CMD_RIGHT -> {
                 boolean on = flag(RIGHT) && !flag(LEFT);
-                setFlag(RIGHT, !on);
-                setFlag(LEFT, false);
+                setBit(RIGHT, !on);
+                setBit(LEFT, false);
             }
             case CMD_HAZARD -> {
                 boolean on = flag(LEFT) && flag(RIGHT);
-                setFlag(LEFT, !on);
-                setFlag(RIGHT, !on);
+                setBit(LEFT, !on);
+                setBit(RIGHT, !on);
             }
             default -> {}
         }
@@ -309,7 +315,7 @@ final class CarEntity extends Entity {
             fuelReal -= (model.truck() ? 0.03 : 0.008) * dist + (model.truck() ? 0.001 : 0.0005);
             if (fuelReal <= 0) {
                 fuelReal = 0;
-                setFlag(ENGINE, false);
+                setBit(ENGINE, false);
                 if (getControllingPassenger() instanceof PlayerEntity player) say(player, "§cТопливо кончилось");
             }
             if (Math.abs(fuelReal - fuel()) > 0.004) dataTracker.set(FUEL, (float) fuelReal);

@@ -73,8 +73,7 @@ public final class CarsSmoke implements ClientModInitializer {
         CarEntity truck = (CarEntity) Cars.TRUCK_TYPE.create(p.getServerWorld());
         truck.refreshPositionAndAngles(base.getX() + x, base.getY() + 1, base.getZ() + 44.5, 0, 0);
         truck.setup(Models.MODELS.get(1), trailer, trailer.equals("tent") ? "alu" : "steel", java.util.UUID.randomUUID(), 100, 0);
-        truck.st.trailerYaw = 15;
-        truck.dataTracker.set(CarEntity.TRAILER_YAW, 15f);
+        truck.setTrailerYaw(15);
         p.getServerWorld().spawnEntity(truck);
     }
 
@@ -229,8 +228,7 @@ public final class CarsSmoke implements ClientModInitializer {
             if (ticks == 1095) server.execute(() -> {
                 var p = server.getPlayerManager().getPlayerList().get(0);
                 CarEntity truck = drive(p, Models.MODELS.get(1), "tank", 30.5, 44.5, 40);
-                truck.st.trailerYaw = 28;
-                truck.dataTracker.set(CarEntity.TRAILER_YAW, 28f);
+                truck.setTrailerYaw(28);
                 System.out.println("SMOKE truck flags " + truck.flags());
             });
             if (ticks == 1100) client.execute(() -> {
