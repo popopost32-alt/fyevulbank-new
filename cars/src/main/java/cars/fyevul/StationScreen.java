@@ -54,7 +54,7 @@ final class StationScreen extends HandledScreen<Station.Menu> {
                 addDrawableChild(new Flat(x + 8 + j % 2 * 81, y + 52 + j / 2 * 16, 79, 14, Models.TRAILERS.get(j).title(),
                     () -> click(id), () -> truck(), () -> handler.data.get(2) == index));
             }
-            addDrawableChild(new Flat(x + 106, y + 100, 42, 16, "Сборка", this::startGame,
+            addDrawableChild(new Flat(x + 104, y + 100, 44, 16, "Сборка", this::startGame,
                 () -> Station.ready(handler.items, handler.data.get(1), handler.data.get(2)), () -> false));
         }
     }
@@ -108,8 +108,9 @@ final class StationScreen extends HandledScreen<Station.Menu> {
             List<Models.Variant> variants = Models.variants(handler.kind);
             int time = variants.get(Math.min(handler.data.get(1), variants.size() - 1)).time();
             int progress = handler.data.get(0);
-            c.fill(x + 84, y + 104, x + 134, y + 112, 0xff0c1016);
-            c.fill(x + 85, y + 105, x + 85 + 48 * Math.min(progress, time) / Math.max(1, time), y + 111, ACCENT);
+            int bar = handler.kind == Station.Kind.ENGINE ? 104 : 84, len = handler.kind == Station.Kind.ENGINE ? 42 : 48;
+            c.fill(x + bar, y + 104, x + bar + len + 2, y + 112, 0xff0c1016);
+            c.fill(x + bar + 1, y + 105, x + bar + 1 + len * Math.min(progress, time) / Math.max(1, time), y + 111, ACCENT);
         }
     }
 
@@ -122,34 +123,57 @@ final class StationScreen extends HandledScreen<Station.Menu> {
         Station.Kind kind = handler.kind;
         line(c, kind.title, 8, 6, WHITE);
         if (kind.assembly()) {
-            line(c, "Колёса", 8, 118, GREY);
-            line(c, "Кузов", 46, 118, GREY);
+            line(c, "Шины", 6, 118, GREY);
+            line(c, "Мотор", 32, 118, GREY);
+            line(c, "Кузов", 58, 118, GREY);
             line(c, "Прицеп", 84, 118, GREY);
             line(c, "Итог", 152, 118, GREY);
             Models.Model model = Models.MODELS.get(Math.min(handler.data.get(1), Models.MODELS.size() - 1));
-            ItemStack wheels = handler.items.getStack(0), body = handler.items.getStack(1);
+            ItemStack wheels = handler.items.getStack(0), body = handler.items.getStack(1),
+                engine = handler.items.getStack(3);
             boolean wheelsOk = wheels.isOf(Cars.WHEEL) && wheels.getCount() >= model.wheels()
                 && Parts.data(wheels).getInt("size") == model.size();
+            boolean engineOk = engine.isOf(Cars.ENGINE) && Parts.data(engine).getInt("kind") == model.engine();
             boolean bodyOk = body.isOf(Cars.BODY) && Parts.data(body).getString("model").equals(model.id());
-            String need = (wheelsOk ? "§a" : "§e") + "Колёса " + (wheels.isOf(Cars.WHEEL) ? wheels.getCount() : 0) + "/"
-                + model.wheels() + " " + Models.SIZES[model.size()].substring(0, 4) + ". §7· "
+            String need = (wheelsOk ? "§a" : "§e") + "Шины " + (wheels.isOf(Cars.WHEEL) ? wheels.getCount() : 0) + "/"
+                + model.wheels() + " §7· " + (engineOk ? "§a" : "§e") + "Мотор §7· "
                 + (bodyOk ? "§a" : "§e") + (model.truck() ? "Кабина" : "Кузов");
             if (model.truck()) {
                 boolean ok = Station.ready(handler.items, handler.data.get(1), handler.data.get(2));
                 need += " §7· " + (ok ? "§a" : "§e") + "Прицеп";
             }
             line(c, need, 8, 87, WHITE);
+        } else if (kind == Station.Kind.ENGINE) {
+            Models.Variant v = Models.variants(kind).get(Math.min(handler.data.get(1), 1));
+            ItemStack sheets = handler.items.getStack(0), rods = handler.items.getStack(1), coal = handler.items.getStack(2);
+            boolean okSheets = Parts.isSheet(sheets) && sheets.getCount() >= v.sheets();
+            boolean okRods = Parts.isRod(rods) && rods.getCount() >= v.count();
+            boolean okCoal = Parts.isCoal(coal) && coal.getCount() >= v.coal();
+            int fuel = handler.data.get(3);
+            line(c, (okSheets ? "§a" : "§e") + "Листов: " + v.sheets() + " §7+ " + (okRods ? "§a" : "§e")
+                + "прутков: " + v.count(), 8, 56, WHITE);
+            line(c, (okCoal ? "§a" : "§e") + "Угля: " + v.coal() + " §7+ " + (fuel >= v.fuel() ? "§a" : "§e")
+                + "топлива: " + v.fuel() + " л", 8, 68, WHITE);
+            line(c, "§7Бак станка: " + fuel + " / " + Station.Entity.TANK + " л (канистрой в 4-й слот)", 8, 80, WHITE);
+            line(c, "Лист", 8, 118, GREY);
+            line(c, "Прут.", 30, 118, GREY);
+            line(c, "Уголь", 56, 118, GREY);
+            line(c, "Топл.", 80, 118, GREY);
+            line(c, "Готово", 150, 118, GREY);
         } else {
             List<Models.Variant> variants = Models.variants(kind);
             Models.Variant v = variants.get(Math.min(handler.data.get(1), variants.size() - 1));
-            String second = kind == Station.Kind.WHEEL ? "резины" : "прутков";
             ItemStack sheets = handler.items.getStack(0), other = handler.items.getStack(1);
             boolean okSheets = Parts.isSheet(sheets) && sheets.getCount() >= v.sheets();
-            boolean okSecond = other.getCount() >= v.second() && !other.isEmpty();
-            line(c, (okSheets ? "§a" : "§e") + "Листов: " + v.sheets() + " §7+ " + (okSecond ? "§a" : "§e")
-                + second + ": " + v.second(), 8, 86, WHITE);
+            boolean okSecond = v.second() == Models.Second.NONE
+                || Parts.matches(v.second(), other) && other.getCount() >= v.count();
+            String recipe = (okSheets ? "§a" : "§e") + "Листов: " + v.sheets();
+            if (v.second() != Models.Second.NONE) {
+                recipe += " §7+ " + (okSecond ? "§a" : "§e") + v.second().genitive + ": " + v.count();
+            }
+            line(c, recipe, 8, 86, WHITE);
             line(c, "Лист", 18, 118, GREY);
-            line(c, kind == Station.Kind.WHEEL ? "Резина" : "Прутки", 56, 118, GREY);
+            if (kind != Station.Kind.BODY) line(c, kind == Station.Kind.WHEEL ? "Резина" : "Прутки/ковры", 56, 118, GREY);
             line(c, "Готово", 140, 118, GREY);
         }
     }

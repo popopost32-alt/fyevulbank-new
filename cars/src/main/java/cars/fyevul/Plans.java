@@ -167,6 +167,40 @@ final class Plans {
         return b.p;
     }
 
+    /** Моторный цех: стенд сборки двигателя, станок расточки, склад угля и топливный бак. */
+    static Map<Cell, Block> engine() {
+        Plans b = new Plans();
+        b.hall(4, 11);
+        b.shell(4, 11, 7, Blocks.RED_CONCRETE);
+        b.gantry(4, 3, 10, 7);
+        b.box(-2, 1, 5, 2, 1, 8, Blocks.BLACK_CONCRETE);          // стенд
+        b.box(-1, 2, 5, 1, 3, 8, Blocks.IRON_BLOCK);              // блок цилиндров
+        b.set(-1, 4, 5, Blocks.PISTON);                           // поршни
+        b.set(-1, 4, 6, Blocks.PISTON);
+        b.set(-1, 4, 7, Blocks.PISTON);
+        b.set(-1, 4, 8, Blocks.PISTON);
+        b.box(0, 4, 5, 1, 4, 8, Blocks.LIGHT_GRAY_CONCRETE);      // головка блока
+        b.box(-2, 3, 6, -2, 3, 7, Blocks.COPPER_BLOCK);           // коллектор
+        b.set(2, 3, 7, Blocks.ORANGE_CONCRETE);
+        b.box(-2, 5, 6, 2, 5, 7, Blocks.IRON_BLOCK);              // тельфер
+        b.set(0, 6, 6, Blocks.CHAIN);
+        b.set(0, 6, 7, Blocks.CHAIN);
+        b.box(-4, 7, 6, 4, 7, 7, Blocks.IRON_BLOCK);
+        b.box(-4, 1, 2, -3, 2, 3, Blocks.COAL_BLOCK);             // уголь
+        b.box(-4, 3, 2, -4, 3, 3, Blocks.COAL_BLOCK);
+        b.ring(3, 3, 0.0, 1.6, 1, Blocks.WHITE_CONCRETE);         // топливный бак
+        b.ring(3, 3, 0.0, 1.6, 2, Blocks.WHITE_CONCRETE);
+        b.ring(3, 3, 0.0, 1.6, 3, Blocks.LIGHT_GRAY_CONCRETE);
+        b.set(3, 4, 3, Blocks.IRON_BARS);
+        b.line(2, 4, 3, -1, 4, 3, Blocks.IRON_BARS);               // трубка к стенду
+        b.box(3, 1, 7, 4, 2, 9, Blocks.ORANGE_CONCRETE);          // токарный станок
+        b.box(3, 3, 7, 4, 3, 9, Blocks.BLACK_CONCRETE);
+        b.box(-4, 1, 8, -3, 2, 10, Blocks.SMOOTH_STONE);          // готовые двигатели
+        b.box(-4, 3, 8, -3, 3, 10, Blocks.LIGHT_GRAY_CONCRETE);
+        b.roof(4, 11, 7);
+        return b.p;
+    }
+
     /** Сборочный цех: мостовой кран над площадкой сборки. */
     static Map<Cell, Block> assembly() {
         Plans b = new Plans();

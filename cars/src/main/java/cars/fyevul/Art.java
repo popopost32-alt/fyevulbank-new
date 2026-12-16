@@ -166,4 +166,30 @@ final class Art {
         wheel(c, ox + 16, oy - 12, 12, mode, false);
         wheel(c, ox + 40, oy - 12, 12, mode, false);
     }
+
+    /** Где в рисунке стоит двигатель (центр). */
+    static float[] engineSpot(Models.Model model) {
+        return model.truck() ? new float[] {TRACTOR_X + 74, GROUND - 40} : new float[] {CAR_X + 100, GROUND - 26};
+    }
+
+    /** Двигатель: блок с головками, трубами и шкивом. mode как у остальных. */
+    static void engine(DrawContext c, Models.Model model, int cx, int cy, int mode) {
+        int w = model.truck() ? 30 : 24, h = model.truck() ? 20 : 15;
+        if (mode != 0) {
+            c.fill(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, tone(0, mode));
+            return;
+        }
+        c.fill(cx - w / 2, cy - h / 2 + 4, cx + w / 2, cy + h / 2, 0xff4a505a);
+        c.fill(cx - w / 2 + 2, cy - h / 2, cx + w / 2 - 2, cy - h / 2 + 5, 0xff7a828f);
+        int n = model.truck() ? 6 : 4;
+        for (int i = 0; i < n; i++) {
+            int x = cx - w / 2 + 3 + i * (w - 6) / n;
+            c.fill(x, cy - h / 2 - 3, x + 3, cy - h / 2, 0xffc9ced6);
+        }
+        c.fill(cx - w / 2 - 4, cy - 2, cx - w / 2, cy + 3, 0xffd07a2a);
+        c.fill(cx + w / 2, cy - 4, cx + w / 2 + 3, cy + 4, 0xffd07a2a);
+        circle(c, cx + w / 2 + 4, cy + 1, 4, 0xff20242a);
+        circle(c, cx + w / 2 + 4, cy + 1, 2, 0xff9aa2ae);
+        c.fill(cx - w / 2 + 2, cy + h / 2 - 3, cx + w / 2 - 2, cy + h / 2, 0xff2c3038);
+    }
 }

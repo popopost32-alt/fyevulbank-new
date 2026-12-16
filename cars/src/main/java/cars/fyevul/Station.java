@@ -2,6 +2,7 @@ package cars.fyevul;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockState;
@@ -49,6 +50,7 @@ final class Station {
         WHEEL("wheel_shop", "Колёсный цех"),
         BODY("body_shop", "Кузовной цех"),
         TRAILER("trailer_shop", "Прицепной цех"),
+        ENGINE("engine_shop", "Моторный цех"),
         ASSEMBLY("assembly_hall", "Сборочный цех");
 
         final String id, title;
@@ -60,7 +62,10 @@ final class Station {
 
         boolean assembly() { return this == ASSEMBLY; }
 
-        int slots() { return assembly() ? 4 : 3; }
+        int slots() { return assembly() || this == ENGINE ? 5 : 3; }
+
+        /** Номер слота готовой вещи. */
+        int out() { return slots() - 1; }
     }
 
     /** u — вбок, h — высота над землёй, v — вглубь от пульта. */
@@ -76,6 +81,7 @@ final class Station {
             case WHEEL -> Plans.wheel();
             case BODY -> Plans.body();
             case TRAILER -> Plans.trailer();
+            case ENGINE -> Plans.engine();
             case ASSEMBLY -> Plans.assembly();
         };
         p.put(new Cell(-1, 1, 0), Blocks.POLISHED_BLACKSTONE);
@@ -162,9 +168,11 @@ final class Station {
     /** Хватает ли в сборочном цехе деталей на выбранную модель. */
     static boolean ready(Inventory items, int modelIndex, int trailerIndex) {
         Models.Model model = Models.MODELS.get(Math.max(0, Math.min(modelIndex, Models.MODELS.size() - 1)));
-        ItemStack wheels = items.getStack(0), body = items.getStack(1), trailer = items.getStack(2);
+        ItemStack wheels = items.getStack(0), body = items.getStack(1), trailer = items.getStack(2),
+            engine = items.getStack(3);
         if (!wheels.isOf(Cars.WHEEL) || wheels.getCount() < model.wheels()
             || Parts.data(wheels).getInt("size") != model.size()) return false;
+        if (!engine.isOf(Cars.ENGINE) || Parts.data(engine).getInt("kind") != model.engine()) return false;
         if (!body.isOf(Cars.BODY) || !Parts.data(body).getString("model").equals(model.id())) return false;
         if (!model.truck()) return true;
         Models.Trailer type = Models.TRAILERS.get(Math.max(0, Math.min(trailerIndex, Models.TRAILERS.size() - 1)));
@@ -172,13 +180,14 @@ final class Station {
     }
 
     static final class Entity extends BlockEntity implements NamedScreenHandlerFactory {
-        final SimpleInventory items = new SimpleInventory(4) {
+        final SimpleInventory items = new SimpleInventory(5) {
             @Override public void markDirty() {
                 super.markDirty();
                 Entity.this.markDirty();
             }
         };
-        int progress, choice, trailer;
+        static final int TANK = 1000;
+        int progress, choice, trailer, fuel;
 
         Entity(BlockPos pos, BlockState state) { super(Cars.STATION_ENTITY, pos, state); }
 
@@ -195,19 +204,40 @@ final class Station {
             Models.Variant v = variant();
             ItemStack sheets = items.getStack(0), second = items.getStack(1);
             if (!Parts.isSheet(sheets) || sheets.getCount() < v.sheets()) return ItemStack.EMPTY;
-            boolean right = kind == Kind.WHEEL ? Parts.isRubber(second) : Parts.isRod(second);
-            if (!right || second.getCount() < v.second()) return ItemStack.EMPTY;
+            if (v.second() != Models.Second.NONE
+                && (!Parts.matches(v.second(), second) || second.getCount() < v.count())) return ItemStack.EMPTY;
+            if (kind == Kind.ENGINE) {
+                ItemStack coal = items.getStack(2);
+                if (!Parts.isCoal(coal) || coal.getCount() < v.coal() || fuel < v.fuel()) return ItemStack.EMPTY;
+            }
             String material = Parts.material(sheets);
             return switch (kind) {
                 case WHEEL -> Parts.wheel(Math.min(choice, 1), material);
                 case BODY -> Parts.body(Models.MODELS.get(Math.min(choice, Models.MODELS.size() - 1)), material);
                 case TRAILER -> Parts.trailer(Models.TRAILERS.get(Math.min(choice, Models.TRAILERS.size() - 1)), material);
+                case ENGINE -> Parts.engine(Math.min(choice, 1));
                 default -> ItemStack.EMPTY;
             };
         }
 
+        /** Топливо из канистры в бак станка. */
+        void refuel() {
+            ItemStack can = items.getStack(3);
+            if (can.isEmpty() || fuel >= TANK) return;
+            for (String fluid : new String[] {"FUEL", "DIESEL"}) {
+                int moved = Fuels.take(world, can, fluid, TANK - fuel);
+                if (moved > 0) {
+                    fuel += moved;
+                    markDirty();
+                    return;
+                }
+            }
+        }
+
         void tick() {
-            ItemStack made = product(), have = items.getStack(2);
+            Kind kind = kind();
+            if (kind == Kind.ENGINE) refuel();
+            ItemStack made = product(), have = items.getStack(kind.out());
             boolean work = !made.isEmpty() && (have.isEmpty() || ItemStack.areItemsAndComponentsEqual(have, made)
                 && have.getCount() < have.getMaxCount());
             progress = work ? progress + 1 : 0;
@@ -215,8 +245,12 @@ final class Station {
                 progress = 0;
                 Models.Variant v = variant();
                 items.getStack(0).decrement(v.sheets());
-                items.getStack(1).decrement(v.second());
-                if (have.isEmpty()) items.setStack(2, made);
+                items.getStack(1).decrement(v.count());
+                if (kind == Kind.ENGINE) {
+                    items.getStack(2).decrement(v.coal());
+                    fuel -= v.fuel();
+                }
+                if (have.isEmpty()) items.setStack(kind.out(), made);
                 else have.increment(1);
                 markDirty();
             }
@@ -224,21 +258,26 @@ final class Station {
             if (state.get(LIT) != work) world.setBlockState(pos, state.with(LIT, work));
         }
 
-        /** Сборка завершена в мини-игре: забрать детали и выдать машину. */
+        /** Сборка завершена в мини-игре: забрать детали, выдать машину и ключ к ней. */
         boolean finish(PlayerEntity player) {
             if (!kind().assembly() || !ready(items, choice, trailer)) return false;
             Models.Model model = Models.MODELS.get(Math.min(choice, Models.MODELS.size() - 1));
             Models.Trailer type = model.truck() ? Models.TRAILERS.get(Math.min(trailer, Models.TRAILERS.size() - 1)) : null;
-            ItemStack car = Parts.car(model, type, Parts.data(items.getStack(1)).getString("mat"));
+            UUID id = UUID.randomUUID();
+            ItemStack car = Parts.car(model, type, Parts.data(items.getStack(1)).getString("mat"), id, 0);
+            ItemStack key = Parts.key(model, id);
             items.getStack(0).decrement(model.wheels());
             items.setStack(1, ItemStack.EMPTY);
+            items.setStack(3, ItemStack.EMPTY);
             if (model.truck()) items.setStack(2, ItemStack.EMPTY);
-            if (items.getStack(3).isEmpty()) {
-                items.setStack(3, car);
+            if (items.getStack(4).isEmpty()) {
+                items.setStack(4, car);
             } else {
                 player.getInventory().insertStack(car);
                 if (!car.isEmpty()) player.dropItem(car, false);
             }
+            player.getInventory().insertStack(key);
+            if (!key.isEmpty()) player.dropItem(key, false);
             markDirty();
             return true;
         }
@@ -247,9 +286,9 @@ final class Station {
 
         @Override public ScreenHandler createMenu(int syncId, PlayerInventory inventory, PlayerEntity player) {
             return new Menu(syncId, inventory, kind(), items, new PropertyDelegate() {
-                @Override public int get(int index) { return index == 0 ? progress : index == 1 ? choice : trailer; }
+                @Override public int get(int index) { return index == 0 ? progress : index == 1 ? choice : index == 2 ? trailer : fuel; }
                 @Override public void set(int index, int value) {}
-                @Override public int size() { return 3; }
+                @Override public int size() { return 4; }
             }, this);
         }
 
@@ -258,6 +297,7 @@ final class Station {
             Inventories.writeNbt(nbt, items.getHeldStacks(), registries);
             nbt.putInt("choice", choice);
             nbt.putInt("trailer", trailer);
+            nbt.putInt("fuel", fuel);
         }
 
         @Override protected void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
@@ -265,10 +305,11 @@ final class Station {
             Inventories.readNbt(nbt, items.getHeldStacks(), registries);
             choice = nbt.getInt("choice");
             trailer = nbt.getInt("trailer");
+            fuel = nbt.getInt("fuel");
         }
     }
 
-    /** Слоты: у цехов 0 листы, 1 прутки или резина, 2 готовое; у сборки 0 колёса, 1 кузов, 2 прицеп, 3 машина. */
+    /** Слоты: у цехов 0 листы, 1 прутки, резина или ковры, 2 готовое; у моторного 2 уголь, 3 канистра, 4 готовое; у сборки 0 колёса, 1 кузов, 2 прицеп, 3 двигатель, 4 машина. */
     static final class Menu extends ScreenHandler {
         final Inventory items;
         final PropertyDelegate data;
@@ -278,7 +319,7 @@ final class Station {
         boolean hidden;
 
         Menu(int syncId, PlayerInventory inventory, Kind kind) {
-            this(syncId, inventory, kind, new SimpleInventory(4), new ArrayPropertyDelegate(3), null);
+            this(syncId, inventory, kind, new SimpleInventory(5), new ArrayPropertyDelegate(4), null);
         }
 
         Menu(int syncId, PlayerInventory inventory, Kind kind, Inventory items, PropertyDelegate data, Entity entity) {
@@ -288,13 +329,21 @@ final class Station {
             this.data = data;
             this.entity = entity;
             if (kind.assembly()) {
-                addSlot(new Part(items, 0, 8, 100, stack -> stack.isOf(Cars.WHEEL)));
-                addSlot(new Part(items, 1, 46, 100, stack -> stack.isOf(Cars.BODY)));
+                addSlot(new Part(items, 0, 6, 100, stack -> stack.isOf(Cars.WHEEL)));
+                addSlot(new Part(items, 1, 58, 100, stack -> stack.isOf(Cars.BODY)));
                 addSlot(new Part(items, 2, 84, 100, stack -> stack.isOf(Cars.TRAILER)));
-                addSlot(new Part(items, 3, 152, 100, stack -> false));
+                addSlot(new Part(items, 3, 32, 100, stack -> stack.isOf(Cars.ENGINE)));
+                addSlot(new Part(items, 4, 152, 100, stack -> false));
+            } else if (kind == Kind.ENGINE) {
+                addSlot(new Part(items, 0, 8, 100, Parts::isSheet));
+                addSlot(new Part(items, 1, 32, 100, Parts::isRod));
+                addSlot(new Part(items, 2, 56, 100, Parts::isCoal));
+                addSlot(new Part(items, 3, 80, 100, stack -> stack.isOf(Parts.item("fyevuloil", "canister"))));
+                addSlot(new Part(items, 4, 152, 100, stack -> false));
             } else {
                 addSlot(new Part(items, 0, 18, 100, Parts::isSheet));
-                addSlot(new Part(items, 1, 60, 100, kind == Kind.WHEEL ? Parts::isRubber : Parts::isRod));
+                addSlot(new Part(items, 1, 60, 100, kind == Kind.WHEEL ? Parts::isRubber
+                    : kind == Kind.TRAILER ? stack -> Parts.isRod(stack) || Parts.isCarpet(stack) : stack -> false));
                 addSlot(new Part(items, 2, 142, 100, stack -> false));
             }
             for (int row = 0; row < 3; row++) {
@@ -308,23 +357,33 @@ final class Station {
 
         private final class Part extends Slot {
             private final java.util.function.Predicate<ItemStack> fits;
+            private final int slotNo;
 
             Part(Inventory inventory, int index, int x, int y, java.util.function.Predicate<ItemStack> fits) {
                 super(inventory, index, x, y);
                 this.fits = fits;
+                this.slotNo = index;
             }
 
             @Override public boolean canInsert(ItemStack stack) { return fits.test(stack); }
 
-            @Override public boolean isEnabled() { return !hidden; }
+            @Override public boolean isEnabled() { return !hidden && !(kind == Kind.BODY && inventory == items && slotNo == 1); }
         }
 
         /** В какой слот цеха идёт предмет, или -1. */
         private int target(ItemStack stack) {
             if (kind.assembly()) {
-                return stack.isOf(Cars.WHEEL) ? 0 : stack.isOf(Cars.BODY) ? 1 : stack.isOf(Cars.TRAILER) ? 2 : -1;
+                return stack.isOf(Cars.WHEEL) ? 0 : stack.isOf(Cars.BODY) ? 1 : stack.isOf(Cars.TRAILER) ? 2
+                    : stack.isOf(Cars.ENGINE) ? 3 : -1;
             }
-            return Parts.isSheet(stack) ? 0 : (kind == Kind.WHEEL ? Parts.isRubber(stack) : Parts.isRod(stack)) ? 1 : -1;
+            if (Parts.isSheet(stack)) return 0;
+            return switch (kind) {
+                case WHEEL -> Parts.isRubber(stack) ? 1 : -1;
+                case TRAILER -> Parts.isRod(stack) || Parts.isCarpet(stack) ? 1 : -1;
+                case ENGINE -> Parts.isRod(stack) ? 1 : Parts.isCoal(stack) ? 2
+                    : stack.isOf(Parts.item("fyevuloil", "canister")) ? 3 : -1;
+                default -> -1;
+            };
         }
 
         @Override public ItemStack quickMove(PlayerEntity player, int index) {

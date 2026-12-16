@@ -1,13 +1,16 @@
 package cars.fyevul;
 
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.NbtComponent;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
+import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
@@ -29,6 +32,19 @@ final class Parts {
     }
 
     static boolean isRubber(ItemStack stack) { return !stack.isEmpty() && stack.isOf(item("fyevuloil", "rubber")); }
+
+    static boolean isCarpet(ItemStack stack) { return !stack.isEmpty() && stack.isIn(ItemTags.WOOL_CARPETS); }
+
+    static boolean isCoal(ItemStack stack) { return stack.isOf(Items.COAL) || stack.isOf(Items.CHARCOAL); }
+
+    static boolean matches(Models.Second second, ItemStack stack) {
+        return switch (second) {
+            case RUBBER -> isRubber(stack);
+            case ROD -> isRod(stack);
+            case CARPET -> isCarpet(stack);
+            default -> false;
+        };
+    }
 
     /** "steel" или "alu" по листу. */
     static String material(ItemStack sheet) { return sheet.isOf(aluminiumSheet()) ? "alu" : "steel"; }
@@ -70,17 +86,34 @@ final class Parts {
         return tagged(Cars.TRAILER, 1, data, "Прицеп: " + trailer.title(), "Материал: " + materialName(material));
     }
 
-    static ItemStack car(Models.Model model, Models.Trailer trailer, String material) {
+    static ItemStack engine(int kind) {
+        NbtCompound data = new NbtCompound();
+        data.putInt("kind", kind);
+        return tagged(Cars.ENGINE, 1, data, "Двигатель " + Models.ENGINES[kind],
+            kind == 0 ? "Для легковых машин" : "Для грузовиков");
+    }
+
+    /** Машина как предмет: у неё свой номер (он же у ключа) и остаток топлива. */
+    static ItemStack car(Models.Model model, Models.Trailer trailer, String material, UUID id, int fuel) {
         NbtCompound data = new NbtCompound();
         data.putString("model", model.id());
         data.putString("trailer", trailer == null ? "" : trailer.id());
         data.putString("mat", material);
+        data.putUuid("car", id);
+        data.putInt("fuel", fuel);
         return tagged(Cars.CAR, 1, data, model.title() + (trailer == null ? "" : " + " + trailer.title()),
             model.year() + " год|Кузов: " + materialName(material));
     }
 
+    static ItemStack key(Models.Model model, UUID id) {
+        NbtCompound data = new NbtCompound();
+        data.putUuid("car", id);
+        return tagged(Cars.KEYS.get(model.id()), 1, data, "Ключ: " + model.title(),
+            "Ключ зажигания|Номер " + id.toString().substring(0, 8));
+    }
+
     /** Предмет детали: подсказка берётся из данных. */
-    static final class Part extends Item {
+    static class Part extends Item {
         Part(Settings settings) { super(settings); }
 
         @Override public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip,
