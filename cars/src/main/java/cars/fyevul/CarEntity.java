@@ -40,7 +40,7 @@ final class CarEntity extends Entity {
     private Vec3d lastPos;
     private boolean started;
     private int empty;
-    private double lastSigned;
+    private double lastSigned, fuelReal;
 
     // Только для рисования
     float spin, prevSpin, steer, prevSteer, wiper, prevWiper, visTrailer, prevVisTrailer;
@@ -304,15 +304,15 @@ final class CarEntity extends Entity {
             lastSigned = signed;
             dataTracker.set(SPEED, (float) signed);
         }
+        if (Math.abs(fuelReal - fuel()) > 0.5) fuelReal = fuel(); // заправили или поставили из предмета
         if (engineOn()) {
-            double use = (model.truck() ? 0.03 : 0.008) * dist + (model.truck() ? 0.001 : 0.0005);
-            float left = (float) (fuel() - use);
-            if (left <= 0) {
-                left = 0;
+            fuelReal -= (model.truck() ? 0.03 : 0.008) * dist + (model.truck() ? 0.001 : 0.0005);
+            if (fuelReal <= 0) {
+                fuelReal = 0;
                 setFlag(ENGINE, false);
                 if (getControllingPassenger() instanceof PlayerEntity player) say(player, "§cТопливо кончилось");
             }
-            if (Math.abs(left - fuel()) > 0.004) dataTracker.set(FUEL, left);
+            if (Math.abs(fuelReal - fuel()) > 0.004) dataTracker.set(FUEL, (float) fuelReal);
         }
         if (hasPassengers()) {
             empty = 0;

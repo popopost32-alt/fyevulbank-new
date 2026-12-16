@@ -1,7 +1,17 @@
 package cars.fyevul;
 
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import java.util.UUID;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.NbtComponent;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemUsageContext;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.server.world.ServerWorld;
@@ -16,6 +26,15 @@ public final class CarsTest implements FabricGameTest {
         for (int i = 0; i < ticks; i++) entity.tick();
     }
 
+    private static ItemStack canister(String fluid, int liters) {
+        ItemStack stack = new ItemStack(Parts.item("fyevuloil", "canister"));
+        NbtCompound data = new NbtCompound();
+        data.putString("fluid", fluid);
+        data.putInt("liters", liters);
+        stack.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(data));
+        return stack;
+    }
+
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "cars")
     public void parts(TestContext ctx) {
         ServerWorld w = ctx.getWorld();
@@ -25,23 +44,23 @@ public final class CarsTest implements FabricGameTest {
         BlockPos at = ctx.getAbsolutePos(new BlockPos(1, 2, 1));
         w.setBlockState(at, Cars.WHEEL_SHOP.getDefaultState());
         Station.Entity wheel = (Station.Entity) w.getBlockEntity(at);
-        wheel.items.setStack(0, new ItemStack(Parts.steelSheet(), 4));
-        wheel.items.setStack(1, new ItemStack(rubber, 6));
+        wheel.items.setStack(0, new ItemStack(Parts.steelSheet(), 2));
+        wheel.items.setStack(1, new ItemStack(rubber, 10));
         run(wheel, 99);
         ctx.assertTrue(wheel.items.getStack(2).isEmpty(), "wheel too early");
-        run(wheel, 101);
+        run(wheel, 2);
         ItemStack made = wheel.items.getStack(2);
-        ctx.assertTrue(made.isOf(Cars.WHEEL) && made.getCount() == 2, "wheels " + made);
+        ctx.assertTrue(made.isOf(Cars.WHEEL) && made.getCount() == 1, "wheels " + made);
         ctx.assertTrue(Parts.data(made).getInt("size") == 0 && Parts.data(made).getString("mat").equals("steel"), "wheel data");
         ctx.assertTrue(wheel.items.getStack(0).isEmpty() && wheel.items.getStack(1).isEmpty(), "materials left");
 
         wheel.items.setStack(2, ItemStack.EMPTY);
         wheel.choice = 1;
-        wheel.items.setStack(0, new ItemStack(Parts.aluminiumSheet(), 4));
-        wheel.items.setStack(1, new ItemStack(rubber, 5));
+        wheel.items.setStack(0, new ItemStack(Parts.aluminiumSheet(), 2));
+        wheel.items.setStack(1, new ItemStack(rubber, 9));
         run(wheel, 200);
         ctx.assertTrue(wheel.items.getStack(2).isEmpty(), "not enough rubber but made a wheel");
-        wheel.items.setStack(1, new ItemStack(rubber, 6));
+        wheel.items.setStack(1, new ItemStack(rubber, 10));
         run(wheel, 161);
         ctx.assertTrue(Parts.data(wheel.items.getStack(2)).getInt("size") == 1
             && Parts.data(wheel.items.getStack(2)).getString("mat").equals("alu"), "truck wheel");
@@ -49,21 +68,82 @@ public final class CarsTest implements FabricGameTest {
         BlockPos bodyAt = at.east(2);
         w.setBlockState(bodyAt, Cars.BODY_SHOP.getDefaultState());
         Station.Entity body = (Station.Entity) w.getBlockEntity(bodyAt);
-        body.items.setStack(0, new ItemStack(Parts.steelSheet(), 14));
-        body.items.setStack(1, new ItemStack(rod, 6));
-        run(body, 240);
+        body.items.setStack(0, new ItemStack(Parts.steelSheet(), 5));
+        run(body, 161);
         ItemStack shell = body.items.getStack(2);
         ctx.assertTrue(shell.isOf(Cars.BODY) && Parts.data(shell).getString("model").equals("zhiguli9"), "body " + shell);
         ctx.assertTrue(shell.getName().getString().contains("Девятка"), "name " + shell.getName().getString());
+        body.choice = 1;
+        body.items.setStack(2, ItemStack.EMPTY);
+        body.items.setStack(0, new ItemStack(Parts.steelSheet(), 9));
+        run(body, 300);
+        ctx.assertTrue(body.items.getStack(2).isEmpty(), "truck cab from 9 sheets");
+        body.items.setStack(0, new ItemStack(Parts.steelSheet(), 10));
+        run(body, 201);
+        ctx.assertTrue(Parts.data(body.items.getStack(2)).getString("model").equals("zubr53"), "truck cab");
 
         BlockPos trailerAt = at.east(4);
         w.setBlockState(trailerAt, Cars.TRAILER_SHOP.getDefaultState());
         Station.Entity trailer = (Station.Entity) w.getBlockEntity(trailerAt);
-        trailer.choice = 2;
+        trailer.choice = 0;
+        trailer.items.setStack(0, new ItemStack(Parts.steelSheet(), 5));
+        trailer.items.setStack(1, new ItemStack(rod, 10));
+        run(trailer, 161);
+        ctx.assertTrue(Parts.data(trailer.items.getStack(2)).getString("type").equals("timber"), "timber trailer");
+        trailer.items.setStack(2, ItemStack.EMPTY);
+        trailer.choice = 1;
         trailer.items.setStack(0, new ItemStack(Parts.steelSheet(), 20));
-        trailer.items.setStack(1, new ItemStack(rod, 4));
-        run(trailer, 230);
-        ctx.assertTrue(Parts.data(trailer.items.getStack(2)).getString("type").equals("bulk"), "trailer");
+        trailer.items.setStack(1, new ItemStack(rod, 5));
+        run(trailer, 300);
+        ctx.assertTrue(trailer.items.getStack(2).isEmpty(), "tent trailer needs carpets, not rods");
+        trailer.items.setStack(1, new ItemStack(Items.RED_CARPET, 5));
+        run(trailer, 221);
+        ctx.assertTrue(Parts.data(trailer.items.getStack(2)).getString("type").equals("tent"), "tent trailer");
+        trailer.items.setStack(2, ItemStack.EMPTY);
+        trailer.choice = 3;
+        trailer.items.setStack(0, new ItemStack(Parts.aluminiumSheet(), 39));
+        run(trailer, 400);
+        ctx.assertTrue(trailer.items.getStack(2).isEmpty(), "tank from 39 sheets");
+        trailer.items.setStack(0, new ItemStack(Parts.aluminiumSheet(), 40));
+        run(trailer, 341);
+        ItemStack tank = trailer.items.getStack(2);
+        ctx.assertTrue(Parts.data(tank).getString("type").equals("tank") && Parts.data(tank).getString("mat").equals("alu"), "tank");
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "cars")
+    public void engines(TestContext ctx) {
+        ServerWorld w = ctx.getWorld();
+        Item rod = Parts.item("fyevulmine", "steel_rod");
+        BlockPos at = ctx.getAbsolutePos(new BlockPos(1, 2, 1));
+        w.setBlockState(at, Cars.ENGINE_SHOP.getDefaultState());
+        Station.Entity shop = (Station.Entity) w.getBlockEntity(at);
+        shop.items.setStack(0, new ItemStack(Parts.steelSheet(), 5));
+        shop.items.setStack(1, new ItemStack(rod, 10));
+        shop.items.setStack(2, new ItemStack(Items.COAL, 5));
+        run(shop, 300);
+        ctx.assertTrue(shop.items.getStack(4).isEmpty(), "engine without fuel");
+        shop.items.setStack(3, canister("FUEL", 100));
+        run(shop, 1);
+        ctx.assertTrue(shop.fuel == 100, "fuel from canister " + shop.fuel);
+        ctx.assertTrue(Parts.data(shop.items.getStack(3)).getInt("liters") == 0, "canister emptied");
+        shop.fuel = 499;
+        run(shop, 300);
+        ctx.assertTrue(shop.items.getStack(4).isEmpty(), "499 liters is not enough");
+        shop.fuel = 500;
+        run(shop, 201);
+        ItemStack engine = shop.items.getStack(4);
+        ctx.assertTrue(engine.isOf(Cars.ENGINE) && Parts.data(engine).getInt("kind") == 0, "engine " + engine);
+        ctx.assertTrue(shop.fuel == 0 && shop.items.getStack(2).isEmpty() && shop.items.getStack(1).isEmpty(), "used up");
+
+        shop.items.setStack(4, ItemStack.EMPTY);
+        shop.choice = 1;
+        shop.items.setStack(0, new ItemStack(Parts.aluminiumSheet(), 10));
+        shop.items.setStack(1, new ItemStack(rod, 20));
+        shop.items.setStack(2, new ItemStack(Items.CHARCOAL, 10));
+        shop.fuel = 1000;
+        run(shop, 301);
+        ctx.assertTrue(Parts.data(shop.items.getStack(4)).getInt("kind") == 1, "truck engine");
         ctx.complete();
     }
 
@@ -78,38 +158,54 @@ public final class CarsTest implements FabricGameTest {
 
         hall.items.setStack(0, new ItemStack(Cars.WHEEL, 3));
         hall.items.setStack(1, Parts.body(Models.MODELS.get(0), "steel"));
+        hall.items.setStack(3, Parts.engine(0));
         ctx.assertTrue(!Station.ready(hall.items, 0, 0), "three wheels for a car");
         hall.items.setStack(0, Parts.wheel(0, "steel"));
         hall.items.getStack(0).setCount(4);
+        hall.items.setStack(3, ItemStack.EMPTY);
+        ctx.assertTrue(!Station.ready(hall.items, 0, 0), "car without engine");
+        hall.items.setStack(3, Parts.engine(1));
+        ctx.assertTrue(!Station.ready(hall.items, 0, 0), "truck engine in a car");
+        hall.items.setStack(3, Parts.engine(0));
         ctx.assertTrue(Station.ready(hall.items, 0, 0), "car parts");
         ctx.assertTrue(!Station.ready(hall.items, 1, 0), "car parts for a truck");
         ctx.assertTrue(hall.finish(player), "finish");
-        ItemStack car = hall.items.getStack(3);
+        ItemStack car = hall.items.getStack(4);
         ctx.assertTrue(car.isOf(Cars.CAR) && Parts.data(car).getString("model").equals("zhiguli9"), "car " + car);
-        ctx.assertTrue(hall.items.getStack(0).isEmpty() && hall.items.getStack(1).isEmpty(), "parts used up");
+        ctx.assertTrue(hall.items.getStack(0).isEmpty() && hall.items.getStack(1).isEmpty()
+            && hall.items.getStack(3).isEmpty(), "parts used up");
+        UUID id = Parts.data(car).getUuid("car");
+        boolean key = false;
+        for (int i = 0; i < player.getInventory().size(); i++) {
+            ItemStack stack = player.getInventory().getStack(i);
+            if (stack.isOf(Cars.KEYS.get("zhiguli9")) && Parts.data(stack).getUuid("car").equals(id)) key = true;
+        }
+        ctx.assertTrue(key, "key with the same number as the car");
         ctx.assertTrue(!hall.finish(player), "second finish without parts");
 
-        hall.items.setStack(3, ItemStack.EMPTY);
+        hall.items.setStack(4, ItemStack.EMPTY);
         ItemStack big = Parts.wheel(1, "steel");
         big.setCount(6);
         hall.items.setStack(0, big);
         hall.items.setStack(1, Parts.body(Models.MODELS.get(1), "steel"));
         hall.items.setStack(2, Parts.trailer(Models.TRAILERS.get(2), "steel"));
+        hall.items.setStack(3, Parts.engine(1));
         hall.choice = 1;
         hall.trailer = 0;
         ctx.assertTrue(!Station.ready(hall.items, hall.choice, hall.trailer), "wrong trailer type");
         hall.trailer = 2;
         ctx.assertTrue(hall.finish(player), "truck finish");
-        ItemStack truck = hall.items.getStack(3);
+        ItemStack truck = hall.items.getStack(4);
         ctx.assertTrue(Parts.data(truck).getString("trailer").equals("bulk"), "truck trailer");
         ctx.assertTrue(hall.items.getStack(2).isEmpty(), "trailer used");
+        ctx.assertTrue(!Parts.data(truck).getUuid("car").equals(id), "every car has its own number");
         ctx.complete();
     }
 
     @GameTest(templateName = EMPTY_STRUCTURE, batchId = "cars")
     public void buildings(TestContext ctx) {
         ServerWorld w = ctx.getWorld();
-        Station.Core[] cores = {Cars.WHEEL_SHOP, Cars.BODY_SHOP, Cars.TRAILER_SHOP, Cars.ASSEMBLY_HALL};
+        Station.Core[] cores = {Cars.WHEEL_SHOP, Cars.BODY_SHOP, Cars.TRAILER_SHOP, Cars.ENGINE_SHOP, Cars.ASSEMBLY_HALL};
         for (int i = 0; i < cores.length; i++) {
             BlockPos ground = ctx.getAbsolutePos(new BlockPos(i * 20, 1, 3));
             for (BlockPos clear : BlockPos.iterate(ground.add(-7, 0, -1), ground.add(7, 14, 18))) {
@@ -119,6 +215,133 @@ public final class CarsTest implements FabricGameTest {
             ctx.assertTrue(w.getBlockEntity(ground.up()) instanceof Station.Entity, "panel " + cores[i].kind);
             ctx.assertTrue(Station.plan(cores[i]).size() > 80, "plan size " + cores[i].kind);
         }
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "cars")
+    public void physics(TestContext ctx) {
+        CarPhysics.State s = new CarPhysics.State();
+        double top = 1.0;
+        for (int i = 0; i < 120; i++) CarPhysics.step(s, 1, 0, true, top, false);
+        ctx.assertTrue(s.speed > 0.85 && s.speed <= top + 1e-9, "top speed " + s.speed);
+        float yaw = s.yaw;
+        for (int i = 0; i < 10; i++) CarPhysics.step(s, 1, 1, true, top, false);
+        ctx.assertTrue(s.yaw < yaw - 5, "turning left lowers yaw " + (s.yaw - yaw));
+        int ticks = 0;
+        while (s.speed > 0 && ticks < 100) {
+            CarPhysics.step(s, -1, 0, true, top, false);
+            ticks++;
+        }
+        ctx.assertTrue(s.speed == 0 && ticks <= 25, "brake " + ticks);
+        for (int i = 0; i < 40; i++) CarPhysics.step(s, -1, 0, true, top, false);
+        ctx.assertTrue(s.speed < -0.2 && s.speed >= -top * 0.35 - 1e-9, "reverse " + s.speed);
+        s.speed = 0.5;
+        for (int i = 0; i < 60; i++) CarPhysics.step(s, 0, 0, false, top, false);
+        ctx.assertTrue(s.speed == 0, "rolls to a stop " + s.speed);
+        float still = s.yaw;
+        CarPhysics.step(s, 0, 1, false, top, false);
+        ctx.assertTrue(s.yaw == still, "no steering when standing");
+
+        CarPhysics.State t = new CarPhysics.State();
+        t.trailerYaw = 40;
+        t.speed = 0.4;
+        for (int i = 0; i < 200; i++) CarPhysics.step(t, 1, 0, true, 0.6, true);
+        ctx.assertTrue(Math.abs(t.yaw - t.trailerYaw) < 2, "trailer follows " + (t.yaw - t.trailerYaw));
+        for (int i = 0; i < 20; i++) CarPhysics.step(t, 1, 1, true, 0.6, true);
+        double fold = Math.abs(t.yaw - t.trailerYaw);
+        ctx.assertTrue(fold > 3 && fold <= CarPhysics.MAX_FOLD + 1e-6, "trailer lags in a turn " + fold);
+        t.speed = -0.2;
+        for (int i = 0; i < 200; i++) CarPhysics.step(t, -1, 1, true, 0.6, true);
+        ctx.assertTrue(Math.abs(t.yaw - t.trailerYaw) <= CarPhysics.MAX_FOLD + 1e-6, "fold is limited");
+        ctx.complete();
+    }
+
+    private static CarEntity spawn(ServerWorld w, Models.Model model, String trailer, double x, double y, double z) {
+        CarEntity car = (model.truck() ? Cars.TRUCK_TYPE : Cars.CAR_TYPE).create(w);
+        car.refreshPositionAndAngles(x, y, z, 0, 0);
+        car.setup(model, trailer, "steel", UUID.randomUUID(), 0, 0);
+        w.spawnEntity(car);
+        return car;
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "cars")
+    public void car(TestContext ctx) {
+        ServerWorld w = ctx.getWorld();
+        PlayerEntity player = ctx.createMockPlayer(GameMode.SURVIVAL);
+        BlockPos at = ctx.getAbsolutePos(new BlockPos(5, 2, 5));
+        CarEntity car = spawn(w, Models.MODELS.get(0), "", at.getX() + 0.5, at.getY() + 3, at.getZ() + 0.5);
+        ctx.assertTrue(car.model().id().equals("zhiguli9") && car.fuel() == 0, "new car");
+        ctx.assertTrue(!car.hasKey(player), "no key yet");
+
+        player.startRiding(car, true);
+        ctx.assertTrue(car.getControllingPassenger() == player, "driver");
+        car.command(player, CarEntity.CMD_ENGINE);
+        ctx.assertTrue(!car.engineOn(), "starts without a key");
+        player.getInventory().setStack(0, Parts.key(Models.MODELS.get(1), car.carId));
+        ctx.assertTrue(car.hasKey(player), "key by number");
+        player.getInventory().setStack(0, Parts.key(Models.MODELS.get(0), UUID.randomUUID()));
+        ctx.assertTrue(!car.hasKey(player), "someone else's key");
+        player.getInventory().setStack(0, Parts.key(Models.MODELS.get(0), car.carId));
+        car.command(player, CarEntity.CMD_ENGINE);
+        ctx.assertTrue(!car.engineOn(), "starts with an empty tank");
+
+        player.getInventory().setStack(1, canister("DIESEL", 40));
+        ctx.assertTrue(car.refuel(player, player.getInventory().getStack(1)) == 0 && car.fuel() == 0, "diesel into a petrol car");
+        player.getInventory().setStack(1, canister("FUEL", 30));
+        ctx.assertTrue(car.refuel(player, player.getInventory().getStack(1)) == 30 && car.fuel() == 30, "refuel 30");
+        ctx.assertTrue(Parts.data(player.getInventory().getStack(1)).getInt("liters") == 0, "canister emptied");
+        player.getInventory().setStack(1, canister("FUEL", 100));
+        ctx.assertTrue(car.refuel(player, player.getInventory().getStack(1)) == 20 && car.fuel() == 50, "tank limit");
+
+        car.command(player, CarEntity.CMD_ENGINE);
+        ctx.assertTrue(car.engineOn(), "engine on");
+        car.command(player, CarEntity.CMD_HEAD);
+        car.command(player, CarEntity.CMD_WIPERS);
+        car.command(player, CarEntity.CMD_LEFT);
+        ctx.assertTrue(car.flag(CarEntity.HEAD) && car.flag(CarEntity.WIPERS) && car.flag(CarEntity.LEFT)
+            && !car.flag(CarEntity.RIGHT), "lights wipers signal");
+        car.command(player, CarEntity.CMD_RIGHT);
+        ctx.assertTrue(car.flag(CarEntity.RIGHT) && !car.flag(CarEntity.LEFT), "right cancels left");
+        car.command(player, CarEntity.CMD_HAZARD);
+        ctx.assertTrue(car.flag(CarEntity.LEFT) && car.flag(CarEntity.RIGHT), "hazard");
+        car.command(player, CarEntity.CMD_HAZARD);
+        ctx.assertTrue(!car.flag(CarEntity.LEFT) && !car.flag(CarEntity.RIGHT), "hazard off");
+
+        car.tick();
+        float before = car.fuel();
+        car.setPosition(car.getX() + 5, car.getY(), car.getZ());
+        car.tick();
+        ctx.assertTrue(car.fuel() < before - 0.03 && car.fuel() > before - 0.2, "fuel use " + (before - car.fuel()));
+
+        car.command(player, CarEntity.CMD_ENGINE);
+        ctx.assertTrue(!car.engineOn(), "engine off");
+        ItemStack item = car.asItem();
+        ctx.assertTrue(item.isOf(Cars.CAR) && Parts.data(item).getUuid("car").equals(car.carId)
+            && Parts.data(item).getInt("fuel") == Math.round(car.fuel()), "car item keeps number and fuel");
+        player.stopRiding();
+
+        ItemStack held = item.copy();
+        player.setStackInHand(Hand.MAIN_HAND, held);
+        BlockPos ground = at.add(8, 0, 0);
+        w.setBlockState(ground, net.minecraft.block.Blocks.STONE.getDefaultState());
+        var result = held.getItem().useOnBlock(new ItemUsageContext(player, Hand.MAIN_HAND,
+            new BlockHitResult(Vec3d.ofCenter(ground).add(0, 0.5, 0), Direction.UP, ground, false)));
+        ctx.assertTrue(result.isAccepted(), "placing " + result);
+        var placed = w.getEntitiesByType(Cars.CAR_TYPE, new Box(ground).expand(4), e -> e != car);
+        ctx.assertTrue(placed.size() == 1 && placed.get(0).carId.equals(car.carId)
+            && Math.abs(placed.get(0).fuel() - car.fuel()) < 1, "placed car keeps its number " + placed.size());
+
+        CarEntity truck = spawn(w, Models.MODELS.get(1), "tank", at.getX() + 0.5, at.getY() + 20, at.getZ() + 15.5);
+        double y = truck.getY();
+        for (int i = 0; i < 20; i++) truck.tick();
+        ctx.assertTrue(truck.getY() < y, "falls " + (y - truck.getY()));
+        ctx.assertTrue(truck.model().truck() && truck.trailerId().equals("tank"), "truck with trailer");
+        player.getInventory().setStack(2, canister("FUEL", 100));
+        PlayerEntity other = ctx.createMockPlayer(GameMode.SURVIVAL);
+        other.startRiding(truck, true);
+        ctx.assertTrue(truck.refuel(other, player.getInventory().getStack(2)) == 0, "petrol into a diesel truck");
+        player.getInventory().setStack(2, canister("DIESEL", 100));
+        ctx.assertTrue(truck.refuel(other, player.getInventory().getStack(2)) == 100, "diesel into the truck");
         ctx.complete();
     }
 }

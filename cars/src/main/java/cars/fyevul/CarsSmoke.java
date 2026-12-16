@@ -46,6 +46,46 @@ public final class CarsSmoke implements ClientModInitializer {
         server.execute(() -> server.getPlayerManager().getPlayerList().get(0).openHandledScreen(entity(server, x)));
     }
 
+    private int countKeys(net.minecraft.server.MinecraftServer server) {
+        var inv = server.getPlayerManager().getPlayerList().get(0).getInventory();
+        int n = 0;
+        for (int i = 0; i < inv.size(); i++) if (Cars.isKey(inv.getStack(i))) n++;
+        return n;
+    }
+
+    /** Ставит машину рядом, сажает игрока за руль, заводит мотор, включает фары, дворники и левый поворотник. */
+    private CarEntity drive(ServerPlayerEntity p, Models.Model model, String trailer, double x, double z, double fuel) {
+        CarEntity car = (model.truck() ? Cars.TRUCK_TYPE : Cars.CAR_TYPE).create(p.getServerWorld());
+        car.refreshPositionAndAngles(base.getX() + x, base.getY() + 1, base.getZ() + z, 0, 0);
+        car.setup(model, trailer, "steel", java.util.UUID.randomUUID(), (float) fuel, 0);
+        p.getServerWorld().spawnEntity(car);
+        p.getInventory().insertStack(Parts.key(model, car.carId));
+        p.startRiding(car, true);
+        car.command(p, CarEntity.CMD_ENGINE);
+        car.command(p, CarEntity.CMD_HEAD);
+        car.command(p, CarEntity.CMD_WIPERS);
+        car.command(p, CarEntity.CMD_LEFT);
+        return car;
+    }
+
+    private void spawnTruck(net.minecraft.server.MinecraftServer server, String trailer, double x) {
+        var p = server.getPlayerManager().getPlayerList().get(0);
+        CarEntity truck = (CarEntity) Cars.TRUCK_TYPE.create(p.getServerWorld());
+        truck.refreshPositionAndAngles(base.getX() + x, base.getY() + 1, base.getZ() + 44.5, 0, 0);
+        truck.setup(Models.MODELS.get(1), trailer, trailer.equals("tent") ? "alu" : "steel", java.util.UUID.randomUUID(), 100, 0);
+        truck.st.trailerYaw = 15;
+        truck.dataTracker.set(CarEntity.TRAILER_YAW, 15f);
+        p.getServerWorld().spawnEntity(truck);
+    }
+
+    /** Камера в точке (от начала застройки), смотрит на цель. */
+    private void look(net.minecraft.server.MinecraftServer server, double x, double y, double z, double tx, double ty, double tz) {
+        double dx = tx - x, dy = ty - y, dz = tz - z;
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)));
+        stand(server.getPlayerManager().getPlayerList().get(0), base.getX() + x, base.getY() + y, base.getZ() + z, yaw, pitch);
+    }
+
     @Override public void onInitializeClient() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!started) {
@@ -70,7 +110,7 @@ public final class CarsSmoke implements ClientModInitializer {
                 ServerWorld w = p.getServerWorld();
                 w.setTimeOfDay(6000);
                 base = p.getBlockPos().add(-30, -1, 14);
-                Station.Core[] cores = {Cars.WHEEL_SHOP, Cars.BODY_SHOP, Cars.TRAILER_SHOP, Cars.ASSEMBLY_HALL};
+                Station.Core[] cores = {Cars.WHEEL_SHOP, Cars.BODY_SHOP, Cars.TRAILER_SHOP, Cars.ASSEMBLY_HALL, Cars.ENGINE_SHOP};
                 for (int i = 0; i < cores.length; i++) {
                     System.out.println("SMOKE build " + cores[i].kind + " "
                         + Station.build(w, base.add(i * 20, 0, 0), Direction.SOUTH, cores[i]));
@@ -104,6 +144,7 @@ public final class CarsSmoke implements ClientModInitializer {
                 hall.items.setStack(0, wheels);
                 hall.items.setStack(1, Parts.body(Models.MODELS.get(1), "steel"));
                 hall.items.setStack(2, Parts.trailer(Models.TRAILERS.get(2), "steel"));
+                hall.items.setStack(3, Parts.engine(1));
                 hall.choice = 1;
                 hall.trailer = 2;
             });
@@ -130,12 +171,13 @@ public final class CarsSmoke implements ClientModInitializer {
             if (ticks == 700) shot(client, "gui_after.png");
             if (ticks == 705) server.execute(() -> {
                 var hall = entity(server, 60);
-                System.out.println("SMOKE car " + hall.items.getStack(3));
+                System.out.println("SMOKE car " + hall.items.getStack(4) + " keys " + countKeys(server));
             });
             if (ticks == 710) client.execute(() -> client.setScreen(null));
             if (ticks == 715) server.execute(() -> {
                 var hall = entity(server, 60);
-                hall.items.setStack(3, ItemStack.EMPTY);
+                hall.items.setStack(4, ItemStack.EMPTY);
+                hall.items.setStack(3, Parts.engine(0));
                 ItemStack wheels = Parts.wheel(0, "steel");
                 wheels.setCount(4);
                 hall.items.setStack(0, wheels);
@@ -150,7 +192,73 @@ public final class CarsSmoke implements ClientModInitializer {
                 game.aim(250, 120, true);
             });
             if (ticks == 790) shot(client, "game_car.png");
-            if (ticks == 795) {
+            if (ticks == 795) view(server, 80.5, 7, -14, 0, 24);
+            if (ticks == 860) shot(client, "engine_shop.png");
+            if (ticks == 865) {
+                server.execute(() -> {
+                    var shop = entity(server, 80);
+                    shop.items.setStack(0, new ItemStack(Parts.steelSheet(), 5));
+                    shop.items.setStack(1, new ItemStack(Parts.item("fyevulmine", "steel_rod"), 10));
+                    shop.items.setStack(2, new ItemStack(net.minecraft.item.Items.COAL, 5));
+                    shop.fuel = 340;
+                    shop.progress = 90;
+                });
+                view(server, 80.5, 1, -2, 0, 10);
+            }
+            if (ticks == 870) open(server, 80);
+            if (ticks == 900) shot(client, "gui_engine.png");
+            if (ticks == 905) client.execute(() -> client.setScreen(null));
+            if (ticks == 910) server.execute(() -> {
+                var p = server.getPlayerManager().getPlayerList().get(0);
+                p.getInventory().clear();
+                CarEntity car = drive(p, Models.MODELS.get(0), "", 0.5, 40.5, 40);
+                System.out.println("SMOKE car flags " + car.flags() + " fuel " + car.fuel() + " engine " + car.engineOn());
+            });
+            if (ticks == 915) client.execute(() -> {
+                client.player.setYaw(0);
+                client.player.setPitch(18);
+            });
+            if (ticks == 990) shot(client, "car_interior.png");
+            if (ticks == 995) client.execute(() -> client.player.setPitch(40));
+            if (ticks == 1020) shot(client, "car_dash.png");
+            if (ticks == 1025) server.execute(() -> {
+                server.getPlayerManager().getPlayerList().get(0).stopRiding();
+                look(server, 7.5, 3.5, 49, 0.5, 1, 40.5);
+            });
+            if (ticks == 1090) shot(client, "car_ext.png");
+            if (ticks == 1095) server.execute(() -> {
+                var p = server.getPlayerManager().getPlayerList().get(0);
+                CarEntity truck = drive(p, Models.MODELS.get(1), "tank", 30.5, 44.5, 40);
+                truck.st.trailerYaw = 28;
+                truck.dataTracker.set(CarEntity.TRAILER_YAW, 28f);
+                System.out.println("SMOKE truck flags " + truck.flags());
+            });
+            if (ticks == 1100) client.execute(() -> {
+                client.player.setYaw(0);
+                client.player.setPitch(15);
+            });
+            if (ticks == 1170) shot(client, "truck_interior.png");
+            if (ticks == 1175) server.execute(() -> {
+                server.getPlayerManager().getPlayerList().get(0).stopRiding();
+                look(server, 40, 5.5, 55, 30.5, 2.5, 40);
+            });
+            if (ticks == 1250) shot(client, "truck_tank.png");
+            if (ticks == 1255) server.execute(() -> {
+                spawnTruck(server, "timber", 60.5);
+                look(server, 70, 5.5, 55, 60.5, 2.5, 40);
+            });
+            if (ticks == 1330) shot(client, "truck_timber.png");
+            if (ticks == 1335) server.execute(() -> {
+                spawnTruck(server, "tent", 90.5);
+                look(server, 100, 5.5, 55, 90.5, 2.5, 40);
+            });
+            if (ticks == 1410) shot(client, "truck_tent.png");
+            if (ticks == 1415) server.execute(() -> {
+                spawnTruck(server, "bulk", 120.5);
+                look(server, 130, 5.5, 55, 120.5, 2.5, 40);
+            });
+            if (ticks == 1490) shot(client, "truck_bulk.png");
+            if (ticks == 1495) {
                 System.out.println("SMOKE cars ok");
                 System.out.println("SMOKE shots done");
                 client.scheduleStop();
