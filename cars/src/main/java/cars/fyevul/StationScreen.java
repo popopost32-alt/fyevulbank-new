@@ -154,11 +154,11 @@ final class StationScreen extends HandledScreen<Station.Menu> {
                 + "прутков: " + v.count(), 8, 56, WHITE);
             line(c, (okCoal ? "§a" : "§e") + "Угля: " + v.coal() + " §7+ " + (fuel >= v.fuel() ? "§a" : "§e")
                 + "топлива: " + v.fuel() + " л", 8, 68, WHITE);
-            line(c, "§7Бак станка: " + fuel + " / " + Station.Entity.TANK + " л (канистрой в 4-й слот)", 8, 80, WHITE);
+            line(c, "§7Бак: " + fuel + " / " + Station.Entity.TANK + " л (канистра в 4-й слот)", 8, 80, WHITE);
             line(c, "Лист", 8, 118, GREY);
-            line(c, "Прут.", 30, 118, GREY);
-            line(c, "Уголь", 56, 118, GREY);
-            line(c, "Топл.", 80, 118, GREY);
+            line(c, "Пр.", 32, 118, GREY);
+            line(c, "Уг.", 56, 118, GREY);
+            line(c, "Бак", 80, 118, GREY);
             line(c, "Готово", 150, 118, GREY);
         } else {
             List<Models.Variant> variants = Models.variants(kind);
