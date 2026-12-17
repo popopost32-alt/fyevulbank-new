@@ -344,4 +344,42 @@ public final class CarsTest implements FabricGameTest {
         ctx.assertTrue(truck.refuel(other, player.getInventory().getStack(2)) == 100, "diesel into the truck");
         ctx.complete();
     }
+
+    private static void belt(ServerWorld w, BlockPos at, Direction facing) {
+        w.setBlockState(at, Cars.CONVEYOR.getDefaultState().with(Conveyor.FACING, facing), 3);
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "cars", tickLimit = 200)
+    public void conveyor(TestContext ctx) {
+        ServerWorld w = ctx.getWorld();
+        BlockPos o = ctx.getAbsolutePos(new BlockPos(1, 2, 3));
+        for (int i = 0; i < 6; i++) belt(w, o.east(i), Direction.EAST);
+        belt(w, o.east(3).north(), Direction.SOUTH);              // вливается сверху: Т-стык
+        belt(w, o.east(1).south(2), Direction.NORTH);             // вливается снизу в конце...
+        belt(w, o.east(1).south(), Direction.NORTH);              // ...короткой ветки: тоже Т-стык
+        belt(w, o.east(5).south(3), Direction.EAST);              // поворот: лента с юга заходит сбоку
+        belt(w, o.east(6).south(3), Direction.NORTH);
+        belt(w, o.east(6).south(2), Direction.NORTH);
+        belt(w, o.east(6).south(), Direction.NORTH);
+        for (BlockPos p : BlockPos.iterate(o.add(-1, 0, -2), o.add(8, 0, 5))) {
+            if (w.getBlockState(p).getBlock() instanceof Conveyor) w.setBlockState(p, Conveyor.shaped(w, p, w.getBlockState(p)), 2);
+        }
+        var t = w.getBlockState(o.east(3));
+        ctx.assertTrue(t.get(Conveyor.BACK) && t.get(Conveyor.LEFT) && !t.get(Conveyor.RIGHT), "T joint " + t);
+        var t2 = w.getBlockState(o.east(1));
+        ctx.assertTrue(t2.get(Conveyor.BACK) && !t2.get(Conveyor.LEFT) && t2.get(Conveyor.RIGHT), "T joint from the south " + t2);
+        var straight = w.getBlockState(o.east(4));
+        ctx.assertTrue(straight.get(Conveyor.BACK) && !straight.get(Conveyor.LEFT) && !straight.get(Conveyor.RIGHT), "straight " + straight);
+        var corner = w.getBlockState(o.east(6).south(3));
+        ctx.assertTrue(!corner.get(Conveyor.BACK) && corner.get(Conveyor.LEFT) && !corner.get(Conveyor.RIGHT), "corner " + corner);
+        var item = new net.minecraft.entity.ItemEntity(w, o.getX() + 0.5, o.getY() + 0.6, o.getZ() + 0.5, new ItemStack(Items.COAL));
+        item.setVelocity(Vec3d.ZERO);
+        w.spawnEntity(item);
+        double start = item.getX();
+        ctx.waitAndRun(70, () -> {
+            ctx.assertTrue(item.getX() - start > 2.0, "item rides the belt " + (item.getX() - start));
+            ctx.assertTrue(Math.abs(item.getZ() - (o.getZ() + 0.5)) < 0.4, "item stays on the belt");
+            ctx.complete();
+        });
+    }
 }

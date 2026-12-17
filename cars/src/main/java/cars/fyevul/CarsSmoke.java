@@ -336,7 +336,26 @@ public final class CarsSmoke implements ClientModInitializer {
             if (ticks == 2050) shot(client, "row_belt.png");
             if (ticks == 2052) server.execute(() -> look(server, 46, 7, -52, 46, 2, -36));
             if (ticks == 2120) shot(client, "row_assembly.png");
-            if (ticks == 2125) {
+            if (ticks == 2125) server.execute(() -> {
+                var w = server.getPlayerManager().getPlayerList().get(0).getServerWorld();
+                BlockPos o = base.add(90, 0, 10);
+                for (BlockPos p : BlockPos.iterate(o.add(-2, 0, -4), o.add(12, 6, 12))) w.setBlockState(p, net.minecraft.block.Blocks.AIR.getDefaultState(), 2);
+                for (BlockPos p : BlockPos.iterate(o.add(-2, -1, -4), o.add(12, -1, 12))) w.setBlockState(p, net.minecraft.block.Blocks.GRASS_BLOCK.getDefaultState(), 2);
+                java.util.List<BlockPos> all = new java.util.ArrayList<>();
+                for (int i = 0; i <= 5; i++) { all.add(o.east(i)); w.setBlockState(o.east(i), Cars.CONVEYOR.getDefaultState().with(Conveyor.FACING, Direction.EAST), 3); }
+                for (int i = 1; i <= 3; i++) { all.add(o.east(3).north(i)); w.setBlockState(o.east(3).north(i), Cars.CONVEYOR.getDefaultState().with(Conveyor.FACING, Direction.SOUTH), 3); }
+                for (int i = 1; i <= 3; i++) { all.add(o.east(3).south(i)); w.setBlockState(o.east(3).south(i), Cars.CONVEYOR.getDefaultState().with(Conveyor.FACING, Direction.NORTH), 3); }
+                for (int i = 6; i <= 8; i++) { all.add(o.east(i)); w.setBlockState(o.east(i), Cars.CONVEYOR.getDefaultState().with(Conveyor.FACING, Direction.EAST), 3); }
+                all.add(o.east(9)); w.setBlockState(o.east(9), Cars.CONVEYOR.getDefaultState().with(Conveyor.FACING, Direction.SOUTH), 3);
+                for (int i = 1; i <= 4; i++) { all.add(o.east(9).south(i)); w.setBlockState(o.east(9).south(i), Cars.CONVEYOR.getDefaultState().with(Conveyor.FACING, i == 4 ? Direction.EAST : Direction.SOUTH), 3); }
+                for (BlockPos p : all) w.setBlockState(p, Conveyor.shaped(w, p, w.getBlockState(p)), 2);
+                for (int i = 0; i < 3; i++) w.spawnEntity(new net.minecraft.entity.ItemEntity(w, o.getX() + 0.5 + i * 0.5, o.getY() + 0.6, o.getZ() + 0.5, new ItemStack(net.minecraft.item.Items.COAL)));
+            });
+            if (ticks == 2128) server.execute(() -> look(server, 94, 10, 8, 94.5, 0, 10.5));
+            if (ticks == 2200) shot(client, "conv_top.png");
+            if (ticks == 2202) server.execute(() -> look(server, 88, 3, 18, 93.5, 0, 12));
+            if (ticks == 2270) shot(client, "conv_side.png");
+            if (ticks == 2275) {
                 System.out.println("SMOKE cars ok");
                 System.out.println("SMOKE shots done");
                 client.scheduleStop();
