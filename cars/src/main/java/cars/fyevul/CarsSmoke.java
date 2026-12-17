@@ -114,6 +114,11 @@ public final class CarsSmoke implements ClientModInitializer {
                     System.out.println("SMOKE build " + cores[i].kind + " "
                         + Station.build(w, base.add(i * 20, 0, 0), Direction.SOUTH, cores[i]));
                 }
+                Station.Core[] row = {Cars.WHEEL_SHOP, Cars.BODY_SHOP, Cars.ENGINE_SHOP, Cars.ASSEMBLY_HALL};
+                for (int i = 0; i < row.length; i++) {
+                    System.out.println("SMOKE row " + row[i].kind + " "
+                        + Station.build(w, base.add(i * 13, 0, -45), Direction.SOUTH, row[i]));
+                }
                 stand(p, base.getX() + 0.5, base.getY() + 6, base.getZ() - 12, 0, 22);
             });
             if (ticks == 120) shot(client, "wheel_shop.png");
@@ -323,7 +328,15 @@ public final class CarsSmoke implements ClientModInitializer {
                 look(server, 130, 5.5, 55, 120.5, 2.5, 40);
             });
             if (ticks == 1830) shot(client, "truck_bulk.png");
-            if (ticks == 1835) {
+            if (ticks == 1840) server.execute(() -> look(server, 26, 16, -68, 26, 3, -36));
+            if (ticks == 1910) shot(client, "row_front.png");
+            if (ticks == 1912) server.execute(() -> look(server, 26, 40, -36, 26, 0, -35));
+            if (ticks == 1980) shot(client, "row_top.png");
+            if (ticks == 1982) server.execute(() -> look(server, -9, 4, -43.5, 40, 1, -43.5));
+            if (ticks == 2050) shot(client, "row_belt.png");
+            if (ticks == 2052) server.execute(() -> look(server, 46, 7, -52, 46, 2, -36));
+            if (ticks == 2120) shot(client, "row_assembly.png");
+            if (ticks == 2125) {
                 System.out.println("SMOKE cars ok");
                 System.out.println("SMOKE shots done");
                 client.scheduleStop();
