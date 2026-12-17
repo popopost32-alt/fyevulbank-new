@@ -395,8 +395,8 @@ public final class CarsTest implements FabricGameTest {
         }
     }
 
-    private static net.minecraft.entity.ItemEntity drop(ServerWorld w, BlockPos at) {
-        var item = new net.minecraft.entity.ItemEntity(w, at.getX() + 0.5, at.getY() + 0.6, at.getZ() + 0.5, new ItemStack(Items.COAL));
+    private static net.minecraft.entity.ItemEntity drop(ServerWorld w, BlockPos at, Item kind) {
+        var item = new net.minecraft.entity.ItemEntity(w, at.getX() + 0.5, at.getY() + 0.6, at.getZ() + 0.5, new ItemStack(kind));
         item.setVelocity(Vec3d.ZERO);
         w.spawnEntity(item);
         return item;
@@ -412,15 +412,8 @@ public final class CarsTest implements FabricGameTest {
         var cross = w.getBlockState(o.east(2));
         ctx.assertTrue(cross.get(Conveyor.CROSS) == Conveyor.Cross.LR, "cross " + cross);
         ctx.assertTrue(w.getBlockState(o.east(3)).get(Conveyor.CROSS) == Conveyor.Cross.NONE, "plain belt after the cross");
-        int[] counter = {0};
-        Conveyor.debug = text -> { if (counter[0]++ < 400 && counter[0] > 20) System.out.println("CONVD " + text); };
-        var item = drop(w, o.east(2).north(2));
-        var side = drop(w, o);
-        for (int tick = 10; tick <= 140; tick += 10) {
-            final int at = tick;
-            ctx.runAtTick(tick, () -> System.out.println("CONV cross t=" + at + " item " + (item.getX() - o.getX()) + " "
-                + (item.getZ() - o.getZ()) + " v=" + item.getVelocity() + " side " + (side.getX() - o.getX()) + " " + (side.getZ() - o.getZ())));
-        }
+        var item = drop(w, o.east(2).north(2), Items.COAL);
+        var side = drop(w, o, Items.STICK);
         ctx.waitAndRun(150, () -> {
             ctx.assertTrue(item.getZ() > o.getZ() + 1.2 && Math.abs(item.getX() - (o.getX() + 2.5)) < 0.4,
                 "item goes straight through the cross " + item.getPos());
@@ -442,7 +435,7 @@ public final class CarsTest implements FabricGameTest {
         settle(w, o.add(-1, 0, -3), o.add(4, 0, 1));
         var corner = w.getBlockState(o.east(2));
         ctx.assertTrue(corner.get(Conveyor.FORM) == Conveyor.Form.CURVE_LEFT && !corner.get(Conveyor.BACK), "curve " + corner);
-        var item = drop(w, o);
+        var item = drop(w, o, Items.COAL);
         ctx.waitAndRun(120, () -> {
             ctx.assertTrue(item.getZ() < o.getZ() - 0.8 && Math.abs(item.getX() - (o.getX() + 2.5)) < 0.45,
                 "item turns around the curve " + item.getPos());
@@ -476,9 +469,9 @@ public final class CarsTest implements FabricGameTest {
         put(w, d.east(4), Direction.EAST, Conveyor.Slope.FLAT);
         settle(w, o.add(-1, 0, -1), o.add(6, 3, 6));
         ctx.assertTrue(w.getBlockState(o.east(3).up()).get(Conveyor.BACK), "belt after the ramp is fed from below");
-        var steep = drop(w, o);
-        var gentle = drop(w, g);
-        var down = drop(w, d.up());
+        var steep = drop(w, o, Items.COAL);
+        var gentle = drop(w, g, Items.STICK);
+        var down = drop(w, d.up(), Items.IRON_INGOT);
         ctx.waitAndRun(200, () -> {
             ctx.assertTrue(steep.getX() > o.getX() + 3.3 && steep.getY() > o.getY() + 0.9, "steep ramp " + steep.getPos());
             ctx.assertTrue(gentle.getX() > g.getX() + 3.3 && gentle.getY() > g.getY() + 0.9, "gentle ramp " + gentle.getPos());
