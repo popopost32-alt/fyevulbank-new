@@ -183,6 +183,7 @@ final class CarRenderer extends EntityRenderer<CarEntity> {
                           float steer) {
         boolean truck = car.model().truck();
         solid.add(CarModels.cached("in:" + truck, () -> truck ? CarModels.truckInterior() : CarModels.carInterior()), matrices, light, 1f);
+        solid.add(CarModels.cached("lining:" + truck, () -> truck ? CarModels.truckLining() : CarModels.carLining()), matrices, light, 1f);
         matrices.push();
         matrices.translate(spec.wheelAt[0], spec.wheelAt[1], spec.wheelAt[2]);
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) -spec.wheelTilt));
