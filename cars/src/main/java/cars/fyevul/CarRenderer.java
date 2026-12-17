@@ -108,7 +108,11 @@ final class CarRenderer extends EntityRenderer<CarEntity> {
     }
 
     /** Сидит ли в этой машине тот, кто сейчас смотрит (от первого лица) — тогда видно салон и стёкла прозрачны. */
+    /** Только для проверочных снимков: салон виден снаружи. */
+    static boolean xray;
+
     private static boolean seenFromInside(CarEntity car) {
+        if (xray) return true;
         MinecraftClient client = MinecraftClient.getInstance();
         Entity camera = client.getCameraEntity();
         return camera != null && camera.getVehicle() == car && client.options.getPerspective().isFirstPerson();
