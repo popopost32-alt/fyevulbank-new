@@ -412,6 +412,8 @@ public final class CarsTest implements FabricGameTest {
         var cross = w.getBlockState(o.east(2));
         ctx.assertTrue(cross.get(Conveyor.CROSS) == Conveyor.Cross.LR, "cross " + cross);
         ctx.assertTrue(w.getBlockState(o.east(3)).get(Conveyor.CROSS) == Conveyor.Cross.NONE, "plain belt after the cross");
+        int[] counter = {0};
+        Conveyor.debug = text -> { if (counter[0]++ < 400 && counter[0] > 20) System.out.println("CONVD " + text); };
         var item = drop(w, o.east(2).north(2));
         var side = drop(w, o);
         for (int tick = 10; tick <= 140; tick += 10) {
