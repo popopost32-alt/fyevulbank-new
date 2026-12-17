@@ -117,6 +117,12 @@ final class Mesh {
         }
     }
 
+    /** Меняет высоту точек: y → base + y·k (подгонка салона под кузов). */
+    Mesh squash(double base, double k) {
+        for (Quad q : quads) for (int i = 0; i < 4; i++) q.p()[i * 3 + 1] = (float) (base + q.p()[i * 3 + 1] * k);
+        return this;
+    }
+
     Mesh add(Mesh other) {
         quads.addAll(other.quads);
         return this;
