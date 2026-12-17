@@ -10,7 +10,7 @@ import net.minecraft.block.Blocks;
 final class Plans {
     private final Map<Cell, Block> p = new LinkedHashMap<>();
 
-    private void set(int u, int h, int v, Block block) { p.put(new Cell(u, h, v), block); }
+    private void set(int u, int h, int v, Block block) { p.put(new Cell(u, h, v + dv), block); }
 
     private void box(int u0, int h0, int v0, int u1, int h1, int v1, Block block) {
         for (int u = u0; u <= u1; u++) {
@@ -47,40 +47,70 @@ final class Plans {
         }
     }
 
-    /** Пол с жёлтой каймой и низкой стойкой по бокам от пульта. */
-    private void hall(int halfWidth, int depth) {
-        box(-halfWidth, 0, 0, halfWidth, 0, depth, Blocks.GRAY_CONCRETE);
-        box(-halfWidth, 0, 0, halfWidth, 0, 0, Blocks.YELLOW_CONCRETE);
-        box(-halfWidth, 0, depth, halfWidth, 0, depth, Blocks.YELLOW_CONCRETE);
-        box(-halfWidth, 0, 0, -halfWidth, 0, depth, Blocks.YELLOW_CONCRETE);
-        box(halfWidth, 0, 0, halfWidth, 0, depth, Blocks.YELLOW_CONCRETE);
-        box(-halfWidth, 1, 0, -2, 1, 0, Blocks.SMOOTH_STONE);
-        box(2, 1, 0, halfWidth, 1, 0, Blocks.SMOOTH_STONE);
-    }
+    /** Размеры цеха одинаковы у всех станков: ширина 13, длина 19, стены только сзади, крыша на высоте 10. */
+    static final int HW = 6, DEPTH = 18, TOP = 9;
 
-    /** Стены с окнами и цветной полосой, портал спереди. */
-    private void shell(int halfWidth, int depth, int top, Block accent) {
-        for (int u : new int[] {-halfWidth, halfWidth}) {
-            box(u, 1, 1, u, top, depth, Blocks.LIGHT_GRAY_CONCRETE);
-            for (int v = 2; v < depth; v++) {
-                if (v % 4 != 0) box(u, 3, v, u, Math.min(4, top - 2), v, Blocks.LIGHT_BLUE_STAINED_GLASS);
+    /** Сдвиг содержимого вглубь: первые три ряда от пульта — проход с главной лентой. */
+    private int dv;
+
+    /** Пол, задняя стена, колонны, балки и крыша; боковых стен нет — соседние цехи сливаются. */
+    private void module(Block accent) {
+        int saved = dv;
+        dv = 0;
+        box(-HW, 0, 0, HW, 0, DEPTH, Blocks.GRAY_CONCRETE);
+        box(-HW, 0, 0, HW, 0, 0, Blocks.YELLOW_CONCRETE);
+        box(-HW, 0, DEPTH, HW, 0, DEPTH, Blocks.YELLOW_CONCRETE);
+        box(-HW, 1, 0, -2, 1, 0, Blocks.SMOOTH_STONE);                       // низкая стойка перед пультом
+        box(2, 1, 0, HW, 1, 0, Blocks.SMOOTH_STONE);
+        for (int u : new int[] {-HW, HW}) {
+            for (int v : new int[] {6, 12}) {                                 // колонны (не на ленте)
+                box(u, 1, v, u, TOP, v, Blocks.LIGHT_GRAY_CONCRETE);
+                set(u, TOP + 1, v, Blocks.SEA_LANTERN);
             }
-            box(u, top, 1, u, top, depth, accent);
+            box(u, TOP, 1, u, TOP, DEPTH, accent);                            // боковая балка
         }
-        box(-halfWidth, 1, depth, halfWidth, top, depth, Blocks.LIGHT_GRAY_CONCRETE);
-        box(-halfWidth + 2, 3, depth, halfWidth - 2, Math.min(4, top - 2), depth, Blocks.LIGHT_BLUE_STAINED_GLASS);
-        box(-halfWidth, top, depth, halfWidth, top, depth, accent);
-        box(-halfWidth, top - 1, 0, halfWidth, top, 0, accent);   // портал спереди
+        box(-HW, 1, DEPTH, HW, TOP, DEPTH, Blocks.LIGHT_GRAY_CONCRETE);       // задняя стена
+        box(-HW + 2, 3, DEPTH, HW - 2, 4, DEPTH, Blocks.LIGHT_BLUE_STAINED_GLASS);
+        box(-HW, TOP, DEPTH, HW, TOP, DEPTH, accent);
+        box(-HW, TOP - 1, 0, HW, TOP, 0, accent);                             // портал спереди
+        box(-HW, TOP + 1, 0, HW, TOP + 1, DEPTH, Blocks.GRAY_CONCRETE);       // крыша
+        box(-1, TOP + 1, 2, 1, TOP + 1, DEPTH - 1, Blocks.LIGHT_BLUE_STAINED_GLASS);
+        for (int v = 3; v < DEPTH; v += 4) {
+            set(-3, TOP + 1, v, Blocks.SEA_LANTERN);
+            set(3, TOP + 1, v, Blocks.SEA_LANTERN);
+        }
+        dv = saved;
     }
 
-    /** Крыша со световым фонарём и лампами. */
-    private void roof(int halfWidth, int depth, int top) {
-        box(-halfWidth, top + 1, 0, halfWidth, top + 1, depth, Blocks.GRAY_CONCRETE);
-        box(-1, top + 1, 2, 1, top + 1, depth - 1, Blocks.LIGHT_BLUE_STAINED_GLASS);
-        for (int v = 3; v < depth; v += 4) {
-            set(-2, top + 1, v, Blocks.SEA_LANTERN);
-            set(2, top + 1, v, Blocks.SEA_LANTERN);
+    /** Лента вдоль u (декор): тёмное полотно из чередующихся блоков, по краям низкие борта. */
+    private void beltU(int u0, int u1, int v, boolean rails) {
+        int saved = dv;
+        dv = 0;
+        for (int u = Math.min(u0, u1); u <= Math.max(u0, u1); u++) {
+            set(u, 1, v, u % 2 == 0 ? Blocks.BLACK_CONCRETE : Blocks.GRAY_CONCRETE);
+            if (rails) {
+                set(u, 1, v - 1, Blocks.SMOOTH_STONE_SLAB);
+                set(u, 1, v + 1, Blocks.SMOOTH_STONE_SLAB);
+            }
         }
+        dv = saved;
+    }
+
+    /** Лента вдоль v (декор). */
+    private void beltV(int u, int v0, int v1) {
+        int saved = dv;
+        dv = 0;
+        for (int v = Math.min(v0, v1); v <= Math.max(v0, v1); v++) {
+            set(u, 1, v, v % 2 == 0 ? Blocks.BLACK_CONCRETE : Blocks.GRAY_CONCRETE);
+        }
+        dv = saved;
+    }
+
+    /** Одинаковая у всех станков обвязка: боковые ветки, потом главная лента через весь цех (из края в край). */
+    private void belts() {
+        beltV(-5, 3, DEPTH - 2);
+        beltV(5, 3, DEPTH - 2);
+        beltU(-HW, HW, 2, true);
     }
 
     /** Рама из четырёх стоек и балок сверху. */
@@ -99,8 +129,9 @@ final class Plans {
     /** Колёсный цех: пресс-вулканизатор, стопки дисков и резины. */
     static Map<Cell, Block> wheel() {
         Plans b = new Plans();
-        b.hall(4, 9);
-        b.shell(4, 9, 7, Blocks.ORANGE_CONCRETE);
+        b.module(Blocks.ORANGE_CONCRETE);
+        b.belts();
+        b.dv = 3;
         b.gantry(4, 2, 9, 7);
         b.box(-1, 1, 4, 1, 2, 7, Blocks.BLACK_CONCRETE);          // станина пресса
         b.ring(0, 6, 0.9, 1.7, 3, Blocks.BLACK_CONCRETE);         // шина в форме
@@ -116,15 +147,17 @@ final class Plans {
         b.box(3, 1, 2, 4, 2, 3, Blocks.BLACK_CONCRETE);           // кипы резины
         b.tires(3, 7, 1, 3, Blocks.BLACK_CONCRETE);               // готовые колёса
         b.box(2, 1, 4, 2, 1, 5, Blocks.POLISHED_BLACKSTONE);      // рольганг
-        b.roof(4, 9, 7);
         return b.p;
     }
 
     /** Кузовной цех: штамповочный пресс с матрицей и роботом. */
     static Map<Cell, Block> body() {
         Plans b = new Plans();
-        b.hall(5, 11);
-        b.shell(5, 11, 8, Blocks.LIGHT_BLUE_CONCRETE);
+        b.module(Blocks.LIGHT_BLUE_CONCRETE);
+        b.belts();
+        b.beltU(-5, -4, 4, false);                                 // ветка к листам
+        b.beltU(4, 5, 5, false);                                   // ветка от готовых кузовов
+        b.dv = 3;
         b.gantry(4, 3, 10, 8);
         b.box(-3, 1, 5, 3, 2, 9, Blocks.BLACK_CONCRETE);          // стол пресса
         b.box(-2, 3, 6, 2, 3, 8, Blocks.LIGHT_GRAY_CONCRETE);     // лист в матрице
@@ -140,16 +173,15 @@ final class Plans {
         b.box(4, 1, 6, 4, 3, 6, Blocks.ORANGE_CONCRETE);          // робот-манипулятор
         b.line(4, 4, 6, 3, 5, 8, Blocks.ORANGE_CONCRETE);
         b.set(3, 5, 8, Blocks.BLACK_CONCRETE);
-        b.box(-4, 1, 6, -4, 1, 9, Blocks.POLISHED_BLACKSTONE);    // конвейер подачи
-        b.roof(5, 11, 8);
         return b.p;
     }
 
     /** Прицепной цех: стапель для рамы и сварочные роботы. */
     static Map<Cell, Block> trailer() {
         Plans b = new Plans();
-        b.hall(4, 15);
-        b.shell(4, 15, 6, Blocks.LIME_CONCRETE);
+        b.module(Blocks.LIME_CONCRETE);
+        b.belts();
+        b.dv = 3;
         b.gantry(4, 3, 14, 6);
         b.box(-2, 1, 4, -2, 1, 13, Blocks.IRON_BLOCK);            // стапель: лонжероны
         b.box(2, 1, 4, 2, 1, 13, Blocks.IRON_BLOCK);
@@ -163,15 +195,15 @@ final class Plans {
         }
         b.box(-4, 1, 11, -3, 2, 12, Blocks.IRON_BLOCK);           // пачки прутков
         b.box(3, 1, 11, 4, 2, 12, Blocks.SMOOTH_STONE);           // листы
-        b.roof(4, 15, 6);
         return b.p;
     }
 
     /** Моторный цех: стенд сборки двигателя, станок расточки, склад угля и топливный бак. */
     static Map<Cell, Block> engine() {
         Plans b = new Plans();
-        b.hall(4, 11);
-        b.shell(4, 11, 7, Blocks.RED_CONCRETE);
+        b.module(Blocks.RED_CONCRETE);
+        b.belts();
+        b.dv = 3;
         b.gantry(4, 3, 10, 7);
         b.box(-2, 1, 5, 2, 1, 8, Blocks.BLACK_CONCRETE);          // стенд
         b.box(-1, 2, 5, 1, 3, 8, Blocks.IRON_BLOCK);              // блок цилиндров
@@ -197,33 +229,30 @@ final class Plans {
         b.box(3, 3, 7, 4, 3, 9, Blocks.BLACK_CONCRETE);
         b.box(-4, 1, 8, -3, 2, 10, Blocks.SMOOTH_STONE);          // готовые двигатели
         b.box(-4, 3, 8, -3, 3, 10, Blocks.LIGHT_GRAY_CONCRETE);
-        b.roof(4, 11, 7);
         return b.p;
     }
 
-    /** Сборочный цех: мостовой кран над площадкой сборки. */
+    /** Сборочный цех: мостовой кран над площадкой сборки; главная лента приходит от соседних цехов. */
     static Map<Cell, Block> assembly() {
         Plans b = new Plans();
-        b.hall(6, 14);
-        b.shell(6, 14, 11, Blocks.YELLOW_CONCRETE);
+        b.module(Blocks.YELLOW_CONCRETE);
+        b.beltU(-HW, HW, 2, true);                                // главная лента из соседних цехов
+        b.beltV(0, 3, 6);                                         // ветка прямо к площадке сборки
+        b.beltV(-3, 3, 8);                                        // к складу колёс и кузовов
+        b.beltV(3, 3, 9);                                         // к складу прицепов
+        b.dv = 3;
         b.box(-3, 0, 4, 3, 0, 4, Blocks.WHITE_CONCRETE);          // разметка площадки
         b.box(-3, 0, 12, 3, 0, 12, Blocks.WHITE_CONCRETE);
         b.box(-3, 0, 4, -3, 0, 12, Blocks.WHITE_CONCRETE);
         b.box(3, 0, 4, 3, 0, 12, Blocks.WHITE_CONCRETE);
-        for (int uu : new int[] {-6, 6}) {                        // колонны и подкрановые пути
-            for (int vv : new int[] {2, 14}) {
-                b.box(uu, 1, vv, uu, 10, vv, Blocks.IRON_BLOCK);
-                b.set(uu, 11, vv, Blocks.SEA_LANTERN);
-            }
-            b.box(uu, 10, 2, uu, 10, 14, Blocks.YELLOW_CONCRETE);
-        }
-        b.box(-6, 10, 8, 6, 10, 8, Blocks.IRON_BLOCK);            // мост крана
-        b.box(-6, 11, 8, 6, 11, 8, Blocks.YELLOW_CONCRETE);
-        b.set(0, 10, 9, Blocks.BLACK_CONCRETE);                   // тележка
-        b.set(0, 9, 8, Blocks.CHAIN);
-        b.set(0, 8, 8, Blocks.CHAIN);
+        for (int uu : new int[] {-6, 6}) b.box(uu, 8, 2, uu, 8, 14, Blocks.YELLOW_CONCRETE);   // подкрановые пути
+        b.box(-6, 8, 8, 6, 8, 8, Blocks.IRON_BLOCK);              // мост крана
+        b.box(-6, 9, 8, 6, 9, 8, Blocks.YELLOW_CONCRETE);
+        b.set(0, 9, 9, Blocks.BLACK_CONCRETE);                    // тележка
         b.set(0, 7, 8, Blocks.CHAIN);
-        b.set(0, 6, 8, Blocks.HOPPER);                            // крюк
+        b.set(0, 6, 8, Blocks.CHAIN);
+        b.set(0, 5, 8, Blocks.CHAIN);
+        b.set(0, 4, 8, Blocks.HOPPER);                            // крюк
         b.box(-1, 1, 6, 1, 1, 6, Blocks.BLACK_CONCRETE);          // машина на сборке: колёса
         b.box(-1, 1, 10, 1, 1, 10, Blocks.BLACK_CONCRETE);
         b.box(-1, 2, 6, 1, 2, 10, Blocks.WHITE_CONCRETE);         // кузов
@@ -233,7 +262,6 @@ final class Plans {
         b.box(-5, 3, 8, -4, 3, 11, Blocks.LIGHT_BLUE_STAINED_GLASS);
         b.box(4, 1, 6, 5, 1, 12, Blocks.IRON_BLOCK);              // склад прицепов
         b.box(4, 2, 6, 5, 2, 12, Blocks.LIGHT_GRAY_CONCRETE);
-        b.roof(6, 14, 11);
         return b.p;
     }
 }
