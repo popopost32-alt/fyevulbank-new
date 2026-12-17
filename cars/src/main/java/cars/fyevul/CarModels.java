@@ -13,8 +13,8 @@ final class CarModels {
 
     // Тона для умножения на текстуры (текстуры светлые или серые).
     static final int WHITE = 0xffffff, STEEL = 0xb4b8c0, BLACKISH = 0x6a6a6e, DASH = 0x5a5c62, CARD = 0x74777f,
-        SEAT = 0x8a6f52, SEAT_TRUCK = 0x56677f, CARPET_TONE = 0x54565c, LINER = 0xd8d4c8, GLASS_TINT = 0xffffff,
-        HEAD = 0xfff4c0, TAIL = 0xd01818, AMBER = 0xff9a1a, REVERSE = 0xf0f0f0, RIM = 0xd6dae0, ORANGE = 0xff8a00, LINING = 0xc8c2b2;
+        SEAT = 0x8a6f52, SEAT_TRUCK = 0x56677f, CARPET_TONE = 0x54565c, LINER = 0xfaf6ea, GLASS_TINT = 0xffffff,
+        HEAD = 0xfff4c0, TAIL = 0xd01818, AMBER = 0xff9a1a, REVERSE = 0xf0f0f0, RIM = 0xd6dae0, ORANGE = 0xff8a00, LINING = 0xf4f0e4;
 
     private static final Map<String, Mesh> CACHE = new HashMap<>();
 
@@ -222,8 +222,6 @@ final class CarModels {
             m.box(s * 1.08, 0.82, 0.55, s * 1.12, 0.9, 0.8, Mesh.CHROME, 0xc0c0c0);            // ручка
             m.box(s * 1.08, 0.84, -0.1, s * 1.12, 0.88, 0.1, Mesh.CHROME, 0xc0c0c0);           // стеклоподъёмник
             m.box(s * 1.1, 0.3, -0.4, s * 1.14, 0.55, 0.5, Mesh.GRILLE, 0x909090);           // динамик
-            m.box(s * 1.28, 1.0, -0.66, s * 1.4, 1.88, -0.5, PL, BLACKISH);                   // обивка стойки B
-            m.box(s * 1.18, 1.0, 0.95, s * 1.4, 1.88, 1.0, PL, BLACKISH);
         }
         // передние кресла
         for (double x : new double[] {0.6, -0.6}) {
@@ -392,8 +390,8 @@ final class CarModels {
             m.box(s * 1.32, 1.95, 1.4, s * 1.36, 2.02, 1.85, Mesh.CHROME, 0xc0c0c0);
             m.box(s * 1.32, 2.2, 1.5, s * 1.36, 2.26, 1.62, Mesh.CHROME, 0xc0c0c0);
             m.box(s * 1.32, 1.3, 1.2, s * 1.38, 1.7, 2.2, F, 0x4a4d54);                        // карман
-            m.box(s * 1.2, 2.35, 0.74, s * 1.45, 3.7, 0.84, PL, BLACKISH);                     // обивка у спальника
-            m.box(s * 1.38, 2.35, 1.2, s * 1.45, 3.7, 1.3, PL, BLACKISH);
+            m.box(s * 1.2, 2.35, 0.74, s * 1.45, 3.7, 0.84, F, LINING);                     // обивка у спальника
+            m.box(s * 1.36, 2.35, 1.2, s * 1.42, 3.7, 1.3, F, LINING);
         }
         for (double x : new double[] {0.6, -0.6}) {
             m.box(x - 0.4, 1.2, 1.0, x + 0.4, 1.5, 1.72, F, SEAT_TRUCK);
