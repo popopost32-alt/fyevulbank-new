@@ -1,0 +1,1 @@
+{"variants": {"facing=north": {"model": "fyevulpass:block/mayor", "y": 0}, "facing=east": {"model": "fyevulpass:block/mayor", "y": 90}, "facing=south": {"model": "fyevulpass:block/mayor", "y": 180}, "facing=west": {"model": "fyevulpass:block/mayor", "y": 270}}}

@@ -28,3 +28,14 @@ jobs:
             echo "SHOT $(basename "$f" .png) BEGIN"; base64 -w 400 shot.jpg; echo "SHOT END"
           done
           ! grep -E '(Unable to load model|Missing textures|Exception).*fyevulcars' cars.log
+      - name: passport client
+        run: |
+          timeout 900 xvfb-run -a bash ./gradlew -p passport runClient --no-daemon > pass.log 2>&1 || true
+          grep -nE 'SMOKE|fyevulpass|Unreported|Crash|Exception' pass.log | head -40 || true
+          grep -q 'SMOKE pass done' pass.log
+          for f in passport/run/screenshots/*.png; do
+            python3 -c "import sys; from PIL import Image; im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((1000,1000)); im.save('shot.jpg', quality=72)" "$f"
+            echo "SHOT $(basename "$f" .png) BEGIN"; base64 -w 400 shot.jpg; echo "SHOT END"
+          done
+          ! grep -E '(Unable to load model|Missing textures|Exception).*fyevulpass' pass.log
+          ! grep 'SMOKE FAIL' pass.log
