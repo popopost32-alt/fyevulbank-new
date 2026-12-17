@@ -355,7 +355,42 @@ public final class CarsSmoke implements ClientModInitializer {
             if (ticks == 2200) shot(client, "conv_top.png");
             if (ticks == 2202) server.execute(() -> look(server, 88, 3, 18, 93.5, 0, 12));
             if (ticks == 2270) shot(client, "conv_side.png");
-            if (ticks == 2275) {
+            if (ticks == 2126) server.execute(() -> {
+                var w = server.getPlayerManager().getPlayerList().get(0).getServerWorld();
+                BlockPos o = base.add(90, 0, 30);
+                for (BlockPos p : BlockPos.iterate(o.add(-2, 0, -2), o.add(12, 6, 14))) w.setBlockState(p, net.minecraft.block.Blocks.AIR.getDefaultState(), 2);
+                for (BlockPos p : BlockPos.iterate(o.add(-2, -1, -2), o.add(12, -1, 14))) w.setBlockState(p, net.minecraft.block.Blocks.GRASS_BLOCK.getDefaultState(), 2);
+                java.util.List<BlockPos> all = new java.util.ArrayList<>();
+                java.util.function.BiConsumer<BlockPos, Object[]> put = (p, v) -> {
+                    all.add(p);
+                    w.setBlockState(p, Cars.CONVEYOR.getDefaultState().with(Conveyor.FACING, (Direction) v[0]).with(Conveyor.SLOPE, (Conveyor.Slope) v[1]), 3);
+                };
+                Conveyor.Slope F = Conveyor.Slope.FLAT;
+                Direction E = Direction.EAST, S = Direction.SOUTH, W = Direction.WEST;
+                put.accept(o, new Object[] {E, F}); put.accept(o.east(1), new Object[] {E, F});
+                put.accept(o.east(2), new Object[] {E, Conveyor.Slope.UP});
+                put.accept(o.east(3).up(), new Object[] {E, F}); put.accept(o.east(4).up(), new Object[] {E, F});
+                put.accept(o.east(5), new Object[] {E, Conveyor.Slope.DOWN_HIGH});
+                put.accept(o.east(6), new Object[] {E, Conveyor.Slope.DOWN_LOW});
+                put.accept(o.east(7), new Object[] {E, F}); put.accept(o.east(8), new Object[] {E, F});
+                BlockPos u = o.south(4);
+                for (int i = 0; i <= 2; i++) put.accept(u.east(i), new Object[] {E, F});
+                put.accept(u.east(3), new Object[] {S, F}); put.accept(u.east(3).south(1), new Object[] {S, F});
+                put.accept(u.east(3).south(2), new Object[] {W, F}); put.accept(u.east(2).south(2), new Object[] {W, F});
+                put.accept(u.east(1).south(2), new Object[] {W, F});
+                BlockPos c = o.south(10);
+                for (int i = 0; i <= 6; i++) put.accept(c.east(i), new Object[] {E, F});
+                for (int z = -2; z <= 2; z++) if (z != 0) put.accept(c.east(3).south(z), new Object[] {S, F});
+                for (int pass = 0; pass < 2; pass++) for (BlockPos p : all) w.setBlockState(p, Conveyor.shaped(w, p, w.getBlockState(p)), 2);
+                for (int i = 0; i < 2; i++) w.spawnEntity(new net.minecraft.entity.ItemEntity(w, o.getX() + 0.5 + i * 0.6, o.getY() + 0.6, o.getZ() + 0.5, new ItemStack(net.minecraft.item.Items.COAL)));
+            });
+            if (ticks == 2272) server.execute(() -> look(server, 94, 16, 41, 94.5, 0, 41.5));
+            if (ticks == 2340) shot(client, "conv2_top.png");
+            if (ticks == 2342) server.execute(() -> look(server, 86, 5, 48, 93, 1, 36));
+            if (ticks == 2410) shot(client, "conv2_side.png");
+            if (ticks == 2412) server.execute(() -> look(server, 96, 3, 28, 93.5, 1, 31));
+            if (ticks == 2480) shot(client, "conv2_ramp.png");
+            if (ticks == 2485) {
                 System.out.println("SMOKE cars ok");
                 System.out.println("SMOKE shots done");
                 client.scheduleStop();

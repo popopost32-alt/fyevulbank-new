@@ -382,4 +382,101 @@ public final class CarsTest implements FabricGameTest {
             ctx.complete();
         });
     }
+
+    private static void put(ServerWorld w, BlockPos at, Direction facing, Conveyor.Slope slope) {
+        w.setBlockState(at, Cars.CONVEYOR.getDefaultState().with(Conveyor.FACING, facing).with(Conveyor.SLOPE, slope), 3);
+    }
+
+    private static void settle(ServerWorld w, BlockPos from, BlockPos to) {
+        for (int pass = 0; pass < 2; pass++) {
+            for (BlockPos p : BlockPos.iterate(from, to)) {
+                if (w.getBlockState(p).getBlock() instanceof Conveyor) w.setBlockState(p, Conveyor.shaped(w, p, w.getBlockState(p)), 2);
+            }
+        }
+    }
+
+    private static net.minecraft.entity.ItemEntity drop(ServerWorld w, BlockPos at) {
+        var item = new net.minecraft.entity.ItemEntity(w, at.getX() + 0.5, at.getY() + 0.6, at.getZ() + 0.5, new ItemStack(Items.COAL));
+        item.setVelocity(Vec3d.ZERO);
+        w.spawnEntity(item);
+        return item;
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "cars", tickLimit = 260)
+    public void conveyorCross(TestContext ctx) {
+        ServerWorld w = ctx.getWorld();
+        BlockPos o = ctx.getAbsolutePos(new BlockPos(1, 2, 3));
+        for (int i = 0; i < 6; i++) put(w, o.east(i), Direction.EAST, Conveyor.Slope.FLAT);
+        for (int z = -2; z <= 2; z++) if (z != 0) put(w, o.east(2).south(z), Direction.SOUTH, Conveyor.Slope.FLAT);
+        settle(w, o.add(-1, 0, -3), o.add(7, 0, 3));
+        var cross = w.getBlockState(o.east(2));
+        ctx.assertTrue(cross.get(Conveyor.CROSS) == Conveyor.Cross.LR, "cross " + cross);
+        ctx.assertTrue(w.getBlockState(o.east(3)).get(Conveyor.CROSS) == Conveyor.Cross.NONE, "plain belt after the cross");
+        var item = drop(w, o.east(2).north(2));
+        var side = drop(w, o);
+        ctx.waitAndRun(150, () -> {
+            ctx.assertTrue(item.getZ() > o.getZ() + 1.2 && Math.abs(item.getX() - (o.getX() + 2.5)) < 0.4,
+                "item goes straight through the cross " + item.getPos());
+            ctx.assertTrue(side.getX() > o.getX() + 3.2 && Math.abs(side.getZ() - (o.getZ() + 0.5)) < 0.4,
+                "other line goes through too " + side.getPos());
+            ctx.complete();
+        });
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "cars", tickLimit = 200)
+    public void conveyorCurve(TestContext ctx) {
+        ServerWorld w = ctx.getWorld();
+        BlockPos o = ctx.getAbsolutePos(new BlockPos(1, 2, 5));
+        put(w, o, Direction.EAST, Conveyor.Slope.FLAT);
+        put(w, o.east(1), Direction.EAST, Conveyor.Slope.FLAT);
+        put(w, o.east(2), Direction.NORTH, Conveyor.Slope.FLAT);
+        put(w, o.east(2).north(1), Direction.NORTH, Conveyor.Slope.FLAT);
+        put(w, o.east(2).north(2), Direction.NORTH, Conveyor.Slope.FLAT);
+        settle(w, o.add(-1, 0, -3), o.add(4, 0, 1));
+        var corner = w.getBlockState(o.east(2));
+        ctx.assertTrue(corner.get(Conveyor.FORM) == Conveyor.Form.CURVE_LEFT && !corner.get(Conveyor.BACK), "curve " + corner);
+        var item = drop(w, o);
+        ctx.waitAndRun(120, () -> {
+            ctx.assertTrue(item.getZ() < o.getZ() - 0.8 && Math.abs(item.getX() - (o.getX() + 2.5)) < 0.45,
+                "item turns around the curve " + item.getPos());
+            ctx.complete();
+        });
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "cars", tickLimit = 260)
+    public void conveyorSlopes(TestContext ctx) {
+        ServerWorld w = ctx.getWorld();
+        BlockPos o = ctx.getAbsolutePos(new BlockPos(1, 2, 1));
+        // крутой подъём
+        put(w, o, Direction.EAST, Conveyor.Slope.FLAT);
+        put(w, o.east(1), Direction.EAST, Conveyor.Slope.FLAT);
+        put(w, o.east(2), Direction.EAST, Conveyor.Slope.UP);
+        put(w, o.east(3).up(), Direction.EAST, Conveyor.Slope.FLAT);
+        put(w, o.east(4).up(), Direction.EAST, Conveyor.Slope.FLAT);
+        // пологий подъём на два блока
+        BlockPos g = o.south(2);
+        put(w, g, Direction.EAST, Conveyor.Slope.FLAT);
+        put(w, g.east(1), Direction.EAST, Conveyor.Slope.UP_LOW);
+        put(w, g.east(2), Direction.EAST, Conveyor.Slope.UP_HIGH);
+        put(w, g.east(3).up(), Direction.EAST, Conveyor.Slope.FLAT);
+        put(w, g.east(4).up(), Direction.EAST, Conveyor.Slope.FLAT);
+        // спуск
+        BlockPos d = o.south(4);
+        put(w, d.up(), Direction.EAST, Conveyor.Slope.FLAT);
+        put(w, d.east(1).up(), Direction.EAST, Conveyor.Slope.FLAT);
+        put(w, d.east(2), Direction.EAST, Conveyor.Slope.DOWN);
+        put(w, d.east(3), Direction.EAST, Conveyor.Slope.FLAT);
+        put(w, d.east(4), Direction.EAST, Conveyor.Slope.FLAT);
+        settle(w, o.add(-1, 0, -1), o.add(6, 3, 6));
+        ctx.assertTrue(w.getBlockState(o.east(3).up()).get(Conveyor.BACK), "belt after the ramp is fed from below");
+        var steep = drop(w, o);
+        var gentle = drop(w, g);
+        var down = drop(w, d.up());
+        ctx.waitAndRun(200, () -> {
+            ctx.assertTrue(steep.getX() > o.getX() + 3.3 && steep.getY() > o.getY() + 0.9, "steep ramp " + steep.getPos());
+            ctx.assertTrue(gentle.getX() > g.getX() + 3.3 && gentle.getY() > g.getY() + 0.9, "gentle ramp " + gentle.getPos());
+            ctx.assertTrue(down.getX() > d.getX() + 3.3 && down.getY() < d.getY() + 0.6, "down ramp " + down.getPos());
+            ctx.complete();
+        });
+    }
 }
