@@ -9,6 +9,9 @@ import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.block.AbstractBlock;
+import net.minecraft.sound.BlockSoundGroup;
+import net.minecraft.item.BlockItem;
+import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.entity.EntityType;
@@ -74,6 +77,10 @@ public final class Cars implements ModInitializer {
                 .luminance(state -> state.get(Station.LIT) ? 12 : 0)));
     }
 
+    static final Block CONVEYOR = Registry.register(Registries.BLOCK, id("conveyor"), new Conveyor(
+        AbstractBlock.Settings.copy(Blocks.IRON_BLOCK).strength(1.0f).nonOpaque().sounds(BlockSoundGroup.METAL)));
+    static final Item CONVEYOR_ITEM = item("conveyor", new BlockItem(CONVEYOR, new Item.Settings()));
+
     static final Station.Core WHEEL_SHOP = core(Station.Kind.WHEEL);
     static final Station.Core BODY_SHOP = core(Station.Kind.BODY);
     static final Station.Core TRAILER_SHOP = core(Station.Kind.TRAILER);
@@ -110,6 +117,7 @@ public final class Cars implements ModInitializer {
             .displayName(Text.translatable("itemGroup.fyevulcars"))
             .icon(() -> new ItemStack(CAR))
             .entries((context, entries) -> {
+                entries.add(CONVEYOR_ITEM);
                 entries.add(WHEEL_SHOP_ITEM);
                 entries.add(BODY_SHOP_ITEM);
                 entries.add(TRAILER_SHOP_ITEM);
