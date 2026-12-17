@@ -101,7 +101,8 @@ final class PassportScreen extends Screen {
     }
 
     private void drawMain(DrawContext c, int x, int y) {
-        int px = x + 14, py = y + 46;
+        field(c, x + 14, y + 40, "Имя", data.getString("name"));
+        int px = x + 14, py = y + 62;
         c.fill(px - 1, py - 1, px + 57, py + 69, 0xff6b6759);
         c.fill(px, py, px + 56, py + 68, 0xffd5cdb4);
         PlayerListEntry entry = null;
@@ -114,26 +115,26 @@ final class PassportScreen extends Screen {
             // нет владельца — пустая рамка
         }
         if (entry != null) {
-            PlayerSkinDrawer.draw(c, entry.getSkinTextures(), px + 4, py + 6, 48);
+            PlayerSkinDrawer.draw(c, entry.getSkinTextures(), px + 4, py + 10, 48);
         } else {
             c.drawCenteredTextWithShadow(textRenderer, Text.literal("ФОТО"), px + 28, py + 30, 0xff8a8576);
         }
         int tx = x + 78;
-        field(c, tx, py, "Имя", data.getString("name"));
-        field(c, tx, py + 17, "Пол", data.getBoolean("female") ? "женский" : "мужской");
-        field(c, tx, py + 34, "Возраст", String.valueOf(data.getInt("age")));
-        field(c, tx, py + 51, "Номер", data.getString("number"));
-        field(c, x + 14, py + 78, "Выдан", "день " + (data.getLong("day") + 1) + " от основания");
-        field(c, x + 14, py + 95, "Орган", "Мэрия Фьевулстана");
-        c.fill(x + 14, py + 128, x + W - 14, py + 129, INK);
-        c.drawText(textRenderer, Text.literal("Подпись"), x + 14, py + 132, FAINT, false);
-        c.drawText(textRenderer, Text.literal("§o" + data.getString("name")), x + 62, py + 132, 0xff1c3b8f, false);
+        field(c, tx, py, "Пол", data.getBoolean("female") ? "женский" : "мужской");
+        field(c, tx, py + 19, "Возраст", String.valueOf(data.getInt("age")));
+        field(c, tx, py + 38, "Номер", data.getString("number"));
+        field(c, tx, py + 57, "Выдан", "день " + (data.getLong("day") + 1));
+        field(c, x + 14, y + 138, "Орган выдачи", "Мэрия Фьевулстана");
+        c.fill(x + 14, y + 160, x + W - 14, y + 161, INK);
+        c.drawText(textRenderer, Text.literal("Подпись"), x + 14, y + 164, FAINT, false);
+        c.drawText(textRenderer, Text.literal("§o" + data.getString("name")), x + 62, y + 164, 0xff1c3b8f, false);
     }
 
     private void field(DrawContext c, int x, int y, String label, String value) {
         c.drawText(textRenderer, Text.literal(label), x, y, FAINT, false);
-        var lines = textRenderer.wrapLines(Text.literal(value), W - (x - left()) - 14);
-        c.drawText(textRenderer, lines.isEmpty() ? Text.literal("—").asOrderedText() : lines.get(0), x, y + 8, INK, false);
+        int room = W - (x - left()) - 14;
+        String shown = value.isEmpty() ? "—" : textRenderer.trimToWidth(value, room);
+        c.drawText(textRenderer, Text.literal(shown), x, y + 10, INK, false);
     }
 
     private void drawRecords(DrawContext c, int x, int y, Docs.Page page) {

@@ -108,8 +108,8 @@ final class MayorScreen extends Screen {
             var lines = textRenderer.wrapLines(Text.literal(message), W - 28);
             for (int i = 0; i < lines.size() && i < 3; i++) c.drawText(textRenderer, lines.get(i), x + 14, y + 108 + i * 9, messageColor, false);
         }
-        c.drawText(textRenderer, Text.literal("Паспорт выдаётся один раз. Потеряете — выдадут дубликат."),
-            x + 14, y + 158, 0xff6d7a8c, false);
+        var note = textRenderer.wrapLines(Text.literal("Паспорт выдаётся один раз. Потеряете — выдадут дубликат."), W - 28);
+        for (int i = 0; i < note.size() && i < 2; i++) c.drawText(textRenderer, note.get(i), x + 14, y + 154 + i * 10, 0xff6d7a8c, false);
     }
 
     @Override public boolean shouldPause() { return false; }
