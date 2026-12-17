@@ -228,56 +228,102 @@ public final class CarsSmoke implements ClientModInitializer {
             if (ticks == 995) client.execute(() -> client.player.setPitch(40));
             if (ticks == 1020) shot(client, "car_dash.png");
             if (ticks == 1022) client.execute(() -> {
+                client.player.setYaw(-65);
+                client.player.setPitch(8);
+            });
+            if (ticks == 1035) shot(client, "car_side.png");
+            if (ticks == 1037) client.execute(() -> {
+                client.player.setYaw(160);
+                client.player.setPitch(8);
+            });
+            if (ticks == 1050) shot(client, "car_back.png");
+            if (ticks == 1052) client.execute(() -> {
+                client.player.setYaw(0);
+                client.player.setPitch(0);
+            });
+            if (ticks == 1058) shot(client, "car_front.png");
+            if (ticks == 1062) client.execute(() -> {
                 client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
                 client.player.setYaw(75);
                 client.player.setPitch(8);
             });
-            if (ticks == 1060) shot(client, "car_occupied.png");
-            if (ticks == 1062) client.execute(() -> client.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON));
-            if (ticks == 1065) server.execute(() -> {
+            if (ticks == 1100) shot(client, "car_occupied.png");
+            if (ticks == 1102) client.execute(() -> client.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON));
+            if (ticks == 1105) server.execute(() -> {
                 server.getPlayerManager().getPlayerList().get(0).stopRiding();
                 look(server, 7.5, 3.5, 49, 0.5, 1, 40.5);
             });
-            if (ticks == 1090) shot(client, "car_ext.png");
-            if (ticks == 1095) server.execute(() -> {
+            if (ticks == 1130) shot(client, "car_ext.png");
+            if (ticks == 1135) server.execute(() -> look(server, 6, 5, 47, 0.5, 1.2, 40.5));
+            if (ticks == 1137) client.execute(() -> CarRenderer.xray = true);
+            if (ticks == 1160) shot(client, "car_x1.png");
+            if (ticks == 1162) server.execute(() -> look(server, -5, 5, 34, 0.5, 1.2, 40.5));
+            if (ticks == 1185) shot(client, "car_x2.png");
+            if (ticks == 1187) server.execute(() -> look(server, 0.5, 9, 40.0, 0.5, 1, 40.5));
+            if (ticks == 1210) shot(client, "car_x3.png");
+            if (ticks == 1212) client.execute(() -> CarRenderer.xray = false);
+            if (ticks == 1245) server.execute(() -> {
                 var p = server.getPlayerManager().getPlayerList().get(0);
                 CarEntity truck = drive(p, Models.MODELS.get(1), "tank", 30.5, 44.5, 40);
                 truck.setTrailerYaw(28);
                 System.out.println("SMOKE truck flags " + truck.flags());
             });
-            if (ticks == 1100) client.execute(() -> {
+            if (ticks == 1250) client.execute(() -> {
                 client.player.setYaw(0);
                 client.player.setPitch(15);
             });
-            if (ticks == 1170) shot(client, "truck_interior.png");
-            if (ticks == 1172) client.execute(() -> {
+            if (ticks == 1320) shot(client, "truck_interior.png");
+            if (ticks == 1322) client.execute(() -> {
+                client.player.setYaw(-65);
+                client.player.setPitch(8);
+            });
+            if (ticks == 1340) shot(client, "truck_side.png");
+            if (ticks == 1342) client.execute(() -> {
+                client.player.setYaw(160);
+                client.player.setPitch(5);
+            });
+            if (ticks == 1360) shot(client, "truck_back.png");
+            if (ticks == 1362) client.execute(() -> {
+                client.player.setYaw(0);
+                client.player.setPitch(0);
+            });
+            if (ticks == 1380) shot(client, "truck_front.png");
+            if (ticks == 1402) client.execute(() -> {
                 client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
                 client.player.setYaw(80);
                 client.player.setPitch(8);
             });
-            if (ticks == 1210) shot(client, "truck_occupied.png");
-            if (ticks == 1212) client.execute(() -> client.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON));
-            if (ticks == 1215) server.execute(() -> {
+            if (ticks == 1440) shot(client, "truck_occupied.png");
+            if (ticks == 1442) client.execute(() -> client.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON));
+            if (ticks == 1445) server.execute(() -> {
                 server.getPlayerManager().getPlayerList().get(0).stopRiding();
                 look(server, 40, 5.5, 55, 30.5, 2.5, 40);
             });
-            if (ticks == 1250) shot(client, "truck_tank.png");
-            if (ticks == 1255) server.execute(() -> {
+            if (ticks == 1480) shot(client, "truck_tank.png");
+            if (ticks == 1485) server.execute(() -> look(server, 36, 7, 53, 30.5, 3, 44.5));
+            if (ticks == 1487) client.execute(() -> CarRenderer.xray = true);
+            if (ticks == 1510) shot(client, "truck_x1.png");
+            if (ticks == 1512) server.execute(() -> look(server, 25, 7, 53, 30.5, 3, 44.5));
+            if (ticks == 1535) shot(client, "truck_x2.png");
+            if (ticks == 1537) server.execute(() -> look(server, 30.5, 12, 45.5, 30.5, 3, 46));
+            if (ticks == 1560) shot(client, "truck_x3.png");
+            if (ticks == 1562) client.execute(() -> CarRenderer.xray = false);
+            if (ticks == 1595) server.execute(() -> {
                 spawnTruck(server, "timber", 60.5);
                 look(server, 70, 5.5, 55, 60.5, 2.5, 40);
             });
-            if (ticks == 1330) shot(client, "truck_timber.png");
-            if (ticks == 1335) server.execute(() -> {
+            if (ticks == 1670) shot(client, "truck_timber.png");
+            if (ticks == 1675) server.execute(() -> {
                 spawnTruck(server, "tent", 90.5);
                 look(server, 100, 5.5, 55, 90.5, 2.5, 40);
             });
-            if (ticks == 1410) shot(client, "truck_tent.png");
-            if (ticks == 1415) server.execute(() -> {
+            if (ticks == 1750) shot(client, "truck_tent.png");
+            if (ticks == 1755) server.execute(() -> {
                 spawnTruck(server, "bulk", 120.5);
                 look(server, 130, 5.5, 55, 120.5, 2.5, 40);
             });
-            if (ticks == 1490) shot(client, "truck_bulk.png");
-            if (ticks == 1495) {
+            if (ticks == 1830) shot(client, "truck_bulk.png");
+            if (ticks == 1835) {
                 System.out.println("SMOKE cars ok");
                 System.out.println("SMOKE shots done");
                 client.scheduleStop();
