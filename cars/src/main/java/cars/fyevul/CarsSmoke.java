@@ -227,7 +227,14 @@ public final class CarsSmoke implements ClientModInitializer {
             if (ticks == 990) shot(client, "car_interior.png");
             if (ticks == 995) client.execute(() -> client.player.setPitch(40));
             if (ticks == 1020) shot(client, "car_dash.png");
-            if (ticks == 1025) server.execute(() -> {
+            if (ticks == 1022) client.execute(() -> {
+                client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+                client.player.setYaw(75);
+                client.player.setPitch(8);
+            });
+            if (ticks == 1060) shot(client, "car_occupied.png");
+            if (ticks == 1062) client.execute(() -> client.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON));
+            if (ticks == 1065) server.execute(() -> {
                 server.getPlayerManager().getPlayerList().get(0).stopRiding();
                 look(server, 7.5, 3.5, 49, 0.5, 1, 40.5);
             });
@@ -243,7 +250,14 @@ public final class CarsSmoke implements ClientModInitializer {
                 client.player.setPitch(15);
             });
             if (ticks == 1170) shot(client, "truck_interior.png");
-            if (ticks == 1175) server.execute(() -> {
+            if (ticks == 1172) client.execute(() -> {
+                client.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+                client.player.setYaw(80);
+                client.player.setPitch(8);
+            });
+            if (ticks == 1210) shot(client, "truck_occupied.png");
+            if (ticks == 1212) client.execute(() -> client.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON));
+            if (ticks == 1215) server.execute(() -> {
                 server.getPlayerManager().getPlayerList().get(0).stopRiding();
                 look(server, 40, 5.5, 55, 30.5, 2.5, 40);
             });
