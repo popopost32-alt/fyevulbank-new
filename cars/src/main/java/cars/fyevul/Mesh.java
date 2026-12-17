@@ -9,10 +9,10 @@ import java.util.List;
  */
 final class Mesh {
     static final int PAINT = 0, DARK = 1, CHROME = 2, GLASS = 3, TIRE = 5, FABRIC = 6, PLASTIC = 7, CARPET = 8,
-        WOOD = 9, CANVAS = 10, GRAVEL = 11, LENS = 12, GRILLE = 13, PLATE = 14;
+        WOOD = 9, CANVAS = 10, GRAVEL = 11, LENS = 12, GRILLE = 13, PLATE = 14, DIAL = 4;
     /** Стекло: снаружи глухое тёмное (материал GLASS), изнутри прозрачное (GLASS_IN, только отрисовка). */
     static final int GLASS_IN = 15, COUNT = 16;
-    static final String[] NAMES = {"paint", "dark", "chrome", "glass_out", "flat", "tire", "fabric", "plastic", "carpet",
+    static final String[] NAMES = {"paint", "dark", "chrome", "glass_out", "dial", "tire", "fabric", "plastic", "carpet",
         "wood", "canvas", "gravel", "lens", "grille", "plate", "glass_in"};
 
     record Quad(float[] p, float[] uv, float[] n, int mat, int color) {}
@@ -187,14 +187,36 @@ final class Mesh {
 
     /** Оболочка кабины: крыша и стенки с проёмами (окна {u0,u1,v0,v1}: по бокам u 0..1, на торцах u −1..1). Стёкла ставятся в проёмы. */
     void cabin(Frust f, int mat, int color, double[][] sides, double[][] front, double[][] back) {
+        cabin(f, mat, color, sides, front, back, 0, false);
+    }
+
+    /** То же, но сдвинутая внутрь на off (отрицательное) оболочка с нормалями внутрь — обивка салона. */
+    void cabin(Frust f, int mat, int color, double[][] sides, double[][] front, double[][] back, double off,
+               boolean inward) {
         double[][] c = f.corners();
-        quad(mat, color, c[2], c[3], c[7], c[6], new double[] {0, 1, 0});
+        double[][] roof = {c[2].clone(), c[3].clone(), c[7].clone(), c[6].clone()};
+        for (double[] p : roof) p[1] += off;
+        double k = inward ? -1 : 1;
+        quad(mat, color, roof[0], roof[1], roof[2], roof[3], new double[] {0, k, 0});
         for (int s : new int[] {-1, 1}) {
             int sign = s;
-            panel((u, v) -> f.side(sign, u, v, 0), 0, 1, sides, mat, color, new double[] {s, 0, 0});
+            panel((u, v) -> f.side(sign, u, v, off), 0, 1, sides, mat, color, new double[] {k * s, 0, 0});
         }
-        panel((u, v) -> f.end(1, u, v, 0), -1, 1, front, mat, color, new double[] {0, 0.4, 1});
-        panel((u, v) -> f.end(-1, u, v, 0), -1, 1, back, mat, color, new double[] {0, 0.4, -1});
+        panel((u, v) -> f.end(1, u, v, off), -1, 1, front, mat, color, new double[] {0, 0.4 * k, k});
+        panel((u, v) -> f.end(-1, u, v, off), -1, 1, back, mat, color, new double[] {0, 0.4 * k, -k});
+    }
+
+    /** Циферблат: диск, смотрящий вдоль оси z в сторону dir, текстура растянута на весь круг. */
+    void dial(double cx, double cy, double cz, double r, int dir, int sides, int color) {
+        int from = quads.size();
+        disc(cx, cy, cz, r, 2, dir, sides, DIAL, color);
+        for (int i = from; i < quads.size(); i++) {
+            Quad q = quads.get(i);
+            for (int k = 0; k < 4; k++) {
+                q.uv()[k * 2] = (float) (0.5 + (q.p()[k * 3] - cx) / (2 * r) * (dir < 0 ? -1 : 1));
+                q.uv()[k * 2 + 1] = (float) (0.5 - (q.p()[k * 3 + 1] - cy) / (2 * r));
+            }
+        }
     }
 
     private void panel(java.util.function.BiFunction<Double, Double, double[]> map, double lo, double hi,

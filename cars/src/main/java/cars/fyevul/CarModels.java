@@ -14,7 +14,7 @@ final class CarModels {
     // Тона для умножения на текстуры (текстуры светлые или серые).
     static final int WHITE = 0xffffff, STEEL = 0xb4b8c0, BLACKISH = 0x6a6a6e, DASH = 0x5a5c62, CARD = 0x74777f,
         SEAT = 0x8a6f52, SEAT_TRUCK = 0x56677f, CARPET_TONE = 0x54565c, LINER = 0xd8d4c8, GLASS_TINT = 0xffffff,
-        HEAD = 0xfff4c0, TAIL = 0xd01818, AMBER = 0xff9a1a, REVERSE = 0xf0f0f0, RIM = 0xd6dae0, ORANGE = 0xff8a00;
+        HEAD = 0xfff4c0, TAIL = 0xd01818, AMBER = 0xff9a1a, REVERSE = 0xf0f0f0, RIM = 0xd6dae0, ORANGE = 0xff8a00, LINING = 0xc8c2b2;
 
     private static final Map<String, Mesh> CACHE = new HashMap<>();
 
@@ -128,6 +128,16 @@ final class CarModels {
 
     private static final Mesh.Frust CABIN = new Mesh.Frust(1.0, 1.92, 1.42, 1.22, -2.2, 1.0, -1.55, 0.4);
 
+    private static final double[][] CAR_SIDE = {{0.42, 0.97, 0.12, 0.9}, {0.07, 0.33, 0.16, 0.84}},
+        CAR_FRONT = {{-0.94, 0.94, 0.1, 0.9}}, CAR_BACK = {{-0.9, 0.9, 0.14, 0.86}};
+
+    /** Обивка салона: изнутри кабина не голый металл, а светлая ткань. */
+    static Mesh carLining() {
+        Mesh m = new Mesh();
+        m.cabin(CABIN, Mesh.FABRIC, LINING, CAR_SIDE, CAR_FRONT, CAR_BACK, -0.02, true);
+        return m;
+    }
+
     static Mesh carBody(int paint) {
         Mesh m = new Mesh();
         int P = Mesh.PAINT;
@@ -168,14 +178,11 @@ final class CarModels {
         }
         m.tube(-1.0, 0.36, -2.4, -1.0, 0.36, -2.56, 0.06, 0.06, 8, Mesh.CHROME, 0x909090);   // выхлоп
         // кабина: рама цвета кузова, стёкла
-        m.cabin(CABIN, P, paint,
-            new double[][] {{0.42, 0.94, 0.12, 0.9}, {0.07, 0.33, 0.16, 0.84}},
-            new double[][] {{-0.88, 0.88, 0.1, 0.9}}, new double[][] {{-0.86, 0.86, 0.14, 0.86}});
-        m.endWindow(CABIN, 1, -0.88, 0.88, 0.1, 0.9, Mesh.GLASS, WHITE);
-        m.endWindow(CABIN, -1, -0.86, 0.86, 0.14, 0.86, Mesh.GLASS, WHITE);
+        m.cabin(CABIN, P, paint, CAR_SIDE, CAR_FRONT, CAR_BACK);
+        m.endWindow(CABIN, 1, CAR_FRONT[0][0], CAR_FRONT[0][1], CAR_FRONT[0][2], CAR_FRONT[0][3], Mesh.GLASS, WHITE);
+        m.endWindow(CABIN, -1, CAR_BACK[0][0], CAR_BACK[0][1], CAR_BACK[0][2], CAR_BACK[0][3], Mesh.GLASS, WHITE);
         for (int s : new int[] {-1, 1}) {
-            m.sideWindow(CABIN, s, 0.42, 0.94, 0.12, 0.9, Mesh.GLASS, WHITE);
-            m.sideWindow(CABIN, s, 0.07, 0.33, 0.16, 0.84, Mesh.GLASS, WHITE);
+            for (double[] w : CAR_SIDE) m.sideWindow(CABIN, s, w[0], w[1], w[2], w[3], Mesh.GLASS, WHITE);
         }
         m.box(-0.5, 1.92, -1.3, 0.5, 1.95, 0.0, P, paint);                                    // выштамповка на крыше
         m.box(-1.22, 1.92, -1.55, 1.22, 1.97, -1.45, Mesh.PLASTIC, BLACKISH);                // спойлер на крышке
@@ -246,8 +253,6 @@ final class CarModels {
             {-1.2, 0.6, 0.9}, {1.2, 0.6, 0.9}, {-1.2, 0.98, 0.9}, {1.2, 0.98, 0.9}});          // лицевая часть
         m.box(-1.2, 0.13, 0.7, 1.2, 0.6, 0.95, PL, 0x45474c);                                  // колени
         m.box(0.25, 0.98, 0.62, 1.05, 1.2, 0.9, PL, 0x28292d);                                 // козырёк щитка
-        m.disc(0.8, 1.09, 0.619, 0.09, 2, -1, 14, Mesh.PLATE, 0xf0f0e8);                       // спидометр
-        m.disc(0.45, 1.09, 0.619, 0.065, 2, -1, 12, Mesh.PLATE, 0xf0f0e8);                     // топливо
         m.box(0.28, 1.04, 0.615, 0.33, 1.1, 0.62, Mesh.LENS, 0x20d040);                        // контрольки
         m.box(0.34, 1.04, 0.615, 0.39, 1.1, 0.62, Mesh.LENS, 0xe03030);
         m.box(0.97, 1.04, 0.615, 1.02, 1.1, 0.62, Mesh.LENS, 0xffa020);
@@ -272,16 +277,27 @@ final class CarModels {
         m.box(-0.18, 1.7, 0.58, 0.18, 1.82, 0.64, PL, 0x28292d);
         m.box(-0.02, 1.8, 0.6, 0.02, 1.9, 0.62, Mesh.DARK, 0x606060);
         m.box(-1.2, 1.86, -1.55, 1.2, 1.9, 0.38, F, LINER);
-        m.box(0.2, 1.74, 0.44, 1.2, 1.84, 0.55, F, 0x9a968c);
-        m.box(-1.2, 1.74, 0.44, -0.2, 1.84, 0.55, F, 0x9a968c);
+        m.box(0.2, 1.83, 0.44, 1.2, 1.88, 0.55, F, 0x9a968c);
+        m.box(-1.2, 1.83, 0.44, -0.2, 1.88, 0.55, F, 0x9a968c);
         m.box(-0.1, 1.84, -0.2, 0.1, 1.86, 0.1, Mesh.LENS, 0xf0eee0);                         // плафон
         m.squash(0.3, 0.842);                                                                  // пол салона стоит на днище кузова
+        m.dial(0.8, 1.218, 0.619, 0.09, -1, 14, 0xffffff);                                     // спидометр
+        m.dial(0.45, 1.218, 0.619, 0.065, -1, 12, 0xffffff);                                   // топливо
         return m;
     }
 
     // ---- грузовик «Зубр 53» ----
 
     private static final Mesh.Frust CAB = new Mesh.Frust(2.35, 3.75, 1.45, 1.38, 0.6, 2.4, 0.7, 2.25);
+
+    private static final double[][] TRUCK_SIDE = {{0.52, 0.97, 0.1, 0.9}, {0.1, 0.4, 0.25, 0.8}},
+        TRUCK_FRONT = {{-0.94, 0.94, 0.07, 0.93}};
+
+    static Mesh truckLining() {
+        Mesh m = new Mesh();
+        m.cabin(CAB, Mesh.FABRIC, LINING, TRUCK_SIDE, TRUCK_FRONT, new double[][] {}, -0.02, true);
+        return m;
+    }
 
     static Mesh truckBody(int paint) {
         Mesh m = new Mesh();
@@ -291,12 +307,10 @@ final class CarModels {
         for (int s : new int[] {-1, 1}) m.box(s * 1.36, 1.15, 0.6, s * 1.45, 2.35, 2.5, P, paint); // двери
         m.box(-1.45, 1.15, 0.6, 1.45, 2.35, 0.74, P, paint);                                  // задняя стенка
         m.box(-1.45, 1.15, 2.4, 1.45, 2.35, 2.5, P, paint);                                   // передняя стенка
-        m.cabin(CAB, P, paint, new double[][] {{0.52, 0.95, 0.1, 0.9}, {0.1, 0.4, 0.25, 0.8}},
-            new double[][] {{-0.9, 0.9, 0.07, 0.93}}, new double[][] {});   // стенки кабины с проёмами
-        m.endWindow(CAB, 1, -0.9, 0.9, 0.07, 0.93, Mesh.GLASS, WHITE);
+        m.cabin(CAB, P, paint, TRUCK_SIDE, TRUCK_FRONT, new double[][] {});                    // стенки кабины с проёмами
+        m.endWindow(CAB, 1, TRUCK_FRONT[0][0], TRUCK_FRONT[0][1], TRUCK_FRONT[0][2], TRUCK_FRONT[0][3], Mesh.GLASS, WHITE);
         for (int s : new int[] {-1, 1}) {
-            m.sideWindow(CAB, s, 0.52, 0.95, 0.1, 0.9, Mesh.GLASS, WHITE);
-            m.sideWindow(CAB, s, 0.1, 0.4, 0.25, 0.8, Mesh.GLASS, WHITE);
+            for (double[] w : TRUCK_SIDE) m.sideWindow(CAB, s, w[0], w[1], w[2], w[3], Mesh.GLASS, WHITE);
         }
         m.box(-1.42, 3.75, 0.65, 1.42, 3.9, 2.4, P, paint);                                   // крыша
         m.hex(P, paint, new double[][] {{-1.3, 3.9, 0.7}, {1.3, 3.9, 0.7}, {-1.3, 4.3, 0.7}, {1.3, 4.3, 0.7},
@@ -369,11 +383,11 @@ final class CarModels {
     static Mesh truckInterior() {
         Mesh m = new Mesh();
         int F = Mesh.FABRIC, PL = Mesh.PLASTIC;
-        m.box(-1.4, 1.15, 0.72, 1.4, 1.2, 2.4, Mesh.CARPET, 0x303236);                         // пол
+        m.box(-1.36, 1.19, 0.74, 1.36, 1.22, 2.4, Mesh.CARPET, 0x303236);                         // пол
         m.box(-0.45, 1.2, 0.9, 0.45, 1.85, 2.3, PL, 0x45474c);                                 // капот двигателя между сиденьями
         m.box(-0.4, 1.85, 0.95, 0.4, 1.9, 2.25, PL, 0x303034);
         for (int s : new int[] {-1, 1}) {
-            m.box(s * 1.36, 1.2, 0.74, s * 1.45, 2.35, 2.35, PL, CARD);                        // двери
+            m.box(s * 1.33, 1.2, 0.74, s * 1.36, 2.35, 2.35, PL, CARD);                        // двери
             m.box(s * 1.2, 1.78, 1.25, s * 1.36, 1.88, 2.1, PL, 0x62656c);                     // подлокотник
             m.box(s * 1.32, 1.95, 1.4, s * 1.36, 2.02, 1.85, Mesh.CHROME, 0xc0c0c0);
             m.box(s * 1.32, 2.2, 1.5, s * 1.36, 2.26, 1.62, Mesh.CHROME, 0xc0c0c0);
@@ -398,9 +412,9 @@ final class CarModels {
             {-1.4, 1.62, 2.4}, {1.4, 1.62, 2.4}, {-1.4, 2.28, 2.4}, {1.4, 2.28, 2.4}});
         m.box(-1.4, 1.2, 2.0, 1.4, 1.62, 2.4, PL, 0x45474c);
         m.box(0.1, 2.2, 1.98, 1.1, 2.55, 2.12, PL, 0x28292d);                                  // щиток приборов
-        m.disc(0.85, 2.36, 1.979, 0.13, 2, -1, 14, Mesh.PLATE, 0xf0f0e8);                       // спидометр
-        m.disc(0.35, 2.36, 1.979, 0.1, 2, -1, 12, Mesh.PLATE, 0xf0f0e8);                        // топливо
-        for (int i = 0; i < 3; i++) m.disc(0.2 + i * 0.3, 2.14, 1.975, 0.05, 2, -1, 8, Mesh.PLATE, 0xe8e8e0);
+        m.dial(0.85, 2.36, 1.979, 0.13, -1, 14, 0xffffff);                                     // спидометр
+        m.dial(0.35, 2.36, 1.979, 0.1, -1, 12, 0xffffff);                                      // топливо
+        for (int i = 0; i < 3; i++) m.dial(0.2 + i * 0.3, 2.14, 1.975, 0.05, -1, 8, 0xe8e8e0);
         m.box(0.12, 2.42, 1.975, 0.2, 2.5, 1.98, Mesh.LENS, 0xe03030);
         for (int i = 0; i < 5; i++) m.box(-0.35 + i * 0.12, 1.98, 1.955, -0.27 + i * 0.12, 2.06, 1.975, Mesh.LENS, i % 2 == 0 ? 0x20d040 : 0xffa020);
         m.box(-0.5, 2.05, 1.955, -0.05, 2.2, 1.97, PL, 0x202124);                              // магнитола
