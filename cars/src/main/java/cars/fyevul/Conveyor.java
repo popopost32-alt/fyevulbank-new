@@ -236,7 +236,8 @@ final class Conveyor extends Block {
         double[] local = toLocal(facing, entity.getX() - pos.getX() - 0.5, entity.getZ() - pos.getZ() - 0.5);
         double lx = local[0], lz = local[1];
         double progress = Math.max(0, Math.min(1, 0.5 - lz));
-        double surface = pos.getY() + TOP + slope.from + (slope.to - slope.from) * progress;
+        double ahead = Math.min(1, progress + 0.15);    // передний край предмета не должен упереться в следующий блок
+        double surface = pos.getY() + TOP + slope.from + (slope.to - slope.from) * (slope.to > slope.from ? ahead : progress);
         if (entity.getY() > surface + 0.4) return;
         if (slope != Slope.FLAT && !(entity instanceof LivingEntity) && entity.getY() < surface + 0.15) {
             entity.setPosition(entity.getX(), surface, entity.getZ());
