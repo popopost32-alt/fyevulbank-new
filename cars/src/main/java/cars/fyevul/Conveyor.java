@@ -224,8 +224,6 @@ final class Conveyor extends Block {
         };
     }
 
-    static java.util.function.Consumer<String> debug;
-
     private static double clamp(double value, double limit) { return Math.max(-limit, Math.min(limit, value)); }
 
     @Override protected void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity) {
@@ -242,7 +240,7 @@ final class Conveyor extends Block {
         double surface = pos.getY() + TOP + slope.from + (slope.to - slope.from) * (slope.to > slope.from ? ahead : progress);
         if (entity.getY() > surface + 0.4) return;
         if (slope != Slope.FLAT && !(entity instanceof LivingEntity) && entity.getY() < surface + 0.15) {
-            entity.setPosition(entity.getX(), surface, entity.getZ());
+            entity.setPosition(entity.getX(), surface + 0.05, entity.getZ());   // чуть выше: за тик предмет успевает осесть, но не упереться в ступеньку
             Vec3d v = entity.getVelocity();
             entity.setVelocity(v.x, 0, v.z);
             entity.setOnGround(true);
@@ -272,7 +270,6 @@ final class Conveyor extends Block {
             pushX = clamp(-lx * 0.05, 0.02);
         }
         double[] world2 = toWorld(facing, pushX, pushZ);
-        if (debug != null && cross != Cross.NONE) debug.accept(pos.toShortString() + " f=" + facing + " cross=" + cross + " lx=" + lx + " lz=" + lz + " push=" + pushX + "," + pushZ + " world=" + world2[0] + "," + world2[1] + " v=" + entity.getVelocity());
         entity.addVelocity(world2[0], 0, world2[1]);
         if (!player) entity.velocityModified = true;
     }
