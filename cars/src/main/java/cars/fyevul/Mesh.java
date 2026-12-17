@@ -3,30 +3,75 @@ package cars.fyevul;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Модель из четырёхугольников (без классов Minecraft). x — влево, y — вверх, z — вперёд. Цвет 0xRRGGBB или 0xAARRGGBB. */
+/**
+ * Модель из четырёхугольников с материалами (текстуры повторяются: 1 плитка = 1 блок).
+ * Система координат: x влево, y вверх, z вперёд. Цвет 0xRRGGBB или 0xAARRGGBB — он умножается на текстуру.
+ */
 final class Mesh {
-    record Quad(float[] points, int color) {}
+    static final int PAINT = 0, DARK = 1, CHROME = 2, GLASS = 3, TIRE = 5, FABRIC = 6, PLASTIC = 7, CARPET = 8,
+        WOOD = 9, CANVAS = 10, GRAVEL = 11, LENS = 12, GRILLE = 13, PLATE = 14;
+    /** Стекло: снаружи глухое тёмное (материал GLASS), изнутри прозрачное (GLASS_IN, только отрисовка). */
+    static final int GLASS_IN = 15, COUNT = 16;
+    static final String[] NAMES = {"paint", "dark", "chrome", "glass_out", "flat", "tire", "fabric", "plastic", "carpet",
+        "wood", "canvas", "gravel", "lens", "grille", "plate", "glass_in"};
+
+    record Quad(float[] p, float[] uv, float[] n, int mat, int color) {}
 
     final List<Quad> quads = new ArrayList<>();
 
-    void quad(int color, double[] a, double[] b, double[] c, double[] d) {
-        quads.add(new Quad(new float[] {(float) a[0], (float) a[1], (float) a[2], (float) b[0], (float) b[1],
-            (float) b[2], (float) c[0], (float) c[1], (float) c[2], (float) d[0], (float) d[1], (float) d[2]}, color));
+    private static double[] sub(double[] a, double[] b) { return new double[] {a[0] - b[0], a[1] - b[1], a[2] - b[2]}; }
+
+    private static double[] cross(double[] a, double[] b) {
+        return new double[] {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
     }
 
-    void box(double x0, double y0, double z0, double x1, double y1, double z1, int color) {
+    /** Четырёхугольник; outward — куда он «смотрит» (чтобы нормаль была наружу), можно null. */
+    void quad(int mat, int color, double[] a, double[] b, double[] c, double[] d, double[] outward) {
+        double[] n = cross(sub(c, a), sub(d, b));
+        double length = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+        if (length < 1e-9) return;
+        for (int i = 0; i < 3; i++) n[i] /= length;
+        if (outward != null && n[0] * outward[0] + n[1] * outward[1] + n[2] * outward[2] < 0) {
+            for (int i = 0; i < 3; i++) n[i] = -n[i];
+        }
+        double[][] pts = {a, b, c, d};
+        int axis = Math.abs(n[0]) >= Math.abs(n[1]) && Math.abs(n[0]) >= Math.abs(n[2]) ? 0 : Math.abs(n[1]) >= Math.abs(n[2]) ? 1 : 2;
+        float[] p = new float[12], uv = new float[8];
+        for (int i = 0; i < 4; i++) {
+            p[i * 3] = (float) pts[i][0];
+            p[i * 3 + 1] = (float) pts[i][1];
+            p[i * 3 + 2] = (float) pts[i][2];
+            double u = axis == 0 ? pts[i][2] : pts[i][0], v = axis == 0 ? -pts[i][1] : axis == 1 ? pts[i][2] : -pts[i][1];
+            uv[i * 2] = (float) u;
+            uv[i * 2 + 1] = (float) v;
+        }
+        quads.add(new Quad(p, uv, new float[] {(float) n[0], (float) n[1], (float) n[2]}, mat, color));
+    }
+
+    /** Любой шестигранник по 8 углам (порядок как у коробки: бит 1 — x, бит 2 — y, бит 4 — z). */
+    void hex(int mat, int color, double[][] c) {
+        double[] centre = new double[3];
+        for (double[] p : c) for (int k = 0; k < 3; k++) centre[k] += p[k] / 8;
+        int[][] faces = {{2, 6, 7, 3}, {0, 1, 5, 4}, {1, 3, 7, 5}, {0, 4, 6, 2}, {4, 5, 7, 6}, {0, 2, 3, 1}};
+        for (int[] f : faces) {
+            double[] mid = new double[3];
+            for (int i : f) for (int k = 0; k < 3; k++) mid[k] += c[i][k] / 4;
+            quad(mat, color, c[f[0]], c[f[1]], c[f[2]], c[f[3]], sub(mid, centre));
+        }
+    }
+
+    void box(double x0, double y0, double z0, double x1, double y1, double z1, int mat, int color) {
         double[][] p = new double[8][];
         for (int i = 0; i < 8; i++) {
             p[i] = new double[] {(i & 1) == 0 ? Math.min(x0, x1) : Math.max(x0, x1),
                 (i & 2) == 0 ? Math.min(y0, y1) : Math.max(y0, y1), (i & 4) == 0 ? Math.min(z0, z1) : Math.max(z0, z1)};
         }
-        int[][] faces = {{2, 6, 7, 3}, {0, 1, 5, 4}, {1, 3, 7, 5}, {0, 4, 6, 2}, {4, 5, 7, 6}, {0, 2, 3, 1}};
-        for (int[] f : faces) quad(color, p[f[0]], p[f[1]], p[f[2]], p[f[3]]);
+        hex(mat, color, p);
     }
 
-    /** Труба или конус между двумя точками. */
+    /** Труба или конус между двумя точками (без крышек). */
     void tube(double x0, double y0, double z0, double x1, double y1, double z1, double r0, double r1,
-              int sides, int color) {
+              int sides, int mat, int color) {
         double dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
         double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (length < 1e-6) return;
@@ -38,24 +83,28 @@ final class Mesh {
         double n = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
         for (int i = 0; i < 3; i++) a[i] /= n;
         double[] b = {dy * a[2] - dz * a[1], dz * a[0] - dx * a[2], dx * a[1] - dy * a[0]};
+        double[] from = {x0, y0, z0}, to = {x1, y1, z1};
         for (int i = 0; i < sides; i++) {
-            double s = 2 * Math.PI * i / sides, t = 2 * Math.PI * (i + 1) / sides;
+            double s = 2 * Math.PI * i / sides, t = 2 * Math.PI * (i + 1) / sides, m = (s + t) / 2;
             double[][] q = new double[4][3];
-            double[] from = {x0, y0, z0}, to = {x1, y1, z1};
+            double[] out = new double[3];
             for (int k = 0; k < 3; k++) {
                 double first = a[k] * Math.cos(s) + b[k] * Math.sin(s), second = a[k] * Math.cos(t) + b[k] * Math.sin(t);
                 q[0][k] = from[k] + first * r0;
                 q[1][k] = from[k] + second * r0;
                 q[2][k] = to[k] + second * r1;
                 q[3][k] = to[k] + first * r1;
+                out[k] = a[k] * Math.cos(m) + b[k] * Math.sin(m);
             }
-            quad(color, q[0], q[1], q[2], q[3]);
+            quad(mat, color, q[0], q[1], q[2], q[3], out);
         }
     }
 
-    /** Круглая крышка: диск радиуса r с центром в точке, лицом вдоль оси axis (0 x, 1 y, 2 z). */
-    void disc(double cx, double cy, double cz, double r, int axis, int sides, int color) {
+    /** Круглая крышка: диск радиуса r, смотрящий вдоль оси axis (0 x, 1 y, 2 z) в сторону dir (+1 или −1). */
+    void disc(double cx, double cy, double cz, double r, int axis, int dir, int sides, int mat, int color) {
         double[] c = {cx, cy, cz};
+        double[] out = new double[3];
+        out[axis] = dir;
         for (int i = 0; i < sides; i++) {
             double s = 2 * Math.PI * i / sides, t = 2 * Math.PI * (i + 1) / sides;
             double[] p = c.clone(), q = c.clone();
@@ -64,12 +113,110 @@ final class Mesh {
             p[v] += Math.sin(s) * r;
             q[u] += Math.cos(t) * r;
             q[v] += Math.sin(t) * r;
-            quad(color, c, p, q, c);
+            quad(mat, color, c, p, q, c.clone(), out);
         }
     }
 
     Mesh add(Mesh other) {
         quads.addAll(other.quads);
         return this;
+    }
+
+    /**
+     * Усечённая призма (кабина): снизу прямоугольник на высоте y0 (полуширина hw0, z от zb0 до zb1),
+     * сверху на высоте y1 (hw1, zt0..zt1). Нужна для наклонных стёкол и крыши.
+     */
+    static final class Frust {
+        final double y0, y1, hw0, hw1, zb0, zb1, zt0, zt1;
+
+        Frust(double y0, double y1, double hw0, double hw1, double zb0, double zb1, double zt0, double zt1) {
+            this.y0 = y0;
+            this.y1 = y1;
+            this.hw0 = hw0;
+            this.hw1 = hw1;
+            this.zb0 = zb0;
+            this.zb1 = zb1;
+            this.zt0 = zt0;
+            this.zt1 = zt1;
+        }
+
+        double[][] corners() {
+            double[][] c = new double[8][];
+            for (int i = 0; i < 8; i++) {
+                boolean top = (i & 2) != 0;
+                double hw = top ? hw1 : hw0;
+                c[i] = new double[] {(i & 1) != 0 ? hw : -hw, top ? y1 : y0,
+                    (i & 4) != 0 ? (top ? zt1 : zb1) : (top ? zt0 : zb0)};
+            }
+            return c;
+        }
+
+        /** Точка на боковой стенке: zf 0 сзади … 1 спереди, yf 0 внизу … 1 вверху; sign +1 левая, −1 правая; off — наружу. */
+        double[] side(int sign, double zf, double yf, double off) {
+            double zb = zb0 + (zb1 - zb0) * zf, zt = zt0 + (zt1 - zt0) * zf;
+            return new double[] {sign * (hw0 + (hw1 - hw0) * yf + off), y0 + (y1 - y0) * yf, zb + (zt - zb) * yf};
+        }
+
+        /** Точка на передней (dir +1) или задней (dir −1) стенке: xf −1 … 1. */
+        double[] end(int dir, double xf, double yf, double off) {
+            double zb = dir > 0 ? zb1 : zb0, zt = dir > 0 ? zt1 : zt0;
+            double hw = hw0 + (hw1 - hw0) * yf;
+            return new double[] {xf * hw, y0 + (y1 - y0) * yf, zb + (zt - zb) * yf + dir * off};
+        }
+    }
+
+    /** Окно в боковой стенке призмы. */
+    void sideWindow(Frust f, int sign, double z0, double z1, double y0, double y1, int mat, int color) {
+        double[] out = {sign, 0, 0};
+        quad(mat, color, f.side(sign, z0, y0, 0), f.side(sign, z1, y0, 0), f.side(sign, z1, y1, 0),
+            f.side(sign, z0, y1, 0), out);
+    }
+
+    /** Окно в передней или задней стенке призмы. */
+    void endWindow(Frust f, int dir, double x0, double x1, double y0, double y1, int mat, int color) {
+        double[] out = {0, 0.4, dir};
+        quad(mat, color, f.end(dir, x0, y0, 0), f.end(dir, x1, y0, 0), f.end(dir, x1, y1, 0),
+            f.end(dir, x0, y1, 0), out);
+    }
+
+    /** Оболочка кабины: крыша и стенки с проёмами (окна {u0,u1,v0,v1}: по бокам u 0..1, на торцах u −1..1). Стёкла ставятся в проёмы. */
+    void cabin(Frust f, int mat, int color, double[][] sides, double[][] front, double[][] back) {
+        double[][] c = f.corners();
+        quad(mat, color, c[2], c[3], c[7], c[6], new double[] {0, 1, 0});
+        for (int s : new int[] {-1, 1}) {
+            int sign = s;
+            panel((u, v) -> f.side(sign, u, v, 0), 0, 1, sides, mat, color, new double[] {s, 0, 0});
+        }
+        panel((u, v) -> f.end(1, u, v, 0), -1, 1, front, mat, color, new double[] {0, 0.4, 1});
+        panel((u, v) -> f.end(-1, u, v, 0), -1, 1, back, mat, color, new double[] {0, 0.4, -1});
+    }
+
+    private void panel(java.util.function.BiFunction<Double, Double, double[]> map, double lo, double hi,
+                       double[][] windows, int mat, int color, double[] outward) {
+        java.util.TreeSet<Double> cuts = new java.util.TreeSet<>();
+        cuts.add(0.0);
+        cuts.add(1.0);
+        for (double[] w : windows) {
+            cuts.add(w[2]);
+            cuts.add(w[3]);
+        }
+        Double[] vs = cuts.toArray(new Double[0]);
+        for (int i = 0; i + 1 < vs.length; i++) {
+            double va = vs[i], vb = vs[i + 1], mid = (va + vb) / 2;
+            List<double[]> row = new ArrayList<>();
+            for (double[] w : windows) if (w[2] <= mid && w[3] >= mid) row.add(w);
+            row.sort((a, b) -> Double.compare(a[0], b[0]));
+            double cursor = lo;
+            for (double[] w : row) {
+                if (w[0] > cursor) strip(map, cursor, w[0], va, vb, mat, color, outward);
+                cursor = Math.max(cursor, w[1]);
+            }
+            if (cursor < hi) strip(map, cursor, hi, va, vb, mat, color, outward);
+        }
+    }
+
+    private void strip(java.util.function.BiFunction<Double, Double, double[]> map, double u0, double u1, double v0,
+                       double v1, int mat, int color, double[] outward) {
+        quad(mat, color, map.apply(u0, v0), map.apply(u1, v0), map.apply(u1, v1), map.apply(u0, v1), outward);
     }
 }
