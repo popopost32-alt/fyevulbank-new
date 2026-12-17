@@ -453,6 +453,8 @@ public final class CarsTest implements FabricGameTest {
         put(w, o.east(2), Direction.EAST, Conveyor.Slope.UP);
         put(w, o.east(3).up(), Direction.EAST, Conveyor.Slope.FLAT);
         put(w, o.east(4).up(), Direction.EAST, Conveyor.Slope.FLAT);
+        put(w, o.east(5).up(), Direction.EAST, Conveyor.Slope.FLAT);
+        put(w, o.east(6).up(), Direction.EAST, Conveyor.Slope.FLAT);
         // пологий подъём на два блока
         BlockPos g = o.south(2);
         put(w, g, Direction.EAST, Conveyor.Slope.FLAT);
@@ -460,6 +462,8 @@ public final class CarsTest implements FabricGameTest {
         put(w, g.east(2), Direction.EAST, Conveyor.Slope.UP_HIGH);
         put(w, g.east(3).up(), Direction.EAST, Conveyor.Slope.FLAT);
         put(w, g.east(4).up(), Direction.EAST, Conveyor.Slope.FLAT);
+        put(w, g.east(5).up(), Direction.EAST, Conveyor.Slope.FLAT);
+        put(w, g.east(6).up(), Direction.EAST, Conveyor.Slope.FLAT);
         // спуск
         BlockPos d = o.south(4);
         put(w, d.up(), Direction.EAST, Conveyor.Slope.FLAT);
@@ -467,12 +471,14 @@ public final class CarsTest implements FabricGameTest {
         put(w, d.east(2), Direction.EAST, Conveyor.Slope.DOWN);
         put(w, d.east(3), Direction.EAST, Conveyor.Slope.FLAT);
         put(w, d.east(4), Direction.EAST, Conveyor.Slope.FLAT);
+        put(w, d.east(5), Direction.EAST, Conveyor.Slope.FLAT);
+        put(w, d.east(6), Direction.EAST, Conveyor.Slope.FLAT);
         settle(w, o.add(-1, 0, -1), o.add(6, 3, 6));
         ctx.assertTrue(w.getBlockState(o.east(3).up()).get(Conveyor.BACK), "belt after the ramp is fed from below");
         var steep = drop(w, o, Items.COAL);
         var gentle = drop(w, g, Items.STICK);
         var down = drop(w, d.up(), Items.IRON_INGOT);
-        ctx.waitAndRun(200, () -> {
+        ctx.waitAndRun(75, () -> {
             ctx.assertTrue(steep.getX() > o.getX() + 3.3 && steep.getY() > o.getY() + 0.9, "steep ramp " + steep.getPos());
             ctx.assertTrue(gentle.getX() > g.getX() + 3.3 && gentle.getY() > g.getY() + 0.9, "gentle ramp " + gentle.getPos());
             ctx.assertTrue(down.getX() > d.getX() + 3.3 && down.getY() < d.getY() + 0.6, "down ramp " + down.getPos());
