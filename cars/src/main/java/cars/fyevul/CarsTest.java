@@ -414,6 +414,11 @@ public final class CarsTest implements FabricGameTest {
         ctx.assertTrue(w.getBlockState(o.east(3)).get(Conveyor.CROSS) == Conveyor.Cross.NONE, "plain belt after the cross");
         var item = drop(w, o.east(2).north(2));
         var side = drop(w, o);
+        for (int tick = 10; tick <= 140; tick += 10) {
+            final int at = tick;
+            ctx.runAtTick(tick, () -> System.out.println("CONV cross t=" + at + " item " + (item.getX() - o.getX()) + " "
+                + (item.getZ() - o.getZ()) + " v=" + item.getVelocity() + " side " + (side.getX() - o.getX()) + " " + (side.getZ() - o.getZ())));
+        }
         ctx.waitAndRun(150, () -> {
             ctx.assertTrue(item.getZ() > o.getZ() + 1.2 && Math.abs(item.getX() - (o.getX() + 2.5)) < 0.4,
                 "item goes straight through the cross " + item.getPos());
