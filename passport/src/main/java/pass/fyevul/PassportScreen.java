@@ -187,7 +187,7 @@ final class PassportScreen extends Screen {
             case "police" -> {
                 List<String> lines = Docs.lines(data, "police");
                 String[] ranks = {"Рядовой", "Мл. сержант", "Сержант", "Ст. сержант", "Старшина", "Прапорщик",
-                    "Мл. лейтенант", "Лейтенант", "Ст. лейтенант", "Капитан", "Майор", "Подполковник", "Полковник", "Генерал"};
+                    "Мл. лейтенант", "Лейтенант", "Ст. лейтенант", "Капитан", "Майор", "Подполк.", "Полковник", "Генерал"};
                 for (int i = 0; i < ranks.length; i++) {
                     int sx = lx + i % 2 * 94, sy = top + i / 2 * 18;
                     slot(c, sx, sy, 90, 17, i < 6 ? "chevron" : i < 13 ? "star" : "badge", ranks[i],
@@ -197,15 +197,15 @@ final class PassportScreen extends Screen {
             case "medarmy" -> {
                 List<String> med = Docs.lines(data, "med"), army = Docs.lines(data, "army");
                 strip(c, lx, top - 2, w, "МЕДИЦИНСКАЯ КАРТА", 0xff9b2d30);
-                String[][] a = {{"drop", "Группа крови"}, {"syringe", "Прививки"}, {"cross", "Приёмы врача"}, {"pulse", "Аллергии"}};
+                String[][] a = {{"drop", "Кровь"}, {"syringe", "Прививки"}, {"cross", "Приёмы"}, {"pulse", "Аллергии"}};
                 for (int i = 0; i < 4; i++) slot(c, lx + i % 2 * 94, top + 12 + i / 2 * 23, 90, 20, a[i][0], a[i][1], at(med, i));
                 strip(c, lx, top + 66, w, "ВОЕННЫЙ БИЛЕТ", 0xff4b5d2a);
-                String[][] b = {{"badge", "Воинский учёт"}, {"chevron", "Звание"}, {"helmet", "Служба"}, {"medal", "Награды"}};
+                String[][] b = {{"badge", "Учёт"}, {"chevron", "Звание"}, {"helmet", "Служба"}, {"medal", "Награды"}};
                 for (int i = 0; i < 4; i++) slot(c, lx + i % 2 * 94, top + 80 + i / 2 * 23, 90, 20, b[i][0], b[i][1], at(army, i));
             }
             case "lic" -> {
                 List<String> lines = Docs.lines(data, "lic");
-                String[][] a = {{"fish", "Рыбалка"}, {"target", "Охота"}, {"gun", "Оружие"}, {"book", "Преподавание"},
+                String[][] a = {{"fish", "Рыбалка"}, {"target", "Охота"}, {"gun", "Оружие"}, {"book", "Обучение"},
                     {"briefcase", "Коммерция"}, {"dots", "Прочие"}};
                 for (int i = 0; i < a.length; i++) slot(c, lx + i % 2 * 94, top + i / 2 * 23, 90, 20, a[i][0], a[i][1], at(lines, i));
                 strip(c, lx, top + 74, w, "ВОДИТЕЛЬСКИЕ ПРАВА", 0xff7a4a14);
@@ -239,7 +239,7 @@ final class PassportScreen extends Screen {
                         for (String label : new String[] {"Страна", "Срок", "Цель"}) {
                             int k = java.util.Arrays.asList("Страна", "Срок", "Цель").indexOf(label);
                             c.drawText(textRenderer, Text.literal(label), sx + 6, sy + 24 + k * 11, GREY, false);
-                            c.fill(sx + 42, sy + 33 + k * 11 - 9, sx + 84, sy + 33 + k * 11 - 8, 0x30000000);
+                            c.fill(sx + 48, sy + 33 + k * 11 - 9, sx + 84, sy + 33 + k * 11 - 8, 0x30000000);
                         }
                     } else {
                         String[] parts = entry.split("\\|");
