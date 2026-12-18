@@ -34,9 +34,49 @@ final class Models {
     /** Один рецепт станка: листы, второй материал, для двигателя ещё уголь и литры топлива, и время. */
     record Variant(String title, int sheets, Second second, int count, int coal, int fuel, int time) {}
 
+    private static Model car(String id, String brand, String name, int year, int sheets, int paint, int tank, double top) {
+        return new Model(id, brand, name, year, false, 4, 0, sheets, 0xff000000 | paint, "FUEL", tank, top);
+    }
+
+    private static Model truck(String id, String brand, String name, int year, int sheets, int paint, int tank, double top) {
+        return new Model(id, brand, name, year, true, 6, 1, sheets, 0xff000000 | paint, "DIESEL", tank, top);
+    }
+
+    /** Первые две модели — исходные (Девятка и Зубр), остальные добавлены позже. */
     static final List<Model> MODELS = List.of(
         new Model("zhiguli9", "Жигуль", "Девятка 2109", 1987, false, 4, 0, 5, 0xffe6e8ec, "FUEL", 50, 1.0),
-        new Model("zubr53", "Зубр", "Тягач 53", 1990, true, 6, 1, 10, 0xffc8452e, "DIESEL", 300, 0.6));
+        new Model("zubr53", "Зубр", "Тягач 53", 1990, true, 6, 1, 10, 0xffc8452e, "DIESEL", 300, 0.6),
+        car("granta", "Lada", "Granta", 2019, 5, 0x9aa4ae, 50, 1.0),
+        car("priora", "Lada", "Priora", 2013, 5, 0x8a2c2c, 43, 1.0),
+        car("priorahatch", "Lada", "Priora Хэтчбек", 2013, 5, 0x2e5a3a, 43, 1.0),
+        car("niva", "Lada", "Niva Legend", 2012, 6, 0x6f8a3f, 42, 0.85),
+        car("patriot", "УАЗ", "Патриот", 2016, 8, 0x6a7b52, 70, 0.85),
+        car("fabia", "Skoda", "Fabia", 2018, 5, 0xc23030, 45, 1.0),
+        car("rapid", "Skoda", "Rapid", 2017, 5, 0xd8dce0, 50, 1.05),
+        car("octavia", "Skoda", "Octavia", 2020, 6, 0x1e4f8a, 55, 1.1),
+        car("octaviacombi", "Skoda", "Octavia Combi", 2020, 6, 0x3f4a44, 55, 1.1),
+        car("superb", "Skoda", "Superb", 2019, 7, 0x1b1c20, 66, 1.15),
+        car("kodiaq", "Skoda", "Kodiaq", 2021, 8, 0x4a6b57, 60, 1.05),
+        car("yeti", "Skoda", "Yeti", 2014, 6, 0xd9a21b, 55, 0.95),
+        car("focus", "Ford", "Focus", 2015, 5, 0x2c6fb7, 55, 1.05),
+        car("mustang", "Ford", "Mustang GT", 2018, 7, 0xc41e24, 60, 1.4),
+        car("f150", "Ford", "F-150", 2020, 9, 0x2d3a5a, 100, 1.0),
+        car("bmw320", "BMW", "320i", 2019, 6, 0x1f3a6e, 55, 1.2),
+        car("bmwx5", "BMW", "X5", 2020, 8, 0x3a3d44, 70, 1.1),
+        car("bmwm2", "BMW", "M2", 2021, 6, 0xe8a200, 50, 1.3),
+        car("merce200", "Mercedes-Benz", "E 200", 2019, 7, 0xb9bec6, 60, 1.15),
+        car("merceg63", "Mercedes-Benz", "G 63", 2020, 9, 0x25282d, 100, 1.1),
+        car("tipo", "Fiat", "Tipo", 2017, 5, 0x597a9a, 48, 1.0),
+        car("fiat500", "Fiat", "500", 2016, 4, 0xf0d8a0, 35, 0.9),
+        car("phantom", "Rolls-Royce", "Phantom", 2018, 10, 0x4a1420, 90, 1.0),
+        car("urus", "Lamborghini", "Urus", 2019, 9, 0x3a8a3a, 85, 1.3),
+        car("aventador", "Lamborghini", "Aventador", 2017, 9, 0xe8c010, 90, 1.5),
+        truck("kamaz5490", "КАМАЗ", "5490", 2019, 11, 0x2a5fa3, 350, 0.6),
+        truck("maz6430", "МАЗ", "6430", 2015, 11, 0xb02a22, 350, 0.6),
+        truck("volvofh", "Volvo", "FH", 2020, 12, 0xf2f3f5, 450, 0.7),
+        truck("scaniar", "Scania", "R 500", 2018, 12, 0x1c2f5c, 450, 0.7),
+        truck("actros", "Mercedes-Benz", "Actros", 2019, 12, 0xa7adb6, 400, 0.7),
+        truck("mantgx", "MAN", "TGX", 2020, 12, 0x2c3036, 420, 0.68));
 
     static final List<Trailer> TRAILERS = List.of(
         new Trailer("timber", "Лесовоз", 0xff8a6a3a),

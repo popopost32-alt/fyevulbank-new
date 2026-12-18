@@ -137,16 +137,16 @@ final class CarRenderer extends EntityRenderer<CarEntity> {
         matrices.push();
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
 
-        solid.add(CarModels.cached("body:" + model.id() + mat, () -> truck ? CarModels.truckBody(paint) : CarModels.carBody(paint)),
+        solid.add(CarModels.cached("body:" + model.id() + mat, () -> truck ? CarModels.truckBody(model, paint) : CarModels.carBody(model, paint)),
             matrices, light, 1f);
-        Mesh headMesh = CarModels.cached("head:" + model.id(), () -> truck ? CarModels.truckHead() : CarModels.carHead());
-        Mesh tailMesh = CarModels.cached("tail:" + model.id(), () -> truck ? CarModels.truckTail() : CarModels.carTail());
+        Mesh headMesh = CarModels.cached("head:" + model.id(), () -> truck ? CarModels.truckHead() : CarModels.carHead(model));
+        Mesh tailMesh = CarModels.cached("tail:" + model.id(), () -> truck ? CarModels.truckTail() : CarModels.carTail(model));
         solid.add(headMesh, matrices, head ? FULL : light, head ? 1f : 0.5f);
         solid.add(tailMesh, matrices, head || brake ? FULL : light, brake ? 1f : head ? 0.7f : 0.45f);
         for (boolean side : new boolean[] {true, false}) {
             boolean on = side ? left : right;
             solid.add(CarModels.cached("sig" + side + model.id(),
-                () -> truck ? CarModels.truckSignal(side) : CarModels.carSignal(side)),
+                () -> truck ? CarModels.truckSignal(side) : CarModels.carSignal(model, side)),
                 matrices, on ? FULL : light, on ? 1f : 0.45f);
         }
 
@@ -182,8 +182,10 @@ final class CarRenderer extends EntityRenderer<CarEntity> {
     private void interior(CarEntity car, CarModels.Spec spec, MatrixStack matrices, Batch solid, int light,
                           float steer) {
         boolean truck = car.model().truck();
-        solid.add(CarModels.cached("in:" + truck, () -> truck ? CarModels.truckInterior() : CarModels.carInterior()), matrices, light, 1f);
-        solid.add(CarModels.cached("lining:" + truck, () -> truck ? CarModels.truckLining() : CarModels.carLining()), matrices, light, 1f);
+        Models.Model model = car.model();
+        String key = truck ? "true" : model.id();
+        solid.add(CarModels.cached("in:" + key, () -> truck ? CarModels.truckInterior() : CarModels.carInterior(model)), matrices, light, 1f);
+        solid.add(CarModels.cached("lining:" + key, () -> truck ? CarModels.truckLining() : CarModels.carLining(model)), matrices, light, 1f);
         matrices.push();
         matrices.translate(spec.wheelAt[0], spec.wheelAt[1], spec.wheelAt[2]);
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) -spec.wheelTilt));

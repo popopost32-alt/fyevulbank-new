@@ -123,6 +123,18 @@ final class Mesh {
         return this;
     }
 
+    /** Сдвигает заднюю часть: z от zOld (самый зад) до zFix переходит в диапазон zNew..zFix; что впереди zFix — не трогает. */
+    Mesh warpRear(double zOld, double zNew, double zFix) {
+        double k = (zFix - zNew) / (zFix - zOld);
+        for (Quad q : quads) {
+            for (int i = 0; i < 4; i++) {
+                double z = q.p()[i * 3 + 2];
+                if (z < zFix) q.p()[i * 3 + 2] = (float) (zFix - (zFix - z) * k);
+            }
+        }
+        return this;
+    }
+
     Mesh add(Mesh other) {
         quads.addAll(other.quads);
         return this;

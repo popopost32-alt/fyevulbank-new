@@ -53,7 +53,45 @@ final class CarModels {
     static final double[][] TRAILER_WHEELS = {{1.25, -7.0}, {-1.25, -7.0}, {1.25, -8.3}, {-1.25, -8.3}};
     static final double TRAILER_RADIUS = 0.5, TRAILER_WIDTH = 0.35, KINGPIN = -1.0;
 
-    static Spec spec(Models.Model model) { return model.truck() ? TRUCK : CAR; }
+    private static final Map<String, Spec> SPECS = new HashMap<>();
+
+    static Spec spec(Models.Model model) {
+        if (model.truck()) return TRUCK;
+        return SPECS.computeIfAbsent(model.id(), id -> CarStyles.spec(CarStyles.of(model)));
+    }
+
+    /** Оформление грузовика: обтекатель, решётка, трубы, козырёк, цветная полоса. */
+    static final class TS {
+        int fairing = 1, grille = 0, stacks = 1, accent = 0;
+        boolean visor = true, lamps = true, bumperPaint;
+    }
+
+    private static final Map<String, TS> TRUCKS = new HashMap<>();
+
+    private static void truck(String id, int fairing, int grille, int stacks, int accent, boolean visor, boolean lamps, boolean bumperPaint) {
+        TS ts = new TS();
+        ts.fairing = fairing; ts.grille = grille; ts.stacks = stacks; ts.accent = accent;
+        ts.visor = visor; ts.lamps = lamps; ts.bumperPaint = bumperPaint;
+        TRUCKS.put(id, ts);
+    }
+
+    static {
+        truck("kamaz5490", 1, 3, 1, 0xf0f0f0, true, true, false);
+        truck("maz6430", 1, 0, 2, 0xf0f0f0, true, false, true);
+        truck("volvofh", 2, 1, 0, 0, false, false, true);
+        truck("scaniar", 2, 2, 1, 0xd8d8d8, true, true, false);
+        truck("actros", 1, 5, 0, 0, false, true, true);
+        truck("mantgx", 2, 4, 2, 0xc42a2a, false, false, false);
+    }
+
+    static TS ts(Models.Model model) { return TRUCKS.getOrDefault(model.id(), new TS()); }
+
+    static Mesh carBody(Models.Model model, int paint) { return CarStyles.body(CarStyles.of(model), paint); }
+    static Mesh carHead(Models.Model model) { return CarStyles.head(CarStyles.of(model)); }
+    static Mesh carTail(Models.Model model) { return CarStyles.tail(CarStyles.of(model)); }
+    static Mesh carSignal(Models.Model model, boolean left) { return CarStyles.signal(CarStyles.of(model), left); }
+    static Mesh carLining(Models.Model model) { return CarStyles.lining(CarStyles.of(model)); }
+    static Mesh carInterior(Models.Model model) { return carInterior(CarStyles.of(model)); }
 
     /** Краска: у алюминия светлее. */
     static int paint(Models.Model model, String material) { return tint(model.paint() & 0xffffff, material); }
@@ -126,92 +164,8 @@ final class CarModels {
 
     // ---- легковая «Девятка» ----
 
-    private static final Mesh.Frust CABIN = new Mesh.Frust(1.0, 1.92, 1.42, 1.22, -2.2, 1.0, -1.55, 0.4);
-
-    private static final double[][] CAR_SIDE = {{0.42, 0.97, 0.12, 0.9}, {0.07, 0.33, 0.16, 0.84}},
-        CAR_FRONT = {{-0.94, 0.94, 0.1, 0.9}}, CAR_BACK = {{-0.9, 0.9, 0.14, 0.86}};
-
-    /** Обивка салона: изнутри кабина не голый металл, а светлая ткань. */
-    static Mesh carLining() {
-        Mesh m = new Mesh();
-        m.cabin(CABIN, Mesh.FABRIC, LINING, CAR_SIDE, CAR_FRONT, CAR_BACK, -0.02, true);
-        return m;
-    }
-
-    static Mesh carBody(int paint) {
-        Mesh m = new Mesh();
-        int P = Mesh.PAINT;
-        m.box(-1.2, 0.35, 1.0, 1.2, 1.0, 2.35, P, paint);                                    // моторный отсек
-        m.box(-1.2, 0.35, -2.35, 1.2, 1.0, -2.2, P, paint);                                  // задняя стенка салона (багажник)
-        m.box(-1.2, 0.3, -2.3, 1.2, 0.36, 2.3, Mesh.DARK, 0x808080);                        // днище
-        for (int s : new int[] {-1, 1}) {
-            double a = s * 1.2, b = s * 1.5;
-            m.box(a, 0.35, -2.35, b, 1.0, -2.1, P, paint);          // арки колёс
-            m.box(a, 0.85, -2.1, b, 1.0, -1.1, P, paint);
-            m.box(a, 0.35, -1.1, b, 1.0, 1.1, P, paint);
-            m.box(a, 0.85, 1.1, b, 1.0, 2.1, P, paint);
-            m.box(a, 0.35, 2.1, b, 1.0, 2.35, P, paint);
-            m.box(s * 1.2, 0.3, -1.1, s * 1.53, 0.45, 1.1, Mesh.PLASTIC, BLACKISH);        // пороги
-            m.box(s * 1.5, 0.4, 0.99, s * 1.515, 1.0, 1.01, Mesh.DARK, 0x303030);          // щель двери
-            m.box(s * 1.5, 0.4, -0.66, s * 1.515, 1.0, -0.64, Mesh.DARK, 0x303030);
-            m.box(s * 1.5, 0.87, 0.2, s * 1.54, 0.93, 0.5, Mesh.CHROME, 0xd0d0d0);          // ручка двери
-            m.box(s * 1.5, 0.87, -0.55, s * 1.54, 0.93, -0.35, Mesh.CHROME, 0xd0d0d0);
-            m.box(s * 1.5, 1.1, 0.8, s * 1.66, 1.28, 1.0, Mesh.PLASTIC, BLACKISH);          // зеркала
-            m.box(s * 1.38, 1.14, 0.9, s * 1.5, 1.18, 0.95, Mesh.PLASTIC, BLACKISH);
-        }
-        m.box(1.5, 0.9, -1.6, 1.52, 1.0, -1.45, Mesh.CHROME, 0xd0d0d0);                    // лючок бака
-        m.box(-1.5, 1.0, 1.0, 1.5, 1.1, 2.35, P, paint);                                     // капот
-        m.box(-1.5, 1.0, -2.35, 1.5, 1.06, -2.2, P, paint);                                  // задняя кромка
-        // передок
-        m.box(-1.5, 0.35, 2.35, 1.5, 0.7, 2.5, Mesh.PLASTIC, BLACKISH);                      // бампер
-        m.box(-1.5, 0.62, 2.45, 1.5, 0.68, 2.52, Mesh.CHROME, 0xc0c0c0);
-        m.box(-0.55, 0.72, 2.34, 0.55, 0.98, 2.4, Mesh.GRILLE, WHITE);                       // решётка
-        m.box(-0.6, 0.97, 2.34, 0.6, 1.0, 2.41, Mesh.CHROME, 0xd0d0d0);
-        for (int s : new int[] {-1, 1}) m.box(s * 0.6, 0.72, 2.34, s * 1.3, 1.0, 2.37, Mesh.DARK, 0x606060); // гнёзда фар
-        m.box(-0.38, 0.42, 2.5, 0.38, 0.58, 2.52, Mesh.PLATE, WHITE);
-        // корма
-        m.box(-1.5, 0.35, -2.5, 1.5, 0.66, -2.35, Mesh.PLASTIC, BLACKISH);
-        m.box(-0.38, 0.4, -2.52, 0.38, 0.56, -2.5, Mesh.PLATE, WHITE);
-        for (int s : new int[] {-1, 1}) {
-            m.box(s * 0.62, 0.74, -2.39, s * 0.9, 0.86, -2.35, Mesh.LENS, REVERSE);        // фонари заднего хода
-            m.box(s * 0.62, 0.9, -2.37, s * 0.98, 0.98, -2.35, Mesh.DARK, 0x606060);
-        }
-        m.tube(-1.0, 0.36, -2.4, -1.0, 0.36, -2.56, 0.06, 0.06, 8, Mesh.CHROME, 0x909090);   // выхлоп
-        // кабина: рама цвета кузова, стёкла
-        m.cabin(CABIN, P, paint, CAR_SIDE, CAR_FRONT, CAR_BACK);
-        m.endWindow(CABIN, 1, CAR_FRONT[0][0], CAR_FRONT[0][1], CAR_FRONT[0][2], CAR_FRONT[0][3], Mesh.GLASS, WHITE);
-        m.endWindow(CABIN, -1, CAR_BACK[0][0], CAR_BACK[0][1], CAR_BACK[0][2], CAR_BACK[0][3], Mesh.GLASS, WHITE);
-        for (int s : new int[] {-1, 1}) {
-            for (double[] w : CAR_SIDE) m.sideWindow(CABIN, s, w[0], w[1], w[2], w[3], Mesh.GLASS, WHITE);
-        }
-        m.box(-0.5, 1.92, -1.3, 0.5, 1.95, 0.0, P, paint);                                    // выштамповка на крыше
-        m.box(-1.22, 1.92, -1.55, 1.22, 1.97, -1.45, Mesh.PLASTIC, BLACKISH);                // спойлер на крышке
-        return m;
-    }
-
-    static Mesh carHead() {
-        Mesh m = new Mesh();
-        for (int s : new int[] {-1, 1}) {
-            m.box(s * 0.64, 0.75, 2.35, s * 1.28, 0.97, 2.42, Mesh.LENS, HEAD);
-        }
-        return m;
-    }
-
-    static Mesh carTail() {
-        Mesh m = new Mesh();
-        both(m, Mesh.LENS, TAIL, 0.98, 0.72, -2.42, 1.46, 1.0, -2.35);
-        return m;
-    }
-
-    static Mesh carSignal(boolean left) {
-        Mesh m = new Mesh();
-        double s = left ? 1 : -1;
-        m.box(s * 1.05, 0.46, 2.45, s * 1.42, 0.6, 2.53, Mesh.LENS, AMBER);
-        m.box(s * 0.5, 0.9, -2.42, s * 0.98, 1.0, -2.37, Mesh.LENS, AMBER);
-        return m;
-    }
-
-    static Mesh carInterior() {
+    static Mesh carInterior(CarStyles.Style st) {
+        double k = CarStyles.squash(st);
         Mesh m = new Mesh();
         int F = Mesh.FABRIC, PL = Mesh.PLASTIC;
         m.box(-1.2, 0.08, -2.2, 1.2, 0.13, 1.0, Mesh.CARPET, CARPET_TONE);                  // пол
@@ -237,13 +191,15 @@ final class CarModels {
             m.box(x - 0.17, 1.55, -0.86, x + 0.17, 1.78, -0.74, F, SEAT);                     // подголовник
             m.box(x - 0.3, 0.1, -0.2, x + 0.3, 0.14, 0.4, Mesh.DARK, 0x707070);              // рельсы
         }
-        // задний диван
-        m.box(-1.15, 0.12, -1.75, 1.15, 0.42, -0.95, F, SEAT);
-        m.box(-1.15, 0.42, -1.7, 1.15, 0.5, -0.95, F, SEAT);
-        m.hex(F, SEAT, new double[][] {{-1.15, 0.5, -1.98}, {1.15, 0.5, -1.98}, {-1.15, 1.45, -2.1}, {1.15, 1.45, -2.1},
-            {-1.15, 0.5, -1.78}, {1.15, 0.5, -1.78}, {-1.15, 1.45, -1.92}, {1.15, 1.45, -1.92}});
-        for (double x : new double[] {-0.8, 0, 0.8}) m.box(x - 0.17, 1.45, -2.05, x + 0.17, 1.62, -1.93, F, SEAT);
-        m.box(-1.2, 0.95, -2.18, 1.2, 1.0, -1.8, PL, BLACKISH);                                // полка
+        if (st.cb < -1.4) {
+            // задний диван
+            m.box(-1.15, 0.12, -1.75, 1.15, 0.42, -0.95, F, SEAT);
+            m.box(-1.15, 0.42, -1.7, 1.15, 0.5, -0.95, F, SEAT);
+            m.hex(F, SEAT, new double[][] {{-1.15, 0.5, -1.98}, {1.15, 0.5, -1.98}, {-1.15, 1.45, -2.1}, {1.15, 1.45, -2.1},
+                {-1.15, 0.5, -1.78}, {1.15, 0.5, -1.78}, {-1.15, 1.45, -1.92}, {1.15, 1.45, -1.92}});
+            for (double x : new double[] {-0.8, 0, 0.8}) m.box(x - 0.17, 1.45, -2.05, x + 0.17, 1.62, -1.93, F, SEAT);
+            m.box(-1.2, 0.95, -2.18, 1.2, 1.0, -1.8, PL, BLACKISH);                                // полка
+        }
         // панель приборов
         m.hex(PL, DASH, new double[][] {{-1.2, 0.55, 0.9}, {1.2, 0.55, 0.9}, {-1.2, 0.98, 0.9}, {1.2, 0.98, 0.9},
             {-1.2, 0.55, 1.0}, {1.2, 0.55, 1.0}, {-1.2, 1.02, 1.0}, {1.2, 1.02, 1.0}});         // верх под лобовым
@@ -278,9 +234,10 @@ final class CarModels {
         m.box(0.2, 1.83, 0.44, 1.2, 1.88, 0.55, F, 0x9a968c);
         m.box(-1.2, 1.83, 0.44, -0.2, 1.88, 0.55, F, 0x9a968c);
         m.box(-0.1, 1.84, -0.2, 0.1, 1.86, 0.1, Mesh.LENS, 0xf0eee0);                         // плафон
-        m.squash(0.3, 0.842);                                                                  // пол салона стоит на днище кузова
-        m.dial(0.8, 1.218, 0.619, 0.09, -1, 14, 0xffffff);                                     // спидометр
-        m.dial(0.45, 1.218, 0.619, 0.065, -1, 12, 0xffffff);                                   // топливо
+        if (st.cb != -2.2) m.warpRear(-2.2, st.cb, -0.9);                                      // задняя часть салона по длине кабины
+        m.squash(0.3, k);                                                                      // пол салона стоит на днище кузова
+        m.dial(0.8, 0.3 + 1.09 * k, 0.619, 0.09, -1, 14, 0xffffff);                                     // спидометр
+        m.dial(0.45, 0.3 + 1.09 * k, 0.619, 0.065, -1, 12, 0xffffff);                                   // топливо
         return m;
     }
 
@@ -297,7 +254,8 @@ final class CarModels {
         return m;
     }
 
-    static Mesh truckBody(int paint) {
+    static Mesh truckBody(Models.Model model, int paint) {
+        TS ts = ts(model);
         Mesh m = new Mesh();
         int P = Mesh.PAINT;
         m.box(-1.25, 0.8, -2.5, 1.25, 1.15, 2.5, Mesh.DARK, 0x909090);                        // рама
@@ -311,10 +269,16 @@ final class CarModels {
             for (double[] w : TRUCK_SIDE) m.sideWindow(CAB, s, w[0], w[1], w[2], w[3], Mesh.GLASS, WHITE);
         }
         m.box(-1.42, 3.75, 0.65, 1.42, 3.9, 2.4, P, paint);                                   // крыша
-        m.hex(P, paint, new double[][] {{-1.3, 3.9, 0.7}, {1.3, 3.9, 0.7}, {-1.3, 4.3, 0.7}, {1.3, 4.3, 0.7},
-            {-1.3, 3.9, 1.9}, {1.3, 3.9, 1.9}, {-1.3, 3.95, 1.9}, {1.3, 3.95, 1.9}});         // обтекатель
-        m.box(-1.45, 3.62, 2.25, 1.45, 3.78, 2.55, Mesh.PLASTIC, BLACKISH);                   // козырёк
-        for (int i = -1; i <= 1; i++) m.box(i * 0.4 - 0.12, 3.78, 2.2, i * 0.4 + 0.12, 3.9, 2.32, Mesh.LENS, 0xffb030);
+        if (ts.fairing == 1) {
+            m.hex(P, paint, new double[][] {{-1.3, 3.9, 0.7}, {1.3, 3.9, 0.7}, {-1.3, 4.3, 0.7}, {1.3, 4.3, 0.7},
+                {-1.3, 3.9, 1.9}, {1.3, 3.9, 1.9}, {-1.3, 3.95, 1.9}, {1.3, 3.95, 1.9}});     // обтекатель
+        } else if (ts.fairing == 2) {
+            m.hex(P, paint, new double[][] {{-1.38, 3.9, 0.7}, {1.38, 3.9, 0.7}, {-1.38, 4.65, 0.7}, {1.38, 4.65, 0.7},
+                {-1.38, 3.9, 2.15}, {1.38, 3.9, 2.15}, {-1.38, 3.98, 2.15}, {1.38, 3.98, 2.15}});   // высокая крыша
+            for (int s : new int[] {-1, 1}) m.box(s * 1.38, 3.9, 0.7, s * 1.5, 4.4, 1.7, P, paint);  // боковые дефлекторы
+        }
+        if (ts.visor) m.box(-1.45, 3.62, 2.25, 1.45, 3.78, 2.55, Mesh.PLASTIC, BLACKISH);     // козырёк
+        if (ts.lamps) for (int i = -1; i <= 1; i++) m.box(i * 0.4 - 0.12, 3.78, 2.2, i * 0.4 + 0.12, 3.9, 2.32, Mesh.LENS, 0xffb030);
         for (int s : new int[] {-1, 1}) {
             m.box(s * 1.45, 2.35, 1.25, s * 1.46, 3.5, 1.27, Mesh.DARK, 0x303030);            // щели дверей
             m.box(s * 1.45, 1.2, 1.25, s * 1.46, 2.35, 1.27, Mesh.DARK, 0x303030);
@@ -324,10 +288,17 @@ final class CarModels {
             m.box(s * 1.45, 2.65, 2.2, s * 1.66, 3.3, 2.28, Mesh.PLASTIC, BLACKISH);           // зеркала
             m.box(s * 1.46, 2.9, 2.14, s * 1.6, 2.96, 2.3, Mesh.DARK, 0x606060);
             m.box(s * 1.64, 2.6, 2.18, s * 1.7, 3.35, 2.32, Mesh.CHROME, 0x9a9a9a);
-            m.tube(s * 1.3, 1.3, 0.45, s * 1.3, 5.0, 0.45, 0.1, 0.1, 10, Mesh.CHROME, 0xb0b0b0); // трубы
-            m.box(s * 1.2, 1.5, 0.4, s * 1.42, 1.56, 0.5, Mesh.DARK, 0x606060);
-            m.box(s * 1.2, 3.2, 0.4, s * 1.42, 3.26, 0.5, Mesh.DARK, 0x606060);
-            m.tube(s * 1.3, 4.99, 0.45, s * 1.3, 5.0, 0.45, 0.13, 0.13, 10, Mesh.DARK, 0x404040);
+            if (ts.stacks == 1 || ts.stacks == 2 && s == 1) {
+                double top = ts.fairing == 2 ? 4.8 : 5.0;
+                m.tube(s * 1.3, 1.3, 0.45, s * 1.3, top, 0.45, 0.1, 0.1, 10, Mesh.CHROME, 0xb0b0b0); // трубы
+                m.box(s * 1.2, 1.5, 0.4, s * 1.42, 1.56, 0.5, Mesh.DARK, 0x606060);
+                m.box(s * 1.2, 3.2, 0.4, s * 1.42, 3.26, 0.5, Mesh.DARK, 0x606060);
+                m.tube(s * 1.3, top - 0.01, 0.45, s * 1.3, top, 0.45, 0.13, 0.13, 10, Mesh.DARK, 0x404040);
+            }
+            if (ts.accent != 0) {
+                m.box(s * 1.452, 1.2, 0.76, s * 1.462, 1.38, 2.38, Mesh.PAINT, ts.accent);       // цветная полоса по низу двери
+                m.box(s * 1.45, 0.9, 0.6, s * 1.5, 1.15, 2.4, Mesh.PAINT, ts.accent);            // порог
+            }
             m.tube(s * 1.5, 0.75, -0.15, s * 1.5, 0.75, 0.55, 0.3, 0.3, 10, Mesh.CHROME, 0xa0a4ac); // баки
             m.disc(s * 1.5, 0.75, 0.55, 0.3, 2, 1, 10, Mesh.CHROME, 0x808890);
             m.box(s * 1.22, 0.55, 0.0, s * 1.5, 0.6, 0.06, Mesh.DARK, 0x606060);
@@ -336,13 +307,36 @@ final class CarModels {
             m.box(s * 1.25, 0.15, -2.52, s * 1.5, 0.7, -2.5, Mesh.PLASTIC, BLACKISH);          // брызговики
         }
         // передок
-        m.box(-1.5, 0.85, 2.3, 1.5, 1.22, 2.55, Mesh.PLASTIC, BLACKISH);                      // бампер
+        m.box(-1.5, 0.85, 2.3, 1.5, 1.22, 2.55, ts.bumperPaint ? Mesh.PAINT : Mesh.PLASTIC, ts.bumperPaint ? paint : BLACKISH); // бампер
         m.box(-1.5, 1.12, 2.5, 1.5, 1.18, 2.58, Mesh.CHROME, 0xc0c0c0);
         m.box(-0.95, 1.3, 2.5, 0.95, 2.1, 2.56, Mesh.GRILLE, WHITE);                           // радиатор
         m.box(-1.0, 2.1, 2.5, 1.0, 2.16, 2.58, Mesh.CHROME, 0xd0d0d0);
         m.box(-1.0, 1.24, 2.5, -0.95, 2.1, 2.58, Mesh.CHROME, 0xd0d0d0);
         m.box(0.95, 1.24, 2.5, 1.0, 2.1, 2.58, Mesh.CHROME, 0xd0d0d0);
         m.box(-0.2, 2.2, 2.5, 0.2, 2.36, 2.56, Mesh.CHROME, 0xe0e0e0);
+        switch (ts.grille) {
+            case 1 -> {          // диагональная перемычка и круглый знак
+                m.box(-0.95, 1.66, 2.56, 0.95, 1.76, 2.6, Mesh.CHROME, 0xd8d8d8);
+                m.disc(0, 1.71, 2.61, 0.17, 2, 1, 12, Mesh.CHROME, 0xe8e8e8);
+            }
+            case 2 -> {          // частые хромированные планки
+                for (int i = 0; i < 5; i++) m.box(-0.95, 1.38 + i * 0.15, 2.56, 0.95, 1.42 + i * 0.15, 2.6, Mesh.CHROME, 0xd0d0d0);
+            }
+            case 3 -> {          // широкая сетка с вертикальной стойкой
+                m.box(-0.05, 1.3, 2.56, 0.05, 2.1, 2.6, Mesh.CHROME, 0xd0d0d0);
+                m.box(-0.35, 1.9, 2.56, 0.35, 2.05, 2.62, Mesh.PLASTIC, 0x2f66b8);
+                for (int s : new int[] {-1, 1}) m.box(s * 0.5, 1.3, 2.56, s * 0.52, 2.1, 2.59, Mesh.CHROME, 0xc0c0c0);
+            }
+            case 4 -> {          // три толстые перемычки и овальный знак
+                for (int i = 0; i < 3; i++) m.box(-0.95, 1.5 + i * 0.22, 2.56, 0.95, 1.6 + i * 0.22, 2.61, Mesh.CHROME, 0xd8d8d8);
+                m.box(-0.3, 1.68, 2.61, 0.3, 1.86, 2.65, Mesh.LENS, 0xe8e8e0);
+            }
+            case 5 -> {          // жалюзи и звезда
+                for (int i = -4; i <= 4; i++) m.box(i * 0.2 - 0.02, 1.3, 2.56, i * 0.2 + 0.02, 2.1, 2.6, Mesh.CHROME, 0xc8c8c8);
+                m.disc(0, 1.9, 2.61, 0.22, 2, 1, 12, Mesh.CHROME, 0xe8e8e8);
+            }
+            default -> { }
+        }
         for (int s : new int[] {-1, 1}) {
             m.box(s * 0.95, 1.3, 2.5, s * 1.45, 1.9, 2.53, Mesh.DARK, 0x606060);               // гнёзда фар и поворотников
             m.box(s * 1.0, 0.9, 2.55, s * 1.4, 1.05, 2.6, Mesh.LENS, 0xfff8e0);                // противотуманки
