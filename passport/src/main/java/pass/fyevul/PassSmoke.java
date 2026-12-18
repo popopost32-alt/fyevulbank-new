@@ -140,16 +140,18 @@ public final class PassSmoke implements ClientModInitializer {
             if (ticks == 210) shot(client, "pass_p1.png");
             if (ticks == 212) client.currentScreen.keyPressed(GLFW.GLFW_KEY_RIGHT, 0, 0);
             if (ticks == 220) shot(client, "pass_p2.png");
-            if (ticks == 222) for (int i = 0; i < 4; i++) client.currentScreen.keyPressed(GLFW.GLFW_KEY_RIGHT, 0, 0);
-            if (ticks == 230) shot(client, "pass_p6.png");
+            if (ticks == 222) for (int i = 0; i < 2; i++) client.currentScreen.keyPressed(GLFW.GLFW_KEY_RIGHT, 0, 0);
+            if (ticks == 230) shot(client, "pass_p4.png");
             if (ticks == 232) client.currentScreen.keyPressed(GLFW.GLFW_KEY_RIGHT, 0, 0);
-            if (ticks == 240) shot(client, "pass_p7.png");
-            if (ticks == 242) {
+            if (ticks == 240) shot(client, "pass_p5.png");
+            if (ticks == 242) client.currentScreen.keyPressed(GLFW.GLFW_KEY_RIGHT, 0, 0);
+            if (ticks == 250) shot(client, "pass_p6.png");
+            if (ticks == 252) client.currentScreen.keyPressed(GLFW.GLFW_KEY_RIGHT, 0, 0);
+            if (ticks == 260) shot(client, "pass_p7.png");
+            if (ticks == 262) {
                 client.setScreen(null);
-                var p = client.player;
-                p.setPitch(30);
             }
-            if (ticks == 250) {
+            if (ticks == 270) {
                 System.out.println("SMOKE pass done");
                 client.scheduleStop();
             }
