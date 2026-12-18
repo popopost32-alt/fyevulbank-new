@@ -87,6 +87,7 @@ public final class CarsSmoke implements ClientModInitializer {
 
     @Override public void onInitializeClient() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (System.getenv("LINEUP") != null) return;
             if (!started) {
                 if (client.getOverlay() != null || client.currentScreen == null || ++ticks < 40) return;
                 started = true;

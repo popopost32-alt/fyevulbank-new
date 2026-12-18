@@ -10,7 +10,8 @@
   ],
   "client": [
    "cars.fyevul.CarsClient",
-   "cars.fyevul.CarsSmoke"
+   "cars.fyevul.CarsSmoke",
+   "cars.fyevul.LineupSmoke"
   ],
   "fabric-gametest": [
    "cars.fyevul.CarsTest"
