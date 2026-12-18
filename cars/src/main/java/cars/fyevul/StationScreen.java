@@ -45,11 +45,19 @@ final class StationScreen extends HandledScreen<Station.Menu> {
         }
         Station.Kind kind = handler.kind;
         List<Models.Variant> variants = Models.variants(kind);
-        for (int i = 0; i < variants.size(); i++) {
-            int id = i;
-            String label = kind.assembly() ? variants.get(i).title() : variants.get(i).title();
-            addDrawableChild(new Flat(x + 8, y + 18 + i * 16, 160, 14, label, () -> click(id), () -> true,
-                () -> handler.data.get(1) == id));
+        if (selector()) {
+            // моделей много, поэтому выбор листается стрелками
+            int n = variants.size();
+            addDrawableChild(new Flat(x + 8, y + 18, 20, 14, "<", () -> click(Math.floorMod(handler.data.get(1) - 1, n)),
+                () -> true, () -> false));
+            addDrawableChild(new Flat(x + 148, y + 18, 20, 14, ">", () -> click(Math.floorMod(handler.data.get(1) + 1, n)),
+                () -> true, () -> false));
+        } else {
+            for (int i = 0; i < variants.size(); i++) {
+                int id = i;
+                addDrawableChild(new Flat(x + 8, y + 18 + i * 16, 160, 14, variants.get(i).title(), () -> click(id),
+                    () -> true, () -> handler.data.get(1) == id));
+            }
         }
         if (kind.assembly()) {
             for (int j = 0; j < Models.TRAILERS.size(); j++) {
@@ -61,6 +69,8 @@ final class StationScreen extends HandledScreen<Station.Menu> {
                 () -> Station.ready(handler.items, handler.data.get(1), handler.data.get(2)), () -> false));
         }
     }
+
+    private boolean selector() { return handler.kind == Station.Kind.BODY || handler.kind.assembly(); }
 
     private boolean truck() { return Models.MODELS.get(Math.min(handler.data.get(1), Models.MODELS.size() - 1)).truck(); }
 
@@ -132,6 +142,16 @@ final class StationScreen extends HandledScreen<Station.Menu> {
         if (playing()) return;
         Station.Kind kind = handler.kind;
         line(c, kind.title, 8, 6, WHITE);
+        if (selector()) {
+            int index = Math.min(handler.data.get(1), Models.MODELS.size() - 1);
+            Models.Model shown = Models.MODELS.get(index);
+            c.fill(30, 18, 146, 32, ACCENT);
+            c.fill(31, 19, 145, 31, 0xff2f6a45);
+            String name = textRenderer.trimToWidth(shown.title(), 110);
+            c.drawCenteredTextWithShadow(textRenderer, Text.literal(name), 88, 22, WHITE);
+            line(c, (index + 1) + " / " + Models.MODELS.size() + " · " + (shown.truck() ? "грузовик, " : "легковая, ")
+                + shown.year() + " г.", 8, 36, GREY);
+        }
         if (kind.assembly()) {
             line(c, "Шины", 6, 118, GREY);
             line(c, "Мотор", 32, 118, GREY);

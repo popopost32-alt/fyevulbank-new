@@ -225,7 +225,9 @@ final class CarEntity extends Entity {
     Vec3d seat(int index) {
         boolean truck = model().truck();
         double x = index == 0 ? 0.6 : -0.6;
-        return truck ? new Vec3d(x, 1.25, 1.3) : new Vec3d(x, 0.1, 0.25);
+        // у низких машин посадка ниже, чтобы голова не торчала из крыши
+        double drop = truck ? 0 : Math.max(0, 1.92 - CarStyles.of(model()).roof) * 0.7;
+        return truck ? new Vec3d(x, 1.25, 1.3) : new Vec3d(x, 0.1 - drop, 0.25);
     }
 
     Vec3d toWorld(Vec3d local) {
