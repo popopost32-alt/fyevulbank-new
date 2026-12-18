@@ -15,7 +15,7 @@ import net.minecraft.world.level.LevelInfo;
 
 /** Выставка всех моделей: ряды по 6 машин, снимки спереди и сзади. Работает только при LINEUP=1. */
 public final class LineupSmoke implements ClientModInitializer {
-    private static final int COLS = 4, GAP = 40;
+    private static final int COLS = 2, GAP = 30;
     private int ticks;
     private boolean started;
     private volatile BlockPos base;
@@ -65,7 +65,7 @@ public final class LineupSmoke implements ClientModInitializer {
                 for (int i = 0; i < Models.MODELS.size(); i++) {
                     Models.Model model = Models.MODELS.get(i);
                     CarEntity car = (model.truck() ? Cars.TRUCK_TYPE : Cars.CAR_TYPE).create(p.getServerWorld());
-                    car.refreshPositionAndAngles(base.getX() + 0.5 + i % COLS * 7, base.getY() + 1,
+                    car.refreshPositionAndAngles(base.getX() + 0.5 + i % COLS * 7.5, base.getY() + 1,
                         base.getZ() + 0.5 + i / COLS * GAP, 0, 0);
                     car.setup(model, "", "steel", java.util.UUID.randomUUID(), 10, 0);
                     p.getServerWorld().spawnEntity(car);
@@ -74,11 +74,11 @@ public final class LineupSmoke implements ClientModInitializer {
             // для каждого ряда: спереди-справа, затем сзади-слева
             for (int r = 0; r < rows; r++) {
                 int front = 80 + r * 80, rear = front + 40;
-                double cx = 0.5 + (COLS - 1) * 3.5, rz = 0.5 + r * GAP;
+                double cx = 0.5 + (COLS - 1) * 3.75, rz = 0.5 + r * GAP;
                 int row = r;
-                if (ticks == front) look(server, cx + 8, 3.4, rz + 11, cx, 1.0, rz);
+                if (ticks == front) look(server, cx + 6.5, 2.8, rz + 9, cx, 0.9, rz);
                 if (ticks == front + 25) shot(client, "lu_front_" + row + ".png");
-                if (ticks == rear) look(server, cx - 8, 3.4, rz - 11, cx, 1.0, rz);
+                if (ticks == rear) look(server, cx - 6.5, 2.8, rz - 9, cx, 0.9, rz);
                 if (ticks == rear + 25) shot(client, "lu_rear_" + row + ".png");
             }
             if (ticks == 80 + rows * 80 + 60) {
