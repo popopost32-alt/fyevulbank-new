@@ -76,9 +76,9 @@ public final class LineupSmoke implements ClientModInitializer {
                 int front = 80 + r * 80, rear = front + 40;
                 double cx = 0.5 + (COLS - 1) * 3.75, rz = 0.5 + r * GAP;
                 int row = r;
-                if (ticks == front) look(server, cx + 6.5, 2.8, rz + 9, cx, 0.9, rz);
+                if (ticks == front) look(server, cx + 4, 2.6, rz + 11, cx, 1.0, rz);
                 if (ticks == front + 25) shot(client, "lu_front_" + row + ".png");
-                if (ticks == rear) look(server, cx - 6.5, 2.8, rz - 9, cx, 0.9, rz);
+                if (ticks == rear) look(server, cx - 4, 2.6, rz - 11, cx, 1.0, rz);
                 if (ticks == rear + 25) shot(client, "lu_rear_" + row + ".png");
             }
             if (ticks == 80 + rows * 80 + 60) {
