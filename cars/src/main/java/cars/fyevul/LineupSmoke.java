@@ -15,7 +15,7 @@ import net.minecraft.world.level.LevelInfo;
 
 /** Выставка всех моделей: ряды по 6 машин, снимки спереди и сзади. Работает только при LINEUP=1. */
 public final class LineupSmoke implements ClientModInitializer {
-    private static final int COLS = 6;
+    private static final int COLS = 4, GAP = 40;
     private int ticks;
     private boolean started;
     private volatile BlockPos base;
@@ -66,7 +66,7 @@ public final class LineupSmoke implements ClientModInitializer {
                     Models.Model model = Models.MODELS.get(i);
                     CarEntity car = (model.truck() ? Cars.TRUCK_TYPE : Cars.CAR_TYPE).create(p.getServerWorld());
                     car.refreshPositionAndAngles(base.getX() + 0.5 + i % COLS * 7, base.getY() + 1,
-                        base.getZ() + 0.5 + i / COLS * 14, 0, 0);
+                        base.getZ() + 0.5 + i / COLS * GAP, 0, 0);
                     car.setup(model, "", "steel", java.util.UUID.randomUUID(), 10, 0);
                     p.getServerWorld().spawnEntity(car);
                 }
@@ -74,11 +74,11 @@ public final class LineupSmoke implements ClientModInitializer {
             // для каждого ряда: спереди-справа, затем сзади-слева
             for (int r = 0; r < rows; r++) {
                 int front = 80 + r * 80, rear = front + 40;
-                double cx = 0.5 + (COLS - 1) * 3.5, rz = 0.5 + r * 14;
+                double cx = 0.5 + (COLS - 1) * 3.5, rz = 0.5 + r * GAP;
                 int row = r;
-                if (ticks == front) look(server, cx + 13, 5.5, rz + 15, cx, 1.2, rz);
+                if (ticks == front) look(server, cx + 8, 3.4, rz + 11, cx, 1.0, rz);
                 if (ticks == front + 25) shot(client, "lu_front_" + row + ".png");
-                if (ticks == rear) look(server, cx - 13, 5.5, rz - 15, cx, 1.2, rz);
+                if (ticks == rear) look(server, cx - 8, 3.4, rz - 11, cx, 1.0, rz);
                 if (ticks == rear + 25) shot(client, "lu_rear_" + row + ".png");
             }
             if (ticks == 80 + rows * 80 + 60) {
