@@ -18,15 +18,19 @@ final class Docs {
 
     static final List<Page> PAGES = List.of(
         new Page("main", "ПАСПОРТ ГРАЖДАНИНА", "", 0xff1b3a73),
-        new Page("med", "Медицинская карта", "Записи врачей, прививки, группа крови", 0xff9b2d30),
-        new Page("army", "Военный билет", "Учёт, звание, служба", 0xff4b5d2a),
         new Page("edu1", "Зачётная книжка · 1", "Школа, колледж, училище", 0xff1f6a7a),
-        new Page("edu2", "Зачётная книжка · 2", "Университет, институт, курсы", 0xff2a5a8a),
-        new Page("lic", "Лицензии и разрешения", "Оружие, рыбалка, права, охота", 0xffb06a1c),
-        new Page("visa1", "Виза · 1", "Страна, срок, цель въезда", 0xff5a3a86),
-        new Page("visa2", "Виза · 2", "Страна, срок, цель въезда", 0xff5a3a86),
-        new Page("visa3", "Виза · 3", "Страна, срок, цель въезда", 0xff5a3a86),
-        new Page("visa4", "Виза · 4", "Страна, срок, цель въезда", 0xff5a3a86));
+        new Page("edu2", "Зачётная книжка · 2", "Университет, институт, наука", 0xff2a5a8a),
+        new Page("police", "Служба в полиции", "Звания и должности", 0xff3b4a6b),
+        new Page("medarmy", "Медицина и армия", "Медицинская карта · Военный билет", 0xff4a5560),
+        new Page("lic", "Лицензии и права", "Разрешения и водительские категории", 0xffb06a1c),
+        new Page("visa1", "Визы · 1", "До четырёх виз на странице", 0xff5a3a86),
+        new Page("visa2", "Визы · 2", "До четырёх виз на странице", 0xff5a3a86),
+        new Page("visa3", "Визы · 3", "До четырёх виз на странице", 0xff5a3a86),
+        new Page("visa4", "Визы · 4", "До четырёх виз на странице", 0xff5a3a86));
+
+    /** Списки записей в данных паспорта (страница «medarmy» использует два: med и army). */
+    static final List<String> LISTS = List.of("med", "army", "edu1", "edu2", "police", "lic",
+        "visa1", "visa2", "visa3", "visa4");
 
     static final int MIN_AGE = 14, MAX_AGE = 99;
     private static final Pattern NAME = Pattern.compile("[\\p{IsLatin}\\p{IsCyrillic}][\\p{IsLatin}\\p{IsCyrillic} '\\-]{1,39}");
@@ -64,9 +68,7 @@ final class Docs {
         data.putBoolean("female", female);
         data.putString("number", String.format("ФС %06d", serial));
         data.putLong("day", day);
-        for (Page page : PAGES) {
-            if (!page.key().equals("main")) data.put(page.key(), new NbtList());
-        }
+        for (String key : LISTS) data.put(key, new NbtList());
         return data;
     }
 
