@@ -59,7 +59,7 @@ public final class RailSmoke implements ClientModInitializer {
     /** Участки только этой сцены (сцены стоят в 40 блоках друг от друга). */
     private static java.util.List<TrackEntity> local(ServerWorld w, double x, double y, double z) {
         return Tracks.near(w, x, y, z).stream()
-            .filter(t -> Math.abs(t.getX() - x) < 30).toList();
+            .filter(t -> Math.abs(t.getX() - x) < 25).toList();
     }
 
     private static Tracks.Result lay(ServerWorld w, Tracks.Point from, double x, double y, double z, String what) {
