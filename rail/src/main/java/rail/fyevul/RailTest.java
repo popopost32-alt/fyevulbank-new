@@ -2,7 +2,13 @@ package rail.fyevul;
 
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
 import net.minecraft.component.DataComponentTypes;
+import net.minecraft.item.Items;
+import net.minecraft.util.ActionResult;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemUsageContext;
 import net.minecraft.nbt.NbtCompound;
@@ -168,6 +174,68 @@ public final class RailTest implements FabricGameTest {
         var rm = wrench.getItem().useOnBlock(new ItemUsageContext(player, Hand.MAIN_HAND,
             new BlockHitResult(new Vec3d(b.getX() + 0.5, b.getY(), b.getZ() + 6.5), Direction.UP, g1.add(0, 0, 6), false)));
         ctx.assertTrue(rm.isAccepted() && all(w, b).isEmpty(), "wrench removed " + all(w, b).size());
+        clear(w, b);
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "rail", tickLimit = 600)
+    public void solid(TestContext ctx) {
+        ServerWorld w = ctx.getWorld();
+        BlockPos b = ctx.getAbsolutePos(new BlockPos(0, 2, 0));
+        load(w, b);
+        clear(w, b);
+        double x = b.getX() + 0.5, y = b.getY(), z = b.getZ() + 0.5;
+        // чужой твёрдый блок на пути остаётся на месте
+        w.setBlockState(b.add(0, 0, 5), Blocks.STONE.getDefaultState());
+        Tracks.Result r = Tracks.build(w, Tracks.snapStart(w, x, y, z, 0), x, y, z + 20);
+        ctx.assertTrue(r.ok(), "build " + r.message());
+        BlockPos on = b.add(0, 0, 10);
+        BlockState st = w.getBlockState(on);
+        ctx.assertTrue(st.isOf(Rail.BED) && st.get(BedBlock.H) == 4, "bed under track " + st);
+        ctx.assertTrue(near(st.getCollisionShape(w, on).getMax(net.minecraft.util.math.Direction.Axis.Y), 0.25, 1e-6), "bed height");
+        ctx.assertTrue(w.getBlockState(on.east()).isOf(Rail.BED) && w.getBlockState(on.west()).isOf(Rail.BED), "bed is wide");
+        ctx.assertTrue(!w.getBlockState(on.east(3)).isOf(Rail.BED), "bed is not too wide");
+        ctx.assertTrue(w.getBlockState(b.add(0, 0, 5)).isOf(Blocks.STONE), "foreign block kept");
+
+        // блоки на путь ставить нельзя, рядом можно, ломать основание нельзя
+        var player = ctx.createMockPlayer(GameMode.CREATIVE);
+        player.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.STONE));
+        var onTop = UseBlockCallback.EVENT.invoker().interact(player, w, Hand.MAIN_HAND,
+            new BlockHitResult(Vec3d.ofCenter(on).add(0, 0.2, 0), Direction.UP, on, false));
+        ctx.assertTrue(onTop == ActionResult.FAIL, "no block on the track " + onTop);
+        BlockPos sideTarget = on.up();
+        var above = UseBlockCallback.EVENT.invoker().interact(player, w, Hand.MAIN_HAND,
+            new BlockHitResult(Vec3d.ofCenter(sideTarget.east()), Direction.WEST, sideTarget.east(), false));
+        ctx.assertTrue(above == ActionResult.FAIL, "no block above the track from the side " + above);
+        BlockPos free = on.east(6);
+        var beside = UseBlockCallback.EVENT.invoker().interact(player, w, Hand.MAIN_HAND,
+            new BlockHitResult(Vec3d.ofCenter(free), Direction.UP, free, false));
+        ctx.assertTrue(beside == ActionResult.PASS, "free place is fine " + beside);
+        ctx.assertTrue(!PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(w, player, on, st, null), "bed cannot be broken");
+
+        // путь убран — основание убрано
+        ctx.assertTrue(Tracks.removeNear(w, x, y, z + 10), "removed");
+        ctx.assertTrue(w.getBlockState(on).isAir() && w.getBlockState(on.east()).isAir(), "bed removed " + w.getBlockState(on));
+        ctx.assertTrue(w.getBlockState(b.add(0, 0, 5)).isOf(Blocks.STONE), "foreign block still there");
+        w.setBlockState(b.add(0, 0, 5), Blocks.AIR.getDefaultState());
+
+        // подъём: основание идёт вверх вместе с путём
+        Tracks.Result up = Tracks.build(w, Tracks.snapStart(w, x, y, z, 0), x, y + 2, z + 20);
+        ctx.assertTrue(up.ok(), "climb " + up.message());
+        BlockState low = w.getBlockState(b.add(0, 0, 5));
+        ctx.assertTrue(low.isOf(Rail.BED) && low.get(BedBlock.H) >= 11 && low.get(BedBlock.H) <= 14, "climb low " + low);
+        ctx.assertTrue(w.getBlockState(b.add(0, 1, 10)).isOf(Rail.BED), "climb middle " + w.getBlockState(b.add(0, 1, 10)));
+        ctx.assertTrue(w.getBlockState(b.add(0, 2, 20)).isOf(Rail.BED), "climb end " + w.getBlockState(b.add(0, 2, 20)));
+        clear(w, b);
+        ctx.assertTrue(w.getBlockState(b.add(0, 1, 10)).isAir() && w.getBlockState(b.add(0, 2, 20)).isAir(), "climb removed");
+
+        // перекрёсток: убрали один путь — второй остался целым
+        Tracks.build(w, Tracks.snapStart(w, x, y, z, 0), x, y, z + 30);
+        Tracks.build(w, Tracks.snapStart(w, x - 15, y, z + 15, -90), x + 15, y, z + 15);
+        ctx.assertTrue(w.getBlockState(b.add(10, 0, 15)).isOf(Rail.BED), "east-west bed");
+        ctx.assertTrue(Tracks.removeNear(w, x + 10, y, z + 15), "removed east-west");
+        ctx.assertTrue(w.getBlockState(b.add(10, 0, 15)).isAir(), "east-west bed gone");
+        ctx.assertTrue(w.getBlockState(b.add(0, 0, 15)).isOf(Rail.BED) && w.getBlockState(b.add(0, 0, 25)).isOf(Rail.BED), "crossing cell kept");
         clear(w, b);
         ctx.complete();
     }

@@ -149,9 +149,20 @@ public final class RailSmoke implements ClientModInitializer {
         // вид от земли вдоль пути
         plan.put(565, () -> cam(server, bx + 80, by + 1.7, bz + 4, bx + 80, by + 1.2, bz + 44));
         plan.put(620, () -> shot(client, "rail_5_ground.png"));
+        // игрок встаёт на путь и поднимается на его уровень
+        plan.put(625, () -> server.execute(() -> {
+            ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
+            p.getAbilities().flying = false;
+            p.sendAbilitiesUpdate();
+            p.teleport(p.getServerWorld(), bx + 80, by + 1.5, bz + 14, 0, 20);
+        }));
+        plan.put(645, () -> server.execute(() -> {
+            ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
+            check(p.isOnGround() && Math.abs(p.getY() - (by + 0.25)) < 0.02, "player stands on the bed y=" + p.getY() + " ground=" + p.isOnGround());
+        }));
         // сцена 4: перекрёсток трёх путей
-        plan.put(630, () -> cam(server, bx + 146, by + 20, bz + 2, bx + 120, by, bz + 28));
-        plan.put(670, () -> build(server, "scene4", w -> {
+        plan.put(650, () -> cam(server, bx + 146, by + 20, bz + 2, bx + 120, by, bz + 28));
+        plan.put(690, () -> build(server, "scene4", w -> {
             double x = bx + 120, y = by, z = bz + 8;
             lay(w, Tracks.snapStart(w, x, y, z, 0), x, y, z + 40, "s4 north-south");
             lay(w, Tracks.snapStart(w, x - 20, y, z + 20, -90), x + 20, y, z + 20, "s4 east-west");
@@ -159,8 +170,8 @@ public final class RailSmoke implements ClientModInitializer {
             check(local(w, x, y, z).size() == 3, "s4 three segments");
             for (TrackEntity t : local(w, x, y, z)) check(t.flags() == 0, "s4 crossing is no switch");
         }));
-        plan.put(750, () -> shot(client, "rail_6_crossing.png"));
-        plan.put(760, () -> {
+        plan.put(770, () -> shot(client, "rail_6_crossing.png"));
+        plan.put(780, () -> {
             System.out.println("SMOKE rail done");
             client.scheduleStop();
         });
