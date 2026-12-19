@@ -323,7 +323,9 @@ final class Tracks {
         if (ln == null) return false;
         TrackEntity t = (TrackEntity) ln[0];
         double[] a = t.endPos(true), b = t.endPos(false);
+        java.util.Map<BlockPos, Integer> mine = cells(t);
         t.discard();
+        unsync(world, t, mine);
         refresh(world, a[0], a[1], a[2]);
         refresh(world, b[0], b[1], b[2]);
         return true;
