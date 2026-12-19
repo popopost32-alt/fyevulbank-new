@@ -110,15 +110,6 @@ final class TrackEntity extends Entity {
         else if (data == FLAGS) renderCache = null;
     }
 
-    /** Убрали участок (ключом, командой kill) — вместе с ним уходит основание. Выгрузка чанка сюда не относится. */
-    @Override public void onRemoved() {
-        super.onRemoved();
-        Entity.RemovalReason reason = getRemovalReason();
-        if (reason != null && reason.shouldDestroy() && !getWorld().isClient && dataTracker != null) {
-            Tracks.unsync(getWorld(), this, Tracks.cells(this));
-        }
-    }
-
     @Override public boolean canHit() { return false; }
 
     @Override public boolean isCollidable() { return false; }
