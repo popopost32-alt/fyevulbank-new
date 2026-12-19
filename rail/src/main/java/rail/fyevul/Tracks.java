@@ -1,8 +1,12 @@
 package rail.fyevul;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Comparator;
 import java.util.List;
+import net.minecraft.block.BlockState;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.world.World;
 
@@ -96,6 +100,58 @@ final class Tracks {
         return out;
     }
 
+    // ---- твёрдое основание ----
+
+    /** Высота ходовой поверхности над уровнем пути (на уровне шпал). */
+    static final double SURFACE = 0.25;
+
+    /** Клетки, которые занимает участок: позиция → высота основания в 1/16 блока. */
+    static Map<BlockPos, Integer> cells(TrackEntity t) {
+        Map<BlockPos, Integer> out = new HashMap<>();
+        double len = t.len();
+        for (double s = 0; s <= len + 1e-6; s += 0.25) {
+            double[] p = t.at(Math.min(s, len));
+            double sx = -Math.cos(p[3]), sz = -Math.sin(p[3]);
+            double top = p[1] + SURFACE;
+            int cy = (int) Math.ceil(top - 1e-6) - 1;
+            int h = Math.max(1, Math.min(16, (int) Math.ceil((top - cy) * 16 - 1e-6)));
+            for (double o = -1.2; o <= 1.2001; o += 0.4) {
+                BlockPos bp = new BlockPos((int) Math.floor(p[0] + sx * o), cy, (int) Math.floor(p[2] + sz * o));
+                out.merge(bp, h, Math::max);
+            }
+        }
+        return out;
+    }
+
+    /** Ставит основание под участком; чужие блоки не трогает, кроме травы и подобного. */
+    static void sync(World world, TrackEntity t) {
+        for (Map.Entry<BlockPos, Integer> c : cells(t).entrySet()) {
+            BlockPos bp = c.getKey();
+            if (!world.isChunkLoaded(bp)) continue;
+            BlockState now = world.getBlockState(bp);
+            int h = c.getValue();
+            if (now.isOf(Rail.BED)) h = Math.max(h, now.get(BedBlock.H));
+            else if (!now.isAir() && !now.isReplaceable()) continue;
+            if (now.isOf(Rail.BED) && now.get(BedBlock.H) == h) continue;
+            world.setBlockState(bp, Rail.BED.getDefaultState().with(BedBlock.H, h), 2);
+        }
+    }
+
+    /** Убирает основание участка, оставляя то, что нужно другим путям. */
+    static void unsync(World world, TrackEntity gone, Map<BlockPos, Integer> mine) {
+        Map<BlockPos, Integer> keep = new HashMap<>();
+        for (TrackEntity o : near(world, gone.getX(), gone.getY(), gone.getZ())) {
+            if (o == gone) continue;
+            cells(o).forEach((k, v) -> keep.merge(k, v, Math::max));
+        }
+        for (BlockPos bp : mine.keySet()) {
+            if (!world.isChunkLoaded(bp) || !world.getBlockState(bp).isOf(Rail.BED)) continue;
+            Integer need = keep.get(bp);
+            if (need == null) world.setBlockState(bp, net.minecraft.block.Blocks.AIR.getDefaultState(), 2);
+            else world.setBlockState(bp, Rail.BED.getDefaultState().with(BedBlock.H, need), 2);
+        }
+    }
+
     // ---- привязка точек ----
 
     /** Начало укладки: узел пути, точка на пути (будет разрезан) или просто место на земле. */
@@ -182,6 +238,7 @@ final class Tracks {
         t.refreshPositionAndAngles(st.x, st.y, st.z, 0, 0);
         t.setShape(st.yaw, plan.k(), plan.len(), plan.slope());
         world.spawnEntity(t);
+        sync(world, t);
         refresh(world, st.x, st.y, st.z);
         double[] e = t.endPos(false);
         refresh(world, e[0], e[1], e[2]);

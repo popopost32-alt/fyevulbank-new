@@ -3,7 +3,15 @@ package rail.fyevul;
 import java.util.List;
 import java.util.UUID;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.minecraft.block.AbstractBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.item.BlockItem;
+import net.minecraft.sound.BlockSoundGroup;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.NbtComponent;
 import net.minecraft.entity.Entity;
@@ -33,6 +41,11 @@ public final class Rail implements ModInitializer {
     static final EntityType<TrackEntity> TRACK_TYPE = Registry.register(Registries.ENTITY_TYPE, id("track"),
         EntityType.Builder.<TrackEntity>create(TrackEntity::new, SpawnGroup.MISC).dimensions(0.5f, 0.5f)
             .maxTrackingRange(12).trackingTickInterval(20).makeFireImmune().build("track"));
+
+    /** Невидимое твёрдое основание под путём: по нему ходят и ездят, на нём не строят. */
+    static final Block BED = Registry.register(Registries.BLOCK, id("bed"), new BedBlock(
+        AbstractBlock.Settings.create().strength(-1.0f, 3600000.0f).dropsNothing().nonOpaque()
+            .sounds(BlockSoundGroup.GRAVEL).allowsSpawning((state, world, pos, type) -> false)));
 
     static final Item LAYER = Registry.register(Registries.ITEM, id("layer"), new LayerItem(new Item.Settings().maxCount(1)));
     static final Item WRENCH = Registry.register(Registries.ITEM, id("wrench"), new WrenchItem(new Item.Settings().maxCount(1)));
@@ -89,6 +102,7 @@ public final class Rail implements ModInitializer {
                 return ActionResult.FAIL;
             }
             double x = ctx.getBlockPos().getX() + 0.5, z = ctx.getBlockPos().getZ() + 0.5, y = ctx.getHitPos().y;
+            if (world.getBlockState(ctx.getBlockPos()).isOf(BED)) y -= Tracks.SURFACE; // клик по основанию пути
             if (!d.contains("x")) {
                 Tracks.Point p = Tracks.snapStart(sw, x, y, z, player.getYaw());
                 store(stack, p);
@@ -168,6 +182,24 @@ public final class Rail implements ModInitializer {
     }
 
     @Override public void onInitialize() {
+        // на путь и на его основание блоки не ставятся
+        UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+            if (!(player.getStackInHand(hand).getItem() instanceof BlockItem)) return ActionResult.PASS;
+            BlockPos clicked = hit.getBlockPos();
+            BlockState cs = world.getBlockState(clicked);
+            BlockPos target = cs.isReplaceable() ? clicked : clicked.offset(hit.getSide());
+            if (world.getBlockState(target).isOf(BED) || world.getBlockState(target.down()).isOf(BED)) {
+                if (!world.isClient) say(player, "§eНа пути блоки ставить нельзя");
+                return ActionResult.FAIL;
+            }
+            return ActionResult.PASS;
+        });
+        // основание не ломается руками, даже в творческом режиме: путь убирают ключом
+        PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, entity) -> {
+            if (!state.isOf(BED)) return true;
+            if (!world.isClient) say(player, "§eПуть убирают путейским ключом (присесть + клик)");
+            return false;
+        });
         Registry.register(Registries.ITEM_GROUP, id("main"), FabricItemGroup.builder()
             .displayName(Text.translatable("itemGroup.fyevulrail"))
             .icon(() -> new ItemStack(LAYER))

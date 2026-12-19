@@ -119,6 +119,9 @@ final class CarEntity extends Entity {
 
     // ---- посадка, заправка, команды ----
 
+    /** Низкие ступени (рельсы, плиты) машина берёт сама, без подпрыгивания. */
+    @Override public float getStepHeight() { return 0.6f; }
+
     @Override public boolean canHit() { return !isRemoved(); }
 
     @Override public boolean isCollidable() { return false; }
