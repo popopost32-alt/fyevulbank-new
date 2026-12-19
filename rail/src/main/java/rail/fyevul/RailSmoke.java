@@ -56,6 +56,12 @@ public final class RailSmoke implements ClientModInitializer {
         });
     }
 
+    /** Участки только этой сцены (сцены стоят в 40 блоках друг от друга). */
+    private static java.util.List<TrackEntity> local(ServerWorld w, double x, double y, double z) {
+        return Tracks.near(w, x, y, z).stream()
+            .filter(t -> Math.abs(t.getX() - x) < 30).toList();
+    }
+
     private static Tracks.Result lay(ServerWorld w, Tracks.Point from, double x, double y, double z, String what) {
         Tracks.Result r = Tracks.build(w, from, x, y, z);
         check(r.ok(), what + ": " + r.message());
@@ -104,7 +110,7 @@ public final class RailSmoke implements ClientModInitializer {
             Tracks.Result r = lay(w, Tracks.snapStart(w, x, y, z, 0), x, y, z + 24, "s1 straight");
             r = lay(w, r.next(), x - 12, y, z + 36, "s1 curve");
             lay(w, r.next(), x - 30, y, z + 36, "s1 straight 2");
-            check(Tracks.near(w, x, y, z).size() == 3, "s1 three segments");
+            check(local(w, x, y, z).size() == 3, "s1 three segments");
         }));
         plan.put(190, () -> shot(client, "rail_1_curve.png"));
         // сцена 2: подъём 10%
@@ -123,7 +129,7 @@ public final class RailSmoke implements ClientModInitializer {
             lay(w, Tracks.snapStart(w, x, y, z, 0), x, y, z + 40, "s3 main");
             lay(w, Tracks.snapStart(w, x, y, z + 24, 0), x - 8, y, z + 52, "s3 left branch");
             lay(w, Tracks.snapStart(w, x, y, z + 24, 0), x + 8, y, z + 52, "s3 right branch");
-            var segs = Tracks.near(w, x, y, z);
+            var segs = local(w, x, y, z);
             int sw = 0, off = 0;
             for (TrackEntity t : segs) {
                 if (t.flag(TrackEntity.SWITCH_START)) sw++;
@@ -150,8 +156,8 @@ public final class RailSmoke implements ClientModInitializer {
             lay(w, Tracks.snapStart(w, x, y, z, 0), x, y, z + 40, "s4 north-south");
             lay(w, Tracks.snapStart(w, x - 20, y, z + 20, -90), x + 20, y, z + 20, "s4 east-west");
             lay(w, Tracks.snapStart(w, x - 15, y, z, -45), x + 15, y, z + 30, "s4 diagonal");
-            check(Tracks.near(w, x, y, z).size() == 3, "s4 three segments");
-            for (TrackEntity t : Tracks.near(w, x, y, z)) check(t.flags() == 0, "s4 crossing is no switch");
+            check(local(w, x, y, z).size() == 3, "s4 three segments");
+            for (TrackEntity t : local(w, x, y, z)) check(t.flags() == 0, "s4 crossing is no switch");
         }));
         plan.put(750, () -> shot(client, "rail_6_crossing.png"));
         plan.put(760, () -> {
