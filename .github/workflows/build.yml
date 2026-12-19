@@ -16,7 +16,8 @@ jobs:
       - run: bash ./gradlew -p mine build --no-daemon
       - run: bash ./gradlew -p cars build --no-daemon
       - run: bash ./gradlew -p passport build --no-daemon
-      - run: mkdir dist && cp build/libs/*.jar phones/build/libs/*.jar oil/build/libs/*.jar mine/build/libs/*.jar cars/build/libs/*.jar passport/build/libs/*.jar dist/
+      - run: bash ./gradlew -p rail build --no-daemon
+      - run: mkdir dist && cp build/libs/*.jar phones/build/libs/*.jar oil/build/libs/*.jar mine/build/libs/*.jar cars/build/libs/*.jar passport/build/libs/*.jar rail/build/libs/*.jar dist/
       - uses: actions/upload-artifact@v4
         with:
           name: fyevul-mods
