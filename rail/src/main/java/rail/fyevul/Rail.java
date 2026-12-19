@@ -3,6 +3,7 @@ package rail.fyevul;
 import java.util.List;
 import java.util.UUID;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
@@ -182,6 +183,12 @@ public final class Rail implements ModInitializer {
     }
 
     @Override public void onInitialize() {
+        // участок убрали командой или иначе — основание уходит вместе с ним (выгрузка чанка не в счёт)
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
+            if (entity instanceof TrackEntity t && t.getRemovalReason() != null && t.getRemovalReason().shouldDestroy()) {
+                Tracks.unsync(world, t, Tracks.cells(t));
+            }
+        });
         // на путь и на его основание блоки не ставятся
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
             if (!(player.getStackInHand(hand).getItem() instanceof BlockItem)) return ActionResult.PASS;

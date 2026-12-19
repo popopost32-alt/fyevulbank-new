@@ -110,13 +110,6 @@ final class TrackEntity extends Entity {
         else if (data == FLAGS) renderCache = null;
     }
 
-    @Override public void setRemoved(Entity.RemovalReason reason) {
-        super.setRemoved(reason);
-        if (reason.shouldDestroy() && !getWorld().isClient && dataTracker != null) {
-            Tracks.unsync(getWorld(), this, Tracks.cells(this));
-        }
-    }
-
     @Override public boolean canHit() { return false; }
 
     @Override public boolean isCollidable() { return false; }
