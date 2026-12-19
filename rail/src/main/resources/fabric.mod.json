@@ -5,8 +5,16 @@
  "name": "ФьевулРельсы",
  "environment": "*",
  "entrypoints": {
-  "main": ["rail.fyevul.Rail"],
-  "client": ["rail.fyevul.RailClient"]
+  "main": [
+   "rail.fyevul.Rail"
+  ],
+  "client": [
+   "rail.fyevul.RailClient",
+   "rail.fyevul.RailSmoke"
+  ],
+  "fabric-gametest": [
+   "rail.fyevul.RailTest"
+  ]
  },
  "depends": {
   "fabricloader": ">=0.16.14",

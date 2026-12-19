@@ -223,6 +223,7 @@ final class Tracks {
                 for (End e : side) { e.setSwitch(false); e.setOff(false); }
                 continue;
             }
+            side.sort(Comparator.comparingInt((End e) -> e.seg().getId()));
             End keep = null;
             for (End e : side) if (!e.off()) { keep = e; break; }
             if (keep == null) keep = side.get(0);
