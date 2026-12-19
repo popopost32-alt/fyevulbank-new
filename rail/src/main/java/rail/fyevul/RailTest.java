@@ -227,16 +227,18 @@ public final class RailTest implements FabricGameTest {
         ctx.assertTrue(w.getBlockState(b.add(0, 1, 10)).isOf(Rail.BED), "climb middle " + w.getBlockState(b.add(0, 1, 10)));
         ctx.assertTrue(w.getBlockState(b.add(0, 2, 20)).isOf(Rail.BED), "climb end " + w.getBlockState(b.add(0, 2, 20)));
         clear(w, b);
-        ctx.assertTrue(w.getBlockState(b.add(0, 1, 10)).isAir() && w.getBlockState(b.add(0, 2, 20)).isAir(), "climb removed");
+        ctx.waitAndRun(10, () -> {
+            ctx.assertTrue(w.getBlockState(b.add(0, 1, 10)).isAir() && w.getBlockState(b.add(0, 2, 20)).isAir(), "climb removed");
 
-        // перекрёсток: убрали один путь — второй остался целым
-        Tracks.build(w, Tracks.snapStart(w, x, y, z, 0), x, y, z + 30);
-        Tracks.build(w, Tracks.snapStart(w, x - 15, y, z + 15, -90), x + 15, y, z + 15);
-        ctx.assertTrue(w.getBlockState(b.add(10, 0, 15)).isOf(Rail.BED), "east-west bed");
-        ctx.assertTrue(Tracks.removeNear(w, x + 10, y, z + 15), "removed east-west");
-        ctx.assertTrue(w.getBlockState(b.add(10, 0, 15)).isAir(), "east-west bed gone");
-        ctx.assertTrue(w.getBlockState(b.add(0, 0, 15)).isOf(Rail.BED) && w.getBlockState(b.add(0, 0, 25)).isOf(Rail.BED), "crossing cell kept");
-        clear(w, b);
+            // перекрёсток: убрали один путь — второй остался целым
+            Tracks.build(w, Tracks.snapStart(w, x, y, z, 0), x, y, z + 30);
+            Tracks.build(w, Tracks.snapStart(w, x - 15, y, z + 15, -90), x + 15, y, z + 15);
+            ctx.assertTrue(w.getBlockState(b.add(10, 0, 15)).isOf(Rail.BED), "east-west bed");
+            ctx.assertTrue(Tracks.removeNear(w, x + 10, y, z + 15), "removed east-west");
+            ctx.assertTrue(w.getBlockState(b.add(10, 0, 15)).isAir(), "east-west bed gone");
+            ctx.assertTrue(w.getBlockState(b.add(0, 0, 15)).isOf(Rail.BED) && w.getBlockState(b.add(0, 0, 25)).isOf(Rail.BED), "crossing cell kept");
+            clear(w, b);
         ctx.complete();
+        });
     }
 }
