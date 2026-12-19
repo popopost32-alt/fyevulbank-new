@@ -53,7 +53,7 @@ final class TrackEntity extends Entity {
 
     boolean flag(int bit) { return (flags() & bit) != 0; }
 
-    void setFlag(int bit, boolean on) {
+    void setBit(int bit, boolean on) {
         int f = flags();
         dataTracker.set(FLAGS, on ? f | bit : f & ~bit);
     }

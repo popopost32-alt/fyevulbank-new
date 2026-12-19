@@ -20,8 +20,8 @@ final class Tracks {
         double out() { return seg.outward(start); }
         boolean off() { return seg.flag(start ? TrackEntity.OFF_START : TrackEntity.OFF_END); }
         boolean isSwitch() { return seg.flag(start ? TrackEntity.SWITCH_START : TrackEntity.SWITCH_END); }
-        void setOff(boolean on) { seg.setFlag(start ? TrackEntity.OFF_START : TrackEntity.OFF_END, on); }
-        void setSwitch(boolean on) { seg.setFlag(start ? TrackEntity.SWITCH_START : TrackEntity.SWITCH_END, on); }
+        void setOff(boolean on) { seg.setBit(start ? TrackEntity.OFF_START : TrackEntity.OFF_END, on); }
+        void setSwitch(boolean on) { seg.setBit(start ? TrackEntity.SWITCH_START : TrackEntity.SWITCH_END, on); }
     }
 
     /** Точка начала укладки: где, куда смотрит и к чему привязана. */
@@ -203,8 +203,8 @@ final class Tracks {
         b.refreshPositionAndAngles(p[0], p[1], p[2], 0, 0);
         b.setShape(p[3], seg.k(), len - s, seg.slope());
         int endBits = seg.flags() & (TrackEntity.OFF_END | TrackEntity.SWITCH_END);
-        b.setFlag(endBits, true);
-        seg.setFlag(TrackEntity.OFF_END | TrackEntity.SWITCH_END, false);
+        b.setBit(endBits, true);
+        seg.setBit(TrackEntity.OFF_END | TrackEntity.SWITCH_END, false);
         seg.setShape(seg.yaw0(), seg.k(), s, seg.slope());
         world.spawnEntity(b);
         refresh(world, p[0], p[1], p[2]);
