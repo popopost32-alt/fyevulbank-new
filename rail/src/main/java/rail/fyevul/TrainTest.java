@@ -283,13 +283,13 @@ public final class TrainTest implements FabricGameTest {
         player.setYaw(90);
         player.setPitch(0);
         Vec3d eye = player.getEyePos();
-        Object[] hit = Rolling.raycast(w, eye, player.getRotationVec(1.0f), 8);
+        Object[] hit = Rolling.raycast(w, eye, Vec3d.fromPolar(player.getPitch(), player.getYaw()), 8);
         ctx.assertTrue(hit != null && Math.abs((Double) hit[1] - 3.5) < 0.2, "ray hits the hull: " + (hit == null ? "none" : String.valueOf(hit[1]))
-            + " look " + player.getRotationVec(1.0f) + " py " + player.getYaw() + " eye " + eye + " train " + t.getPos() + " yaw " + t.getYaw() + " pitch " + t.getPitch() + " removed " + t.isRemoved());
+            + " look " + Vec3d.fromPolar(player.getPitch(), player.getYaw()) + " py " + player.getYaw() + " eye " + eye + " train " + t.getPos() + " yaw " + t.getYaw() + " pitch " + t.getPitch() + " removed " + t.isRemoved());
         player.refreshPositionAndAngles(x + 5, y, z + 30 - 20, 90, 0);
         player.setYaw(90);
         player.setPitch(0);
-        ctx.assertTrue(Rolling.raycast(w, player.getEyePos(), player.getRotationVec(1.0f), 8) == null, "ray misses beyond the ends");
+        ctx.assertTrue(Rolling.raycast(w, player.getEyePos(), Vec3d.fromPolar(player.getPitch(), player.getYaw()), 8) == null, "ray misses beyond the ends");
         player.refreshPositionAndAngles(x + 5, y, z + 30, 90, 0);
         player.setYaw(90);
         player.setPitch(0);
