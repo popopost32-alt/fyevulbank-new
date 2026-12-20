@@ -236,10 +236,10 @@ final class TrainShapes {
         void panto(double y, double z) {
             box(-0.55, y, z - 0.6, 0.55, y + 0.1, z + 0.6, UNDER, PLAIN);
             for (int s = -1; s <= 1; s += 2) cyl(1, s * 0.45, z, y, y + 0.22, 0.07, 6, GREY);
-            bar(0, y + 0.1, z - 0.5, 0, y + 1.0, z + 0.05, 0.09, METAL);
-            bar(0, y + 1.0, z + 0.05, 0, y + 1.75, z - 0.35, 0.09, METAL);
-            bar(0, y + 0.1, z + 0.5, 0, y + 1.0, z + 0.1, 0.07, METAL);
-            box(-0.85, y + 1.72, z - 0.45, 0.85, y + 1.8, z - 0.25, DARK, PLAIN);
+            bar(0, y + 0.1, z - 0.5, 0, y + 0.7, z + 0.05, 0.09, METAL);
+            bar(0, y + 0.7, z + 0.05, 0, y + 1.2, z - 0.3, 0.09, METAL);
+            bar(0, y + 0.1, z + 0.5, 0, y + 0.7, z + 0.1, 0.07, METAL);
+            box(-0.85, y + 1.18, z - 0.45, 0.85, y + 1.26, z - 0.25, DARK, PLAIN);
         }
     }
 

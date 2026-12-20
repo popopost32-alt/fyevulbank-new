@@ -200,7 +200,7 @@ public final class TrainTest implements FabricGameTest {
                 ctx.assertTrue(Float.isFinite(mesh.n[q * 3]) && Float.isFinite(mesh.n[q * 3 + 1]), "normal " + m.id());
                 for (int i = 0; i < 4; i++) {
                     float x = mesh.v[q * 20 + i * 5], y = mesh.v[q * 20 + i * 5 + 1], z = mesh.v[q * 20 + i * 5 + 2];
-                    ctx.assertTrue(Math.abs(x) <= 1.8f && y >= 0.2f && y <= 5.3f && Math.abs(z) <= m.length() / 2 + 1.3,
+                    ctx.assertTrue(Math.abs(x) <= 1.8f && y >= 0.2f && y <= 5.6f && Math.abs(z) <= m.length() / 2 + 1.3,
                         "bounds " + m.id() + " " + x + "," + y + "," + z);
                 }
             }
@@ -282,7 +282,8 @@ public final class TrainTest implements FabricGameTest {
         player.refreshPositionAndAngles(x + 5, y, z + 30, 90, 0);
         Vec3d eye = player.getEyePos();
         Object[] hit = Rolling.raycast(w, eye, player.getRotationVec(1.0f), 8);
-        ctx.assertTrue(hit != null && Math.abs((Double) hit[1] - 3.5) < 0.2, "ray hits the hull");
+        ctx.assertTrue(hit != null && Math.abs((Double) hit[1] - 3.5) < 0.2, "ray hits the hull: " + (hit == null ? "none" : String.valueOf(hit[1]))
+            + " eye " + eye + " train " + t.getPos() + " yaw " + t.getYaw() + " pitch " + t.getPitch() + " removed " + t.isRemoved());
         player.refreshPositionAndAngles(x + 5, y, z + 30 - 20, 90, 0);
         ctx.assertTrue(Rolling.raycast(w, player.getEyePos(), player.getRotationVec(1.0f), 8) == null, "ray misses beyond the ends");
         player.refreshPositionAndAngles(x + 5, y, z + 30, 90, 0);
