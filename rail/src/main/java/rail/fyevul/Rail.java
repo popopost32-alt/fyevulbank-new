@@ -1,6 +1,8 @@
 package rail.fyevul;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -10,6 +12,10 @@ import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.entity.BlockEntityType;
+import net.minecraft.resource.featuretoggle.FeatureFlags;
+import net.minecraft.screen.ScreenHandlerType;
 import net.minecraft.item.BlockItem;
 import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.util.math.BlockPos;
@@ -50,6 +56,43 @@ public final class Rail implements ModInitializer {
 
     static final Item LAYER = Registry.register(Registries.ITEM, id("layer"), new LayerItem(new Item.Settings().maxCount(1)));
     static final Item WRENCH = Registry.register(Registries.ITEM, id("wrench"), new WrenchItem(new Item.Settings().maxCount(1)));
+
+    // ---- поезда: детали и готовые составы ----
+    static final Item BOGIE = Registry.register(Registries.ITEM, id("bogie"), new TrainParts.Part(new Item.Settings().maxCount(16)));
+    static final Item TRAIN_BODY = Registry.register(Registries.ITEM, id("train_body"), new TrainParts.Part(new Item.Settings().maxCount(1)));
+    static final Item POWER_UNIT = Registry.register(Registries.ITEM, id("power_unit"), new TrainParts.Part(new Item.Settings().maxCount(1)));
+    static final Item TRAIN = Registry.register(Registries.ITEM, id("train"), new TrainParts.Part(new Item.Settings().maxCount(1)));
+
+    // ---- цеха поездов ----
+    private static TrainStation.Core core(TrainStation.Kind kind) {
+        return Registry.register(Registries.BLOCK, id(kind.id), new TrainStation.Core(kind,
+            AbstractBlock.Settings.copy(Blocks.IRON_BLOCK).strength(-1, 3600000).dropsNothing()
+                .luminance(state -> state.get(TrainStation.LIT) ? 12 : 0)));
+    }
+
+    static final TrainStation.Core BOGIE_SHOP = core(TrainStation.Kind.BOGIE);
+    static final TrainStation.Core BODY_SHOP = core(TrainStation.Kind.BODY);
+    static final TrainStation.Core POWER_SHOP = core(TrainStation.Kind.POWER);
+    static final TrainStation.Core ASSEMBLY_HALL = core(TrainStation.Kind.ASSEMBLY);
+    static final BlockEntityType<TrainStation.Entity> STATION_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE,
+        id("station"), BlockEntityType.Builder.create(TrainStation.Entity::new, BOGIE_SHOP, BODY_SHOP, POWER_SHOP,
+            ASSEMBLY_HALL).build(null));
+    static final Map<TrainStation.Kind, ScreenHandlerType<TrainStation.Menu>> MENUS = new EnumMap<>(TrainStation.Kind.class);
+    static {
+        for (TrainStation.Kind kind : TrainStation.Kind.values()) {
+            MENUS.put(kind, Registry.register(Registries.SCREEN_HANDLER, id(kind.id), new ScreenHandlerType<>(
+                (syncId, inventory) -> new TrainStation.Menu(syncId, inventory, kind), FeatureFlags.VANILLA_FEATURES)));
+        }
+    }
+
+    private static Item build(TrainStation.Core core) {
+        return Registry.register(Registries.ITEM, id(core.kind.id), new TrainStation.BuildItem(core, new Item.Settings().maxCount(1)));
+    }
+
+    static final Item BOGIE_SHOP_ITEM = build(BOGIE_SHOP);
+    static final Item BODY_SHOP_ITEM = build(BODY_SHOP);
+    static final Item POWER_SHOP_ITEM = build(POWER_SHOP);
+    static final Item ASSEMBLY_ITEM = build(ASSEMBLY_HALL);
 
     static void say(PlayerEntity player, String text) { player.sendMessage(Text.literal(text), true); }
 
@@ -213,6 +256,18 @@ public final class Rail implements ModInitializer {
             .entries((context, entries) -> {
                 entries.add(LAYER);
                 entries.add(WRENCH);
+                entries.add(BOGIE_SHOP_ITEM);
+                entries.add(BODY_SHOP_ITEM);
+                entries.add(POWER_SHOP_ITEM);
+                entries.add(ASSEMBLY_ITEM);
+                for (int kind = 0; kind < 2; kind++) entries.add(TrainParts.bogie(kind, "steel"));
+                for (TrainModels.Power power : TrainModels.Power.values()) {
+                    if (power != TrainModels.Power.NONE) entries.add(TrainParts.power(power));
+                }
+                for (TrainModels.Model model : TrainModels.MODELS) entries.add(TrainParts.body(model, "steel"));
+                for (TrainModels.Model model : TrainModels.MODELS) {
+                    entries.add(TrainParts.train(model, "steel", UUID.nameUUIDFromBytes(("sample-" + model.id()).getBytes())));
+                }
             })
             .build());
     }

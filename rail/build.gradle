@@ -14,6 +14,13 @@ dependencies {
     modImplementation 'net.fabricmc:fabric-loader:0.16.14'
     modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.6+1.21.1'
 }
+// Для проверок: подключить готовые моды шахт и нефти (-PwithMods)
+if (project.hasProperty('withMods')) {
+    dependencies {
+        modLocalRuntime files(fileTree(dir: '../mine/build/libs', include: 'fyevulmine-*.jar', exclude: '*-sources.jar'))
+        modLocalRuntime files(fileTree(dir: '../oil/build/libs', include: 'fyevuloil-*.jar', exclude: '*-sources.jar'))
+    }
+}
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)
 }

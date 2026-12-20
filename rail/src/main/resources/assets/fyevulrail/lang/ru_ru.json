@@ -3,5 +3,17 @@
  "itemGroup.fyevulrail": "ФьевулРельсы",
  "item.fyevulrail.layer": "Путеукладчик",
  "item.fyevulrail.wrench": "Путейский ключ",
- "entity.fyevulrail.track": "Участок пути"
+ "entity.fyevulrail.track": "Участок пути",
+ "block.fyevulrail.bogie_shop": "Тележечный цех",
+ "item.fyevulrail.bogie_shop": "Тележечный цех",
+ "block.fyevulrail.train_body_shop": "Вагонный цех",
+ "item.fyevulrail.train_body_shop": "Вагонный цех",
+ "block.fyevulrail.power_shop": "Силовой цех",
+ "item.fyevulrail.power_shop": "Силовой цех",
+ "block.fyevulrail.train_assembly": "Сборочный цех поездов",
+ "item.fyevulrail.train_assembly": "Сборочный цех поездов",
+ "item.fyevulrail.bogie": "Тележка",
+ "item.fyevulrail.train_body": "Кузов поезда",
+ "item.fyevulrail.power_unit": "Силовой агрегат",
+ "item.fyevulrail.train": "Поезд"
 }
