@@ -60,7 +60,7 @@ public final class FleetSmoke implements ClientModInitializer {
             int placed = 0;
             String[] ids = GROUPS[group];
             for (int i = 0; i < ids.length; i++) {
-                double x = bx + i * 8;
+                double x = bx + i * 7;
                 Tracks.Result r = Tracks.build(w, Tracks.snapStart(w, x, by, bz, 0), x, by, bz + 45);
                 check(r.ok(), "track " + group + "/" + i + " " + r.message());
                 String[] parts = ids[i].split(":");
@@ -118,7 +118,7 @@ public final class FleetSmoke implements ClientModInitializer {
     private void schedule(MinecraftClient client, MinecraftServer server) {
         for (int g = 0; g < GROUPS.length; g++) {
             int group = g, t = 80 + g * 150;
-            plan.put(t, () -> cam(server, bx - 22, by + 12, bz - 12, bx + 12, by + 2, bz + 22));
+            plan.put(t, () -> cam(server, bx - 15, by + 8, bz + 0, bx + 9, by + 2, bz + 23));
             plan.put(t + 40, () -> lay(server, group));
             plan.put(t + 100, () -> shot(client, "fleet_" + group + ".png"));
         }
