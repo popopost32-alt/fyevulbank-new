@@ -142,7 +142,7 @@ final class TrainScreen extends HandledScreen<TrainStation.Menu> {
             c.fill(30, 18, 146, 32, ACCENT);
             c.fill(31, 19, 145, 31, 0xff2f6a45);
             c.drawCenteredTextWithShadow(textRenderer, Text.literal(textRenderer.trimToWidth(shown.title(), 110)), 88, 22, WHITE);
-            line(c, (index + 1) + " / " + TrainModels.MODELS.size() + " · " + shown.kindName() + ", " + shown.year() + " г.",
+            line(c, (index + 1) + " / " + TrainModels.MODELS.size() + " · " + shown.country() + ", " + shown.year() + " г., " + shown.tag(),
                 8, 36, GREY);
         }
         if (kind.assembly()) {

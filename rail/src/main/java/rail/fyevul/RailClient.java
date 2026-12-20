@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screen.ingame.HandledScreens;
 public final class RailClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         EntityRendererRegistry.register(Rail.TRACK_TYPE, TrackRenderer::new);
+        EntityRendererRegistry.register(Rail.TRAIN_TYPE, TrainRenderer::new);
         for (TrainStation.Kind kind : TrainStation.Kind.values()) HandledScreens.register(Rail.MENUS.get(kind), TrainScreen::new);
     }
 }
