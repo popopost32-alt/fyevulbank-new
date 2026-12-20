@@ -69,6 +69,7 @@ public final class RailSmoke implements ClientModInitializer {
     }
 
     @Override public void onInitializeClient() {
+        if (System.getenv("TRAINS") != null) return;
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!started) {
                 if (client.getOverlay() != null || client.currentScreen == null || ++ticks < 40) return;

@@ -10,10 +10,12 @@
   ],
   "client": [
    "rail.fyevul.RailClient",
-   "rail.fyevul.RailSmoke"
+   "rail.fyevul.RailSmoke",
+   "rail.fyevul.TrainSmoke"
   ],
   "fabric-gametest": [
-   "rail.fyevul.RailTest"
+   "rail.fyevul.RailTest",
+   "rail.fyevul.TrainTest"
   ]
  },
  "depends": {
