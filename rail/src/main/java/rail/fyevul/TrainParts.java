@@ -94,14 +94,23 @@ final class TrainParts {
         return tagged(Rail.POWER_UNIT, 1, data, power.title + " силовой агрегат", "Для локомотивов типа «" + power.title + "»");
     }
 
-    /** Готовый поезд (локомотив или вагон) как предмет; ставится на рельсы следующим этапом. */
+    /** Готовый поезд (локомотив или вагон) как предмет; ставится на рельсы. */
     static ItemStack train(TrainModels.Model model, String material, UUID id) {
+        return train(model, material, id, 0, -1, -1);
+    }
+
+    /** То же с окраской: номер заводской и свои цвета кузова и полосы (-1 — заводские). */
+    static ItemStack train(TrainModels.Model model, String material, UUID id, int livery, int main, int stripe) {
         NbtCompound data = new NbtCompound();
         data.putString("model", model.id());
         data.putString("mat", material);
         data.putUuid("train", id);
+        data.putInt("livery", livery);
+        if (main >= 0) data.putInt("c1", main);
+        if (stripe >= 0) data.putInt("c2", stripe);
+        String paint = main >= 0 || stripe >= 0 ? "своя" : model.livery(livery).name();
         return tagged(Rail.TRAIN, 1, data, model.title(),
-            model.kindName() + "|" + model.year() + " год|Кузов: " + materialName(material));
+            model.kindName() + "|" + model.country() + ", " + model.year() + " год|Окраска: " + paint + "|Кузов: " + materialName(material));
     }
 
     /** Предмет детали: подсказка берётся из данных. */

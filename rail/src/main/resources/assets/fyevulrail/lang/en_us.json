@@ -15,5 +15,7 @@
  "item.fyevulrail.bogie": "Bogie",
  "item.fyevulrail.train_body": "Train Body",
  "item.fyevulrail.power_unit": "Power Unit",
- "item.fyevulrail.train": "Train"
+ "item.fyevulrail.train": "Train",
+ "item.fyevulrail.paint": "Paint Kit",
+ "entity.fyevulrail.train": "Rolling Stock"
 }

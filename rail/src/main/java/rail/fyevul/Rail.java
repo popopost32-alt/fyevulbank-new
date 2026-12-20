@@ -61,7 +61,11 @@ public final class Rail implements ModInitializer {
     static final Item BOGIE = Registry.register(Registries.ITEM, id("bogie"), new TrainParts.Part(new Item.Settings().maxCount(16)));
     static final Item TRAIN_BODY = Registry.register(Registries.ITEM, id("train_body"), new TrainParts.Part(new Item.Settings().maxCount(1)));
     static final Item POWER_UNIT = Registry.register(Registries.ITEM, id("power_unit"), new TrainParts.Part(new Item.Settings().maxCount(1)));
-    static final Item TRAIN = Registry.register(Registries.ITEM, id("train"), new TrainParts.Part(new Item.Settings().maxCount(1)));
+    static final Item TRAIN = Registry.register(Registries.ITEM, id("train"), new Rolling.TrainItem(new Item.Settings().maxCount(1)));
+    static final Item PAINT = Registry.register(Registries.ITEM, id("paint"), new Rolling.PaintKit(new Item.Settings().maxCount(1)));
+    static final EntityType<TrainEntity> TRAIN_TYPE = Registry.register(Registries.ENTITY_TYPE, id("train"),
+        EntityType.Builder.<TrainEntity>create(TrainEntity::new, SpawnGroup.MISC).dimensions(2.8f, 3.6f)
+            .maxTrackingRange(10).trackingTickInterval(10).makeFireImmune().build("train"));
 
     // ---- цеха поездов ----
     private static TrainStation.Core core(TrainStation.Kind kind) {
@@ -226,6 +230,7 @@ public final class Rail implements ModInitializer {
     }
 
     @Override public void onInitialize() {
+        Rolling.register();
         // участок убрали командой или иначе — основание уходит вместе с ним (выгрузка чанка не в счёт)
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
             if (entity instanceof TrackEntity t && t.getRemovalReason() != null && t.getRemovalReason().shouldDestroy()) {
@@ -256,6 +261,7 @@ public final class Rail implements ModInitializer {
             .entries((context, entries) -> {
                 entries.add(LAYER);
                 entries.add(WRENCH);
+                entries.add(PAINT);
                 entries.add(BOGIE_SHOP_ITEM);
                 entries.add(BODY_SHOP_ITEM);
                 entries.add(POWER_SHOP_ITEM);
