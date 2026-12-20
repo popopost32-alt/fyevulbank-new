@@ -280,13 +280,19 @@ public final class TrainTest implements FabricGameTest {
         TrainEntity t = w.getEntitiesByClass(TrainEntity.class, new net.minecraft.util.math.Box(b).expand(120), e -> true).get(0);
         // игрок сбоку, смотрит на вагон
         player.refreshPositionAndAngles(x + 5, y, z + 30, 90, 0);
+        player.setYaw(90);
+        player.setPitch(0);
         Vec3d eye = player.getEyePos();
         Object[] hit = Rolling.raycast(w, eye, player.getRotationVec(1.0f), 8);
         ctx.assertTrue(hit != null && Math.abs((Double) hit[1] - 3.5) < 0.2, "ray hits the hull: " + (hit == null ? "none" : String.valueOf(hit[1]))
-            + " eye " + eye + " train " + t.getPos() + " yaw " + t.getYaw() + " pitch " + t.getPitch() + " removed " + t.isRemoved());
+            + " look " + player.getRotationVec(1.0f) + " py " + player.getYaw() + " eye " + eye + " train " + t.getPos() + " yaw " + t.getYaw() + " pitch " + t.getPitch() + " removed " + t.isRemoved());
         player.refreshPositionAndAngles(x + 5, y, z + 30 - 20, 90, 0);
+        player.setYaw(90);
+        player.setPitch(0);
         ctx.assertTrue(Rolling.raycast(w, player.getEyePos(), player.getRotationVec(1.0f), 8) == null, "ray misses beyond the ends");
         player.refreshPositionAndAngles(x + 5, y, z + 30, 90, 0);
+        player.setYaw(90);
+        player.setPitch(0);
         ItemStack dye = new ItemStack(Items.RED_DYE, 2);
         player.setStackInHand(Hand.MAIN_HAND, dye);
         ctx.assertTrue(Rolling.use(player, w, Hand.MAIN_HAND, Double.MAX_VALUE) == ActionResult.SUCCESS, "dye used");
