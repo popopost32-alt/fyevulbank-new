@@ -153,11 +153,11 @@ public final class TrainSmoke implements ClientModInitializer {
         // сборка тепловоза
         plan.put(585, () -> server.execute(() -> {
             var hall = entity(server, 3);
-            hall.choice = index("m62");
+            hall.choice = index("v200");
             ItemStack bogies = TrainParts.bogie(1, "steel");
             bogies.setCount(2);
             hall.items.setStack(0, bogies);
-            hall.items.setStack(1, TrainParts.body(TrainModels.MODELS.get(index("m62")), "steel"));
+            hall.items.setStack(1, TrainParts.body(TrainModels.MODELS.get(index("v200")), "steel"));
             hall.items.setStack(2, TrainParts.power(TrainModels.Power.DIESEL));
         }));
         plan.put(590, () -> open(server, 3));

@@ -11,7 +11,8 @@
   "client": [
    "rail.fyevul.RailClient",
    "rail.fyevul.RailSmoke",
-   "rail.fyevul.TrainSmoke"
+   "rail.fyevul.TrainSmoke",
+   "rail.fyevul.FleetSmoke"
   ],
   "fabric-gametest": [
    "rail.fyevul.RailTest",

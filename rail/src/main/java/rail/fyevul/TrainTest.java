@@ -123,32 +123,32 @@ public final class TrainTest implements FabricGameTest {
         ServerWorld w = ctx.getWorld();
         var player = ctx.createMockPlayer(GameMode.CREATIVE);
         TrainStation.Entity hall = shop(w, ctx.getAbsolutePos(new BlockPos(1, 2, 1)), Rail.ASSEMBLY_HALL);
-        int m62 = 0, coupe = 0;
+        int v200 = 0, coupe = 0;
         for (int i = 0; i < TrainModels.MODELS.size(); i++) {
-            if (TrainModels.MODELS.get(i).id().equals("m62")) m62 = i;
+            if (TrainModels.MODELS.get(i).id().equals("v200")) v200 = i;
             if (TrainModels.MODELS.get(i).id().equals("coupe")) coupe = i;
         }
-        hall.choice = m62;
-        ctx.assertTrue(!TrainStation.ready(hall.items, m62), "ready without parts");
+        hall.choice = v200;
+        ctx.assertTrue(!TrainStation.ready(hall.items, v200), "ready without parts");
         ItemStack bogies = TrainParts.bogie(1, "steel");
         bogies.setCount(1);
         hall.items.setStack(0, bogies);
-        hall.items.setStack(1, TrainParts.body(TrainModels.MODELS.get(m62), "steel"));
+        hall.items.setStack(1, TrainParts.body(TrainModels.MODELS.get(v200), "steel"));
         hall.items.setStack(2, TrainParts.power(TrainModels.Power.DIESEL));
-        ctx.assertTrue(!TrainStation.ready(hall.items, m62), "one bogie is not enough");
+        ctx.assertTrue(!TrainStation.ready(hall.items, v200), "one bogie is not enough");
         bogies.setCount(2);
-        ctx.assertTrue(TrainStation.ready(hall.items, m62), "diesel locomotive parts");
+        ctx.assertTrue(TrainStation.ready(hall.items, v200), "diesel locomotive parts");
         hall.items.setStack(2, TrainParts.power(TrainModels.Power.ELECTRIC));
-        ctx.assertTrue(!TrainStation.ready(hall.items, m62), "wrong power unit");
+        ctx.assertTrue(!TrainStation.ready(hall.items, v200), "wrong power unit");
         hall.items.setStack(2, TrainParts.power(TrainModels.Power.DIESEL));
         hall.items.setStack(0, TrainParts.bogie(0, "steel"));
         hall.items.getStack(0).setCount(2);
-        ctx.assertTrue(!TrainStation.ready(hall.items, m62), "wagon bogies on a locomotive");
+        ctx.assertTrue(!TrainStation.ready(hall.items, v200), "wagon bogies on a locomotive");
         hall.items.setStack(0, TrainParts.bogie(1, "steel"));
         hall.items.getStack(0).setCount(2);
         ctx.assertTrue(hall.finish(player), "finish locomotive");
         ItemStack train = hall.items.getStack(3);
-        ctx.assertTrue(train.isOf(Rail.TRAIN) && TrainParts.data(train).getString("model").equals("m62"), "locomotive item " + train);
+        ctx.assertTrue(train.isOf(Rail.TRAIN) && TrainParts.data(train).getString("model").equals("v200"), "locomotive item " + train);
         ctx.assertTrue(hall.items.getStack(0).isEmpty() && hall.items.getStack(1).isEmpty() && hall.items.getStack(2).isEmpty(),
             "parts used");
         ctx.assertTrue(!hall.finish(player), "second finish without parts");
@@ -180,6 +180,138 @@ public final class TrainTest implements FabricGameTest {
             ctx.assertTrue(w.getBlockEntity(ground.up()) instanceof TrainStation.Entity, "panel " + cores[i].kind);
             ctx.assertTrue(TrainStation.plan(cores[i]).size() > 80, "plan size " + cores[i].kind);
         }
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "train")
+    public void catalogReal(TestContext ctx) {
+        int ua = 0, ru = 0;
+        for (TrainModels.Model m : TrainModels.MODELS) {
+            ctx.assertTrue(!m.liveries().isEmpty(), "liveries " + m.id());
+            ctx.assertTrue(m.pivot() < m.length() && m.length() > 8, "size " + m.id());
+            if (m.country().equals("Украина")) ua++;
+            if (m.country().equals("Россия")) ru++;
+            TrainShapes.Mesh mesh = TrainShapes.mesh(m);
+            ctx.assertTrue(mesh.q > 60, "mesh " + m.id() + " " + mesh.q);
+            for (int q = 0; q < mesh.q; q++) {
+                ctx.assertTrue(Float.isFinite(mesh.n[q * 3]) && Float.isFinite(mesh.n[q * 3 + 1]), "normal " + m.id());
+                for (int i = 0; i < 4; i++) {
+                    float x = mesh.v[q * 20 + i * 5], y = mesh.v[q * 20 + i * 5 + 1], z = mesh.v[q * 20 + i * 5 + 2];
+                    ctx.assertTrue(Math.abs(x) <= 1.8f && y >= 0.2f && y <= 5.3f && Math.abs(z) <= m.length() / 2 + 1.3,
+                        "bounds " + m.id() + " " + x + "," + y + "," + z);
+                }
+            }
+        }
+        ctx.assertTrue(ua == 2 && ru == 2, "politics: " + ua + " ukrainian, " + ru + " russian");
+        ctx.complete();
+    }
+
+    private static TrackEntity layStraight(ServerWorld w, BlockPos b, double len) {
+        double x = b.getX() + 0.5, y = b.getY(), z = b.getZ() + 0.5;
+        Tracks.Result r = Tracks.build(w, Tracks.snapStart(w, x, y, z, 0), x, y, z + len);
+        if (!r.ok()) throw new IllegalStateException(r.message());
+        return Tracks.near(w, x, y, z).get(0);
+    }
+
+    private static net.minecraft.nbt.NbtCompound data(String id, int livery) {
+        return TrainParts.data(TrainParts.train(TrainModels.model(id), "steel", java.util.UUID.randomUUID(), livery, -1, -1));
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "train", tickLimit = 400)
+    public void placing(TestContext ctx) {
+        ServerWorld w = ctx.getWorld();
+        BlockPos b = ctx.getAbsolutePos(new BlockPos(2, 2, 2));
+        for (int dx = -3; dx <= 5; dx++) for (int dz = -4; dz <= 7; dz++) w.getChunk(b.add(dx * 16, 0, dz * 16));
+        for (TrackEntity t : Tracks.near(w, b.getX(), b.getY(), b.getZ())) t.discard();
+        for (TrainEntity t : w.getEntitiesByClass(TrainEntity.class, new net.minecraft.util.math.Box(b).expand(120), e -> true)) t.discard();
+        layStraight(w, b, 70);
+        var player = ctx.createMockPlayer(GameMode.CREATIVE);
+        player.setYaw(0);
+        double x = b.getX() + 0.5, y = b.getY(), z = b.getZ() + 0.5;
+        ctx.assertTrue(Rolling.place(w, player, data("v200", 0), x + 9, y, z + 20) != null, "off the rails");
+        String e1 = Rolling.place(w, player, data("v200", 0), x, y, z + 20);
+        ctx.assertTrue(e1 == null, "locomotive placed: " + e1);
+        String e2 = Rolling.place(w, player, data("coupe", 1), x, y, z + 21);
+        ctx.assertTrue(e2 != null, "overlap refused");
+        String e3 = Rolling.place(w, player, data("coupe", 1), x, y, z + 45);
+        ctx.assertTrue(e3 == null, "coach next to it: " + e3);
+        var list = w.getEntitiesByClass(TrainEntity.class, new net.minecraft.util.math.Box(b).expand(120), e -> true);
+        ctx.assertTrue(list.size() == 2, "two trains " + list.size());
+        TrainEntity loco = null, coach = null;
+        for (TrainEntity t : list) { if (t.model().loco()) loco = t; else coach = t; }
+        ctx.assertTrue(Math.abs(loco.getZ() - (z + 20)) < 0.6 && Math.abs(loco.getYaw()) < 1 && Math.abs(loco.getPitch()) < 1,
+            "pose " + loco.getZ() + " " + loco.getYaw() + " " + loco.getPitch());
+        ctx.assertTrue(coach.livery() == 1 && coach.main() == coach.model().livery(1).main(), "factory livery");
+        // слишком короткий путь
+        BlockPos far = b.add(30, 0, 0);
+        for (int dz = -4; dz <= 7; dz++) w.getChunk(far.add(0, 0, dz * 16));
+        layStraight(w, far, 8);
+        ctx.assertTrue(Rolling.place(w, player, data("coupe", 0), far.getX() + 0.5, y, far.getZ() + 4.5) != null, "short track refused");
+        // с другой стороны: курс по взгляду игрока
+        player.setYaw(180);
+        for (TrainEntity t : list) t.discard();
+        ctx.assertTrue(Rolling.place(w, player, data("p36", 0), x, y, z + 30) == null, "steam placed");
+        TrainEntity steam = w.getEntitiesByClass(TrainEntity.class, new net.minecraft.util.math.Box(b).expand(120), e -> !e.isRemoved()).get(0);
+        ctx.assertTrue(Math.abs(Math.abs(steam.getYaw()) - 180) < 1, "faces the player's way " + steam.getYaw());
+        // сохранение
+        net.minecraft.nbt.NbtCompound nbt = new net.minecraft.nbt.NbtCompound();
+        steam.getDataTracker().set(TrainEntity.MAIN, 0x336699);
+        steam.writeNbt(nbt);
+        TrainEntity copy = Rail.TRAIN_TYPE.create(w);
+        copy.readNbt(nbt);
+        ctx.assertTrue(copy.model().id().equals("p36") && copy.main() == 0x336699 && copy.customStripe() == -1, "nbt round trip");
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "train", tickLimit = 400)
+    public void painting(TestContext ctx) {
+        ServerWorld w = ctx.getWorld();
+        BlockPos b = ctx.getAbsolutePos(new BlockPos(2, 2, 2));
+        for (int dx = -3; dx <= 5; dx++) for (int dz = -4; dz <= 7; dz++) w.getChunk(b.add(dx * 16, 0, dz * 16));
+        for (TrackEntity t : Tracks.near(w, b.getX(), b.getY(), b.getZ())) t.discard();
+        for (TrainEntity t : w.getEntitiesByClass(TrainEntity.class, new net.minecraft.util.math.Box(b).expand(120), e -> true)) t.discard();
+        layStraight(w, b, 70);
+        double x = b.getX() + 0.5, y = b.getY(), z = b.getZ() + 0.5;
+        var player = ctx.createMockPlayer(GameMode.SURVIVAL);
+        ctx.assertTrue(Rolling.place(w, player, data("lux", 0), x, y, z + 30) == null, "placed");
+        TrainEntity t = w.getEntitiesByClass(TrainEntity.class, new net.minecraft.util.math.Box(b).expand(120), e -> true).get(0);
+        // игрок сбоку, смотрит на вагон
+        player.refreshPositionAndAngles(x + 5, y, z + 30, 90, 0);
+        Vec3d eye = player.getEyePos();
+        Object[] hit = Rolling.raycast(w, eye, player.getRotationVec(1.0f), 8);
+        ctx.assertTrue(hit != null && Math.abs((Double) hit[1] - 3.5) < 0.2, "ray hits the hull");
+        player.refreshPositionAndAngles(x + 5, y, z + 30 - 20, 90, 0);
+        ctx.assertTrue(Rolling.raycast(w, player.getEyePos(), player.getRotationVec(1.0f), 8) == null, "ray misses beyond the ends");
+        player.refreshPositionAndAngles(x + 5, y, z + 30, 90, 0);
+        ItemStack dye = new ItemStack(Items.RED_DYE, 2);
+        player.setStackInHand(Hand.MAIN_HAND, dye);
+        ctx.assertTrue(Rolling.use(player, w, Hand.MAIN_HAND, Double.MAX_VALUE) == ActionResult.SUCCESS, "dye used");
+        ctx.assertTrue(t.main() == 0xb02e26 && dye.getCount() == 1, "body is red " + Integer.toHexString(t.main()) + " left " + dye.getCount());
+        ctx.assertTrue(Rolling.use(player, w, Hand.MAIN_HAND, 1.0) == ActionResult.PASS, "block in front of the train wins");
+        player.setSneaking(true);
+        player.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.BLUE_DYE));
+        Rolling.use(player, w, Hand.MAIN_HAND, Double.MAX_VALUE);
+        ctx.assertTrue(t.stripe() == 0x3c44aa && t.main() == 0xb02e26, "stripe is blue");
+        player.setSneaking(false);
+        player.setStackInHand(Hand.MAIN_HAND, new ItemStack(Rail.PAINT));
+        Rolling.use(player, w, Hand.MAIN_HAND, Double.MAX_VALUE);
+        ctx.assertTrue(t.livery() == 1 && t.customMain() == -1 && t.customStripe() == -1, "kit: next livery, custom colours cleared");
+        player.setSneaking(true);
+        Rolling.use(player, w, Hand.MAIN_HAND, Double.MAX_VALUE);
+        Rolling.use(player, w, Hand.MAIN_HAND, Double.MAX_VALUE);
+        ctx.assertTrue(t.livery() == t.model().liveries().size() - 1, "kit backwards wraps " + t.livery());
+        // ключ: присесть + клик снимает с путей и запоминает окраску
+        t.getDataTracker().set(TrainEntity.MAIN, 0x123456);
+        player.setStackInHand(Hand.MAIN_HAND, new ItemStack(Rail.WRENCH));
+        Rolling.use(player, w, Hand.MAIN_HAND, Double.MAX_VALUE);
+        ctx.assertTrue(t.isRemoved(), "picked up");
+        ItemStack back = ItemStack.EMPTY;
+        for (int i = 0; i < player.getInventory().size(); i++) if (player.getInventory().getStack(i).isOf(Rail.TRAIN)) back = player.getInventory().getStack(i);
+        ctx.assertTrue(!back.isEmpty() && TrainParts.data(back).getInt("c1") == 0x123456
+            && TrainParts.data(back).getString("model").equals("lux"), "train item keeps paint " + back);
+        ctx.assertTrue(Rolling.place(w, player, TrainParts.data(back), x, y, z + 30) == null, "placed again");
+        TrainEntity again = w.getEntitiesByClass(TrainEntity.class, new net.minecraft.util.math.Box(b).expand(120), e -> !e.isRemoved()).get(0);
+        ctx.assertTrue(again.main() == 0x123456 && again.livery() == t.livery(), "paint survived");
         ctx.complete();
     }
 }
