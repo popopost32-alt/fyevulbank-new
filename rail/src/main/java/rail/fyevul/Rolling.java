@@ -158,7 +158,7 @@ final class Rolling {
         ItemStack st = p.getStackInHand(hand);
         boolean dye = st.getItem() instanceof DyeItem, kit = st.isOf(Rail.PAINT), wrench = st.isOf(Rail.WRENCH);
         if (!dye && !kit && !wrench) return ActionResult.PASS;
-        Object[] hit = raycast(w, p.getEyePos(), p.getRotationVec(1.0f), REACH);
+        Object[] hit = raycast(w, p.getEyePos(), Vec3d.fromPolar(p.getPitch(), p.getYaw()), REACH);
         if (hit == null || (Double) hit[1] > blockDist) return ActionResult.PASS;
         if (w.isClient) return ActionResult.SUCCESS;
         TrainEntity t = (TrainEntity) hit[0];
