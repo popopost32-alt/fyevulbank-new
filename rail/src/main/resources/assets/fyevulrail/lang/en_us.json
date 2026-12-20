@@ -3,5 +3,17 @@
  "itemGroup.fyevulrail": "FyevulRail",
  "item.fyevulrail.layer": "Track Layer",
  "item.fyevulrail.wrench": "Track Wrench",
- "entity.fyevulrail.track": "Track Section"
+ "entity.fyevulrail.track": "Track Section",
+ "block.fyevulrail.bogie_shop": "Bogie Shop",
+ "item.fyevulrail.bogie_shop": "Bogie Shop",
+ "block.fyevulrail.train_body_shop": "Carriage Shop",
+ "item.fyevulrail.train_body_shop": "Carriage Shop",
+ "block.fyevulrail.power_shop": "Power Shop",
+ "item.fyevulrail.power_shop": "Power Shop",
+ "block.fyevulrail.train_assembly": "Train Assembly Hall",
+ "item.fyevulrail.train_assembly": "Train Assembly Hall",
+ "item.fyevulrail.bogie": "Bogie",
+ "item.fyevulrail.train_body": "Train Body",
+ "item.fyevulrail.power_unit": "Power Unit",
+ "item.fyevulrail.train": "Train"
 }
