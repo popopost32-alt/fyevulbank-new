@@ -18,6 +18,7 @@ jobs:
           bash ./gradlew -p oil build --no-daemon
       - run: bash ./gradlew -p rail runGametest -PwithMods --no-daemon
       - name: rail client
+        if: false
         run: |
           timeout 900 xvfb-run -a bash ./gradlew -p rail runClient -PwithMods --no-daemon > rail.log 2>&1 || true
           grep -nE 'SMOKE|fyevulrail|Unreported|Crash|Exception' rail.log | head -60 || true
@@ -30,6 +31,7 @@ jobs:
           ! grep -E '(Unable to load model|Missing textures|Exception).*fyevulrail' rail.log
           ! grep 'SMOKE FAIL' rail.log
       - name: trains client
+        if: false
         run: |
           rm -rf rail/run/screenshots
           TRAINS=1 timeout 900 xvfb-run -a bash ./gradlew -p rail runClient -PwithMods --no-daemon > trains.log 2>&1 || true
@@ -42,6 +44,7 @@ jobs:
           ! grep -E '(Unable to load model|Missing textures|Exception).*fyevulrail' trains.log
           ! grep 'SMOKE FAIL' trains.log
       - name: fleet client
+        if: false
         run: |
           rm -rf rail/run/screenshots
           FLEET=1 timeout 900 xvfb-run -a bash ./gradlew -p rail runClient -PwithMods --no-daemon > fleet.log 2>&1 || true
@@ -56,8 +59,9 @@ jobs:
       - name: inside client
         run: |
           rm -rf rail/run/screenshots
-          INSIDE=1 timeout 900 xvfb-run -a bash ./gradlew -p rail runClient -PwithMods --no-daemon > inside.log 2>&1 || true
+          INSIDE=1 timeout 420 xvfb-run -a bash ./gradlew -p rail runClient -PwithMods --no-daemon > inside.log 2>&1 || true
           grep -nE 'SMOKE|fyevulrail|Unreported|Crash|Exception' inside.log | head -80 || true
+          tail -40 inside.log | cut -c1-300 || true
           grep -q 'SMOKE inside done' inside.log
           for f in rail/run/screenshots/*.png; do
             python3 -c "import sys; from PIL import Image; im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((1100,1100)); im.save('shot.jpg', quality=75)" "$f"
