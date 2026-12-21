@@ -189,7 +189,7 @@ public final class InteriorSmoke implements ClientModInitializer {
             plan.put(t + 180, () -> shot(client, "in_" + n + "_win.png"));
             // сесть/лечь и посмотреть со стороны
             boolean sleeper = g < 2;
-            plan.put(t + 190, () -> at(server, 0.2, 1.6, c, 90, 12, false));
+            plan.put(t + 190, () -> at(server, 0.2, 1.6, c, 0, 25, false));
             plan.put(t + 200, () -> sitOn(server, client, sleeper ? 1 : 0, false, n));
             plan.put(t + 215, () -> { if (sleeper) sitOn(server, client, 1, true, n + " lie"); });
             plan.put(t + 240, () -> shot(client, "in_" + n + (sleeper ? "_lie.png" : "_sit.png")));
