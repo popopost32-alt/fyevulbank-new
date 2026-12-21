@@ -9,6 +9,23 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.Vec3d;
 
 public final class RailClient implements ClientModInitializer {
+    private static int cooldown;
+
+    /** Клик внутри вагона по месту: отправляем на сервер; true — клик израсходован. */
+    public static boolean tryUse() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        PlayerEntity p = client.player;
+        if (p == null || client.world == null || p.isSpectator() || cooldown > 0) return false;
+        for (TrainEntity t : Interior.trains(client.world, p.getBoundingBox().expand(3))) {
+            Object[] pick = Interior.pickSeat(t, p);
+            if (pick == null) continue;
+            cooldown = 6;
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new SitPayload(t.getId(), (Integer) pick[0]));
+            return true;
+        }
+        return false;
+    }
+
     @Override public void onInitializeClient() {
         EntityRendererRegistry.register(Rail.TRACK_TYPE, TrackRenderer::new);
         EntityRendererRegistry.register(Rail.TRAIN_TYPE, TrainRenderer::new);
@@ -19,6 +36,7 @@ public final class RailClient implements ClientModInitializer {
             return p != null && Interior.inside(t, p.getPos().add(0, 0.9, 0));
         };
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (cooldown > 0) cooldown--;
             if (client.world == null || client.player == null) return;
             // сидящие и лежащие: корпус по месту, а не по взгляду
             for (PlayerEntity p : client.world.getPlayers()) {
@@ -29,7 +47,7 @@ public final class RailClient implements ClientModInitializer {
             }
             PlayerEntity me = client.player;
             if (me.hasVehicle() || me.isSpectator()) return;
-            for (TrainEntity t : client.world.getEntitiesByClass(TrainEntity.class, me.getBoundingBox().expand(3), e -> e.hasInterior())) {
+            for (TrainEntity t : Interior.trains(client.world, me.getBoundingBox().expand(3))) {
                 Vec3d fix = Interior.unstick(t, me);
                 if (fix != null) {
                     me.setPosition(fix);

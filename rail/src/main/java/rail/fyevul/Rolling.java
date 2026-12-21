@@ -231,6 +231,17 @@ final class Rolling {
     }
 
     static void register() {
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(SitPayload.ID, SitPayload.CODEC);
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(SitPayload.ID, (payload, ctx) -> {
+            ServerPlayerEntity p = ctx.player();
+            if (p.isSpectator() || !(p.getServerWorld().getEntityById(payload.train()) instanceof TrainEntity t) || !t.hasInterior()) return;
+            java.util.List<Interior.Seat> seats = TrainShapes.built(t.model()).seats();
+            if (payload.index() < 0 || payload.index() >= seats.size()) return;
+            Interior.Seat seat = seats.get(payload.index());
+            Vec3d at = Interior.world(t, seat.x(), seat.y(), seat.z());
+            if (at.squaredDistanceTo(p.getEyePos()) > 36) return;
+            sit(t, p, payload.index(), seat);
+        });
         // лёжа на койке ночью все засыпают и ночь пропускается; днём можно просто лежать
         ServerTickEvents.END_WORLD_TICK.register(world -> {
             long time = world.getTimeOfDay();
@@ -251,7 +262,7 @@ final class Rolling {
             if (server.getTicks() % 4 != 0) return;
             for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
                 if (p.hasVehicle() || p.isSpectator()) continue;
-                for (TrainEntity t : p.getWorld().getEntitiesByClass(TrainEntity.class, p.getBoundingBox().expand(3), e -> e.hasInterior())) {
+                for (TrainEntity t : Interior.trains(p.getWorld(), p.getBoundingBox().expand(3))) {
                     Vec3d fix = Interior.unstick(t, p);
                     if (fix != null) p.teleport(p.getServerWorld(), fix.x, fix.y, fix.z, p.getYaw(), p.getPitch());
                 }

@@ -68,6 +68,16 @@ public final class Interior {
         return delta;
     }
 
+    /** Вагоны с салоном, чей габарит пересекает область. */
+    public static List<TrainEntity> trains(net.minecraft.world.World w, net.minecraft.util.math.Box area) {
+        List<TrainEntity> out = new java.util.ArrayList<>();
+        for (TrainEntity t : TrainEntity.ALL) {
+            if (t.isRemoved() || t.getWorld() != w || !t.hasInterior()) continue;
+            if (t.getBoundingBox().intersects(area)) out.add(t);
+        }
+        return out;
+    }
+
     /** Один проход: сначала вверх-вниз, затем по x и z. */
     private static double[] pass(double[] start, double[] d, List<double[]> solids, TrainEntity t) {
         double[] pos = start.clone(), out = new double[3];
@@ -82,8 +92,7 @@ public final class Interior {
     /** Обрезает движение игрока по вагонам рядом; res — уже учтённое обычными блоками движение. */
     public static Vec3d clip(PlayerEntity p, Vec3d req, Vec3d res) {
         if (p.isSpectator()) return res;
-        List<TrainEntity> trains = p.getWorld().getEntitiesByClass(TrainEntity.class,
-            p.getBoundingBox().expand(2.0 + res.length()), t -> t.hasInterior() && !t.isRemoved());
+        List<TrainEntity> trains = trains(p.getWorld(), p.getBoundingBox().expand(2.0 + res.length()));
         for (TrainEntity t : trains) {
             List<double[]> solids = TrainShapes.built(t.model()).solids();
             double yaw = Math.toRadians(t.getYaw()), pitch = Math.toRadians(t.getPitch());

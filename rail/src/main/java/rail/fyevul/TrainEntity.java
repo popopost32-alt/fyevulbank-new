@@ -43,8 +43,12 @@ final class TrainEntity extends Entity {
     double segS;
     int dir = 1;
 
+    /** Все поезда (обеих сторон): ванильный поиск по секциям мира не находит длинные вагоны, когда их центр далеко. */
+    static final java.util.Set<TrainEntity> ALL = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     TrainEntity(EntityType<?> type, World world) {
         super(type, world);
+        ALL.add(this);
         noClip = true;
         setNoGravity(true);
     }
@@ -101,17 +105,6 @@ final class TrainEntity extends Entity {
     @Override public void onTrackedDataSet(TrackedData<?> data) {
         super.onTrackedDataSet(data);
         if (data == MODEL) setBoundingBox(calculateBoundingBox());
-    }
-
-    /** Целиться в корпус можно только изнутри: снаружи хитбокс не мешает строить. */
-    @Override public boolean canHit() { return getWorld().isClient && Rolling.local.test(this); }
-
-    @Override public ActionResult interact(PlayerEntity player, Hand hand) {
-        if (hand != Hand.MAIN_HAND || !hasInterior()) return ActionResult.PASS;
-        Object[] pick = Interior.pickSeat(this, player);
-        if (pick == null) return ActionResult.PASS;
-        if (!getWorld().isClient) Rolling.sit(this, player, (Integer) pick[0], (Interior.Seat) pick[1]);
-        return ActionResult.SUCCESS;
     }
 
     /** Двери открываются сами, когда рядом игрок. */
@@ -186,5 +179,10 @@ final class TrainEntity extends Entity {
         if (seg != null) nbt.putUuid("seg", seg);
         nbt.putDouble("s", segS);
         nbt.putInt("dir", dir);
+    }
+
+    @Override public void remove(RemovalReason reason) {
+        ALL.remove(this);
+        super.remove(reason);
     }
 }

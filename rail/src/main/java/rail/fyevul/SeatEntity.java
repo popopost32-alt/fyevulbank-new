@@ -33,7 +33,6 @@ final class SeatEntity extends Entity {
 
     void setLying(boolean on) { dataTracker.set(LYING, on); }
 
-    @Override public boolean shouldRiderSit() { return !lying(); }
 
     @Override public void updatePassengerPosition(Entity passenger, Entity.PositionUpdater positionUpdater) {
         positionUpdater.accept(passenger, getX(), getY(), getZ());
