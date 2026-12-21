@@ -77,7 +77,7 @@ public final class InteriorSmoke implements ClientModInitializer {
         });
     }
 
-    private void sitOn(MinecraftServer server, MinecraftClient client, int kind, String what) {
+    private void sitOn(MinecraftServer server, MinecraftClient client, int kind, boolean lie, String what) {
         server.execute(() -> {
             ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
             TrainEntity t = train(p.getServerWorld());
@@ -88,7 +88,7 @@ public final class InteriorSmoke implements ClientModInitializer {
                     p.getAbilities().flying = false;
                     p.sendAbilitiesUpdate();
                     Rolling.sit(t, p, i, seats.get(i));
-                    check(p.getVehicle() instanceof SeatEntity s && s.lying() == (kind != 0), what + " seated");
+                    check(p.getVehicle() instanceof SeatEntity s && s.lying() == lie, what + " seated");
                     break;
                 }
             }
@@ -171,9 +171,10 @@ public final class InteriorSmoke implements ClientModInitializer {
             // сесть/лечь и посмотреть со стороны
             boolean sleeper = g < 2;
             plan.put(t + 190, () -> at(server, 0.2, 1.6, c, 90, 12, false));
-            plan.put(t + 200, () -> sitOn(server, client, sleeper ? 1 : 0, n));
+            plan.put(t + 200, () -> sitOn(server, client, sleeper ? 1 : 0, false, n));
+            plan.put(t + 215, () -> { if (sleeper) sitOn(server, client, 1, true, n + " lie"); });
             plan.put(t + 240, () -> shot(client, "in_" + n + (sleeper ? "_lie.png" : "_sit.png")));
-            plan.put(t + 250, () -> { if (sleeper) sitOn(server, client, 2, n + " top"); });
+            plan.put(t + 250, () -> { if (sleeper) sitOn(server, client, 2, true, n + " top"); });
             plan.put(t + 290, () -> { if (sleeper) shot(client, "in_" + n + "_top.png"); });
         }
         plan.put(80 + COACHES.length * 330, () -> {
