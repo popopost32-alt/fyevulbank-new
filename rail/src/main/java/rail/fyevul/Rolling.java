@@ -3,6 +3,7 @@ package rail.fyevul;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.entity.player.PlayerEntity;
@@ -12,7 +13,9 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemUsageContext;
 import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.world.GameRules;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
@@ -26,6 +29,39 @@ final class Rolling {
     private Rolling() {}
 
     static final double REACH = 6.0, HALF_W = 1.5;
+
+    /** Клиент: наводиться на корпус можно, только находясь внутри (задаётся в RailClient). */
+    static java.util.function.Predicate<TrainEntity> local = t -> false;
+
+    /** Посадить игрока на место; на нижней полке второй клик — лечь или сесть обратно. */
+    static void sit(TrainEntity t, PlayerEntity player, int index, Interior.Seat seat) {
+        ServerWorld w = (ServerWorld) t.getWorld();
+        if (player.getVehicle() instanceof SeatEntity cur) {
+            if (t.getUuid().equals(cur.train) && cur.index == index && seat.kind() == 1) {
+                boolean lie = !cur.lying();
+                cur.setLying(lie);
+                settle(cur, t, seat, lie);
+                return;
+            }
+            player.stopRiding();
+        }
+        SeatEntity e = Rail.SEAT_TYPE.create(w);
+        if (e == null) return;
+        e.train = t.getUuid();
+        e.index = index;
+        boolean lie = seat.kind() == 2;
+        e.setLying(lie);
+        settle(e, t, seat, lie);
+        w.spawnEntity(e);
+        player.startRiding(e, true);
+    }
+
+    static void settle(SeatEntity e, TrainEntity t, Interior.Seat seat, boolean lie) {
+        double y = lie ? seat.y() + 0.05 : seat.y() - 0.55;
+        Vec3d pos = Interior.world(t, seat.x(), y, seat.z());
+        e.refreshPositionAndAngles(pos.x, pos.y, pos.z, (float) (t.getYaw() + (lie ? seat.lie() : seat.yaw())), 0);
+        e.exit = Interior.world(t, t.model().id().equals("rest") ? 0.0 : 0.95, 1.0, seat.z());
+    }
 
     private static final Map<String, Integer> DYES = Map.ofEntries(
         Map.entry("white", 0xf0f0f0), Map.entry("orange", 0xf9801d), Map.entry("magenta", 0xc74ebd),
@@ -195,6 +231,32 @@ final class Rolling {
     }
 
     static void register() {
+        // лёжа на койке ночью все засыпают и ночь пропускается; днём можно просто лежать
+        ServerTickEvents.END_WORLD_TICK.register(world -> {
+            long time = world.getTimeOfDay();
+            if (time % 24000 < 12542 || world.getPlayers().isEmpty()) return;
+            int total = 0, lying = 0;
+            for (ServerPlayerEntity p : world.getPlayers()) {
+                if (p.isSpectator()) continue;
+                total++;
+                if (p.getVehicle() instanceof SeatEntity s && s.lying() && s.lieTicks >= 100) lying++;
+            }
+            if (lying == 0 || lying * 100 < world.getGameRules().getInt(GameRules.PLAYERS_SLEEPING_PERCENTAGE) * total) return;
+            world.setTimeOfDay(time - time % 24000 + 24000);
+            world.setWeather(0, 0, false, false);
+            for (ServerPlayerEntity p : world.getPlayers()) if (p.getVehicle() instanceof SeatEntity) p.stopRiding();
+        });
+        // если дверь закрылась или поезд поставили на игрока — вытолкнуть
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getTicks() % 4 != 0) return;
+            for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
+                if (p.hasVehicle() || p.isSpectator()) continue;
+                for (TrainEntity t : p.getWorld().getEntitiesByClass(TrainEntity.class, p.getBoundingBox().expand(3), e -> e.hasInterior())) {
+                    Vec3d fix = Interior.unstick(t, p);
+                    if (fix != null) p.teleport(p.getServerWorld(), fix.x, fix.y, fix.z, p.getYaw(), p.getPitch());
+                }
+            }
+        });
         UseBlockCallback.EVENT.register((p, w, hand, hit) -> use(p, w, hand, p.getEyePos().distanceTo(hit.getPos())));
         UseItemCallback.EVENT.register((p, w, hand) -> {
             ItemStack stack = p.getStackInHand(hand);

@@ -8,7 +8,13 @@ import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 /**
@@ -21,6 +27,14 @@ final class TrainEntity extends Entity {
     /** Свой цвет кузова и полосы (RGB), -1 — заводской. */
     static final TrackedData<Integer> MAIN = DataTracker.registerData(TrainEntity.class, TrackedDataHandlerRegistry.INTEGER);
     static final TrackedData<Integer> STRIPE = DataTracker.registerData(TrainEntity.class, TrackedDataHandlerRegistry.INTEGER);
+
+    /** Биты открытых дверей: 0–3 боковые, 4–5 торцевые. */
+    static final TrackedData<Integer> DOORS = DataTracker.registerData(TrainEntity.class, TrackedDataHandlerRegistry.INTEGER);
+
+    /** Анимация дверей на клиенте (0 закрыта, 1 открыта) и задержка закрытия на сервере. */
+    final float[] anim = new float[6];
+    final int[] hold = new int[6];
+    private float boxYaw = Float.NaN;
 
     /** Материал кузова, номер предмета и привязка к пути (пригодятся для движения). */
     String mat = "steel";
@@ -40,6 +54,7 @@ final class TrainEntity extends Entity {
         builder.add(LIVERY, 0);
         builder.add(MAIN, -1);
         builder.add(STRIPE, -1);
+        builder.add(DOORS, 0);
     }
 
     TrainModels.Model model() { return TrainModels.model(dataTracker.get(MODEL)); }
@@ -67,13 +82,71 @@ final class TrainEntity extends Entity {
         this.train = train;
     }
 
-    @Override public Box getVisibilityBoundingBox() {
-        if (dataTracker == null) return super.getVisibilityBoundingBox();
-        double r = model().length() / 2 + 2;
-        return getBoundingBox().expand(r, 1.5, r);
+    boolean hasInterior() { return dataTracker != null && !TrainShapes.built(model()).solids().isEmpty(); }
+
+    int doors() { return dataTracker.get(DOORS); }
+
+    boolean doorOpen(int i) { return (doors() >> i & 1) != 0; }
+
+    /** Габарит по всему корпусу (по осям мира): по нему игрок целится изнутри. */
+    @Override protected Box calculateBoundingBox() {
+        if (dataTracker == null) return super.calculateBoundingBox();
+        double hl = model().length() / 2, yaw = Math.toRadians(getYaw());
+        double ex = Math.abs(Math.sin(yaw)) * hl + Math.abs(Math.cos(yaw)) * 1.7;
+        double ez = Math.abs(Math.cos(yaw)) * hl + Math.abs(Math.sin(yaw)) * 1.7;
+        double dy = Math.abs(Math.sin(Math.toRadians(getPitch()))) * hl;
+        return new Box(getX() - ex, getY() - dy, getZ() - ez, getX() + ex, getY() + 4.9 + dy, getZ() + ez);
     }
 
-    @Override public boolean canHit() { return false; }
+    @Override public void onTrackedDataSet(TrackedData<?> data) {
+        super.onTrackedDataSet(data);
+        if (data == MODEL) setBoundingBox(calculateBoundingBox());
+    }
+
+    /** Целиться в корпус можно только изнутри: снаружи хитбокс не мешает строить. */
+    @Override public boolean canHit() { return getWorld().isClient && Rolling.local.test(this); }
+
+    @Override public ActionResult interact(PlayerEntity player, Hand hand) {
+        if (hand != Hand.MAIN_HAND || !hasInterior()) return ActionResult.PASS;
+        Object[] pick = Interior.pickSeat(this, player);
+        if (pick == null) return ActionResult.PASS;
+        if (!getWorld().isClient) Rolling.sit(this, player, (Integer) pick[0], (Interior.Seat) pick[1]);
+        return ActionResult.SUCCESS;
+    }
+
+    /** Двери открываются сами, когда рядом игрок. */
+    private void doorLogic() {
+        World w = getWorld();
+        if (w.isClient) {
+            for (int i = 0; i < 6; i++) {
+                float target = doorOpen(i) ? 1f : 0f;
+                anim[i] += Math.max(-0.12f, Math.min(0.12f, target - anim[i]));
+            }
+            return;
+        }
+        if (age % 3 != 0 || !hasInterior()) return;
+        int bits = doors();
+        double yaw = Math.toRadians(getYaw()), pitch = Math.toRadians(getPitch()), h = model().length() / 2;
+        for (int i = 0; i < 6; i++) {
+            boolean near = false;
+            for (PlayerEntity p : w.getPlayers()) {
+                if (p.isSpectator() || p.squaredDistanceTo(this) > (h + 8) * (h + 8)) continue;
+                double[] m = Interior.model(this, p.getX(), p.getY(), p.getZ());
+                near = near || Interior.sensor(i, m, h);
+            }
+            if (near) hold[i] = 12;
+            else if (hold[i] > 0) hold[i] -= 3;
+            boolean want = hold[i] > 0;
+            if (want != ((bits >> i & 1) != 0)) {
+                bits = want ? bits | 1 << i : bits & ~(1 << i);
+                Vec3d at = Interior.world(this, i < 4 ? (i < 2 ? -1.5 : 1.5) : 0, 2.0,
+                    i < 4 ? (i % 2 == 0 ? 1 : -1) * (h - 1.1) : (i == 4 ? h : -h));
+                w.playSound(null, at.x, at.y, at.z, want ? SoundEvents.BLOCK_IRON_DOOR_OPEN : SoundEvents.BLOCK_IRON_DOOR_CLOSE,
+                    SoundCategory.BLOCKS, 0.5f, want ? 1.2f : 1.0f);
+            }
+        }
+        if (bits != doors()) dataTracker.set(DOORS, bits);
+    }
 
     @Override public boolean isCollidable() { return false; }
 
@@ -84,7 +157,11 @@ final class TrainEntity extends Entity {
     @Override public boolean isFireImmune() { return true; }
 
     @Override public void tick() {
-        // стоит на месте; движение появится на следующем этапе
+        if (boxYaw != getYaw()) {
+            boxYaw = getYaw();
+            setBoundingBox(calculateBoundingBox());
+        }
+        doorLogic();
     }
 
     @Override protected void readCustomDataFromNbt(NbtCompound nbt) {

@@ -17,5 +17,6 @@
  "item.fyevulrail.power_unit": "Power Unit",
  "item.fyevulrail.train": "Train",
  "item.fyevulrail.paint": "Paint Kit",
- "entity.fyevulrail.train": "Rolling Stock"
+ "entity.fyevulrail.train": "Rolling Stock",
+ "entity.fyevulrail.seat": "Seat"
 }

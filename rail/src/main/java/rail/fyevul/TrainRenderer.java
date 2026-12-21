@@ -22,9 +22,29 @@ final class TrainRenderer extends EntityRenderer<TrainEntity> {
 
     @Override public Identifier getTexture(TrainEntity entity) { return TEX; }
 
+    /** Рисует четырёхугольники сетки; glass — только стёкла (полупрозрачные) или всё остальное. */
+    private static void draw(TrainShapes.Mesh mesh, VertexConsumer out, MatrixStack.Entry entry, int[] colors, int light, boolean glass) {
+        int interior = LightmapTextureManager.pack(Math.max(LightmapTextureManager.getBlockLightCoordinates(light), 9),
+            LightmapTextureManager.getSkyLightCoordinates(light));
+        for (int q = 0; q < mesh.q; q++) {
+            int role = mesh.role[q];
+            if ((role == TrainShapes.PANE) != glass) continue;
+            int c = colors[role];
+            int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, a = glass ? 70 : 255;
+            int l = role == TrainShapes.LAMP || role == TrainShapes.RED ? FULL : role >= TrainShapes.WOOD && !glass ? interior : light;
+            float nx = mesh.n[q * 3], ny = mesh.n[q * 3 + 1], nz = mesh.n[q * 3 + 2];
+            for (int i = 0; i < 4; i++) {
+                int at = q * 20 + i * 5;
+                out.vertex(entry, mesh.v[at], mesh.v[at + 1], mesh.v[at + 2]).color(r, g, b, a)
+                    .texture(mesh.v[at + 3], mesh.v[at + 4]).overlay(OverlayTexture.DEFAULT_UV).light(l)
+                    .normal(entry, nx, ny, nz);
+            }
+        }
+    }
+
     @Override public void render(TrainEntity e, float yaw, float tickDelta, MatrixStack matrices,
                                  VertexConsumerProvider consumers, int light) {
-        TrainShapes.Mesh mesh = TrainShapes.mesh(e.model());
+        TrainShapes.Built built = TrainShapes.built(e.model());
         int[] colors = TrainShapes.FIXED.clone();
         colors[TrainShapes.BODY] = e.main();
         colors[TrainShapes.STRIPE] = e.stripe();
@@ -34,19 +54,26 @@ final class TrainRenderer extends EntityRenderer<TrainEntity> {
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(e.getPitch(tickDelta)));
         VertexConsumer out = consumers.getBuffer(RenderLayer.getEntityCutoutNoCull(TEX));
-        MatrixStack.Entry entry = matrices.peek();
-        for (int q = 0; q < mesh.q; q++) {
-            int role = mesh.role[q];
-            int c = colors[role];
-            int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
-            int l = role == TrainShapes.LAMP || role == TrainShapes.RED ? FULL : light;
-            float nx = mesh.n[q * 3], ny = mesh.n[q * 3 + 1], nz = mesh.n[q * 3 + 2];
-            for (int i = 0; i < 4; i++) {
-                int at = q * 20 + i * 5;
-                out.vertex(entry, mesh.v[at], mesh.v[at + 1], mesh.v[at + 2]).color(r, g, b, 255)
-                    .texture(mesh.v[at + 3], mesh.v[at + 4]).overlay(OverlayTexture.DEFAULT_UV).light(l)
-                    .normal(entry, nx, ny, nz);
+        draw(built.mesh(), out, matrices.peek(), colors, light, false);
+        double h = e.model().length() / 2;
+        for (int i = 0; i < built.leaves().length; i++) {
+            TrainShapes.Mesh leaf = built.leaves()[i];
+            if (leaf == null) continue;
+            float open = e.anim[i] + (e.doorOpen(i) ? 1 : -1) * 0.12f * tickDelta;
+            open = Math.max(0f, Math.min(1f, open));
+            matrices.push();
+            if (i < 4) {
+                float side = i < 2 ? -1 : 1, dz = i % 2 == 0 ? -1 : 1;
+                matrices.translate(side * 0.07f * open, 0, dz * 0.95f * open);
+            } else {
+                matrices.translate(1.05f * open, 0, (i == 4 ? 1 : -1) * 0.04f * open);
             }
+            draw(leaf, out, matrices.peek(), colors, light, false);
+            matrices.pop();
+        }
+        if (built.mesh().role != null) {
+            VertexConsumer glass = consumers.getBuffer(RenderLayer.getEntityTranslucent(TEX));
+            draw(built.mesh(), glass, matrices.peek(), colors, light, true);
         }
         matrices.pop();
     }
