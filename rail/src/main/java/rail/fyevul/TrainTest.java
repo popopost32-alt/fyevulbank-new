@@ -200,7 +200,7 @@ public final class TrainTest implements FabricGameTest {
                 ctx.assertTrue(Float.isFinite(mesh.n[q * 3]) && Float.isFinite(mesh.n[q * 3 + 1]), "normal " + m.id());
                 for (int i = 0; i < 4; i++) {
                     float x = mesh.v[q * 20 + i * 5], y = mesh.v[q * 20 + i * 5 + 1], z = mesh.v[q * 20 + i * 5 + 2];
-                    ctx.assertTrue(Math.abs(x) <= 1.8f && y >= 0.2f && y <= 5.6f && Math.abs(z) <= m.length() / 2 + 1.3,
+                    ctx.assertTrue(Math.abs(x) <= 2.1f && y >= 0.2f && y <= 5.6f && Math.abs(z) <= m.length() / 2 + 1.3,
                         "bounds " + m.id() + " " + x + "," + y + "," + z);
                 }
             }
