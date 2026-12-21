@@ -4,5 +4,6 @@
   "package": "rail.fyevul.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["EntityMoveMixin", "PlayerPoseMixin"],
+  "client": ["MinecraftClientMixin"],
   "injectors": {"defaultRequire": 1}
 }
