@@ -47,8 +47,8 @@ final class TrainEntity extends Entity {
     static final java.util.Set<TrainEntity> ALL = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     TrainEntity(EntityType<?> type, World world) {
-        ALL.add(this);
         super(type, world);
+        ALL.add(this);
         noClip = true;
         setNoGravity(true);
     }
