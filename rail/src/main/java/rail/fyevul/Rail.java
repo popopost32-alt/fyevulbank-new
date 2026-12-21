@@ -67,6 +67,10 @@ public final class Rail implements ModInitializer {
         EntityType.Builder.<TrainEntity>create(TrainEntity::new, SpawnGroup.MISC).dimensions(2.8f, 3.6f)
             .maxTrackingRange(10).trackingTickInterval(10).makeFireImmune().build("train"));
 
+    static final EntityType<SeatEntity> SEAT_TYPE = Registry.register(Registries.ENTITY_TYPE, id("seat"),
+        EntityType.Builder.<SeatEntity>create(SeatEntity::new, SpawnGroup.MISC).dimensions(0.2f, 0.2f)
+            .maxTrackingRange(10).trackingTickInterval(2).disableSaving().makeFireImmune().build("seat"));
+
     // ---- цеха поездов ----
     private static TrainStation.Core core(TrainStation.Kind kind) {
         return Registry.register(Registries.BLOCK, id(kind.id), new TrainStation.Core(kind,

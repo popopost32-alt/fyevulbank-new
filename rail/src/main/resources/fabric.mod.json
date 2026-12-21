@@ -8,6 +8,7 @@
   "main": ["rail.fyevul.Rail"],
   "client": ["rail.fyevul.RailClient"]
  },
+ "mixins": ["fyevulrail.mixins.json"],
  "depends": {
   "fabricloader": ">=0.16.14",
   "fabric-api": ">=0.116.6",

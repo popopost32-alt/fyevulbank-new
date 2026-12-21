@@ -13,9 +13,10 @@ final class TrainShapes {
     private TrainShapes() {}
 
     static final int BODY = 0, STRIPE = 1, ROOF = 2, UNDER = 3, GLASS = 4, METAL = 5, WHEEL = 6, LAMP = 7, RED = 8,
-        COAL = 9, DARK = 10, BRASS = 11, GREY = 12;
+        COAL = 9, DARK = 10, BRASS = 11, GREY = 12, WOOD = 13, LINEN = 14, SEAT = 15, RUG = 16, PANE = 17;
     /** Постоянные цвета ролей (для первых четырёх берутся цвета окраски). */
-    static final int[] FIXED = {0, 0, 0, 0, 0x1c2a36, 0x6d737c, 0x24262a, 0xfff2c0, 0xff2a20, 0x151515, 0x2a2c30, 0xb8923a, 0x8c9096};
+    static final int[] FIXED = {0, 0, 0, 0, 0x1c2a36, 0x6d737c, 0x24262a, 0xfff2c0, 0xff2a20, 0x151515, 0x2a2c30, 0xb8923a, 0x8c9096,
+        0x7a5230, 0xe9e4d6, 0x2f4f7a, 0x7a2b2b, 0x9fd4ea};
     static final int PLAIN = 0, RIBS = 1, GRILL = 2, PANEL = 3;
     static final double RAIL = 0.36;
 
@@ -58,8 +59,20 @@ final class TrainShapes {
 
     // ------------------------------------------------------------------ строитель
 
+    /** Готовая модель: сетка, твёрдые тела для столкновений, места, створки дверей. */
+    record Built(Mesh mesh, java.util.List<double[]> solids, java.util.List<Interior.Seat> seats, Mesh[] leaves) {}
+
     static final class B {
         final Mesh m = new Mesh();
+        final java.util.List<double[]> solids = new java.util.ArrayList<>();
+        final java.util.List<Interior.Seat> seats = new java.util.ArrayList<>();
+        final Mesh[] leaves = new Mesh[6];
+
+        /** Твёрдое тело {x0,y0,z0,x1,y1,z1,дверь}: дверь -1 — всегда твёрдое. */
+        void solid(double x0, double y0, double z0, double x1, double y1, double z1, int door) {
+            solids.add(new double[] {Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1),
+                Math.max(z0, z1), door});
+        }
 
         private static double[] p(double x, double y, double z) { return new double[] {x, y, z}; }
 
@@ -123,6 +136,7 @@ final class TrainShapes {
             double cz = (za + zb) / 2;
             for (int i = 0; i < n; i++) {
                 int j = (i + 1) % n;
+                if (roles[i % roles.length] < 0) continue;
                 quad(roles[i % roles.length], tile, p(a[i][0], a[i][1], za), p(b[i][0], b[i][1], zb), p(b[j][0], b[j][1], zb),
                     p(a[j][0], a[j][1], za), 1, 1, cx, cy, cz);
             }
@@ -256,57 +270,6 @@ final class TrainShapes {
     private static void sides(B b, double x, double y0, double z0, double y1, double z1, int role) {
         b.box(x, y0, z0, x + 0.035, y1, z1, role, PLAIN);
         b.box(-x - 0.035, y0, z0, -x, y1, z1, role, PLAIN);
-    }
-
-    private static void coach(B b, TrainModels.Model m) {
-        double L = m.length(), h = L / 2, bz = m.pivot() / 2;
-        double[][] P = coachSect();
-        int[] roles = {TrainShapes.BODY, ROOF, ROOF, ROOF, ROOF, ROOF, TrainShapes.BODY, UNDER};
-        b.loft(P, -h, P, h, roles, PLAIN);
-        b.cap(P, h, 0, BODY);
-        b.cap(P, -h, 0, BODY);
-        b.box(-1.1, .55, -h + 2.5, 1.1, .95, h - 2.5, UNDER, PLAIN);
-        b.box(-0.5, 0.45, -h + 4, 0.5, .6, h - 4, UNDER, PLAIN);
-        for (int s = -1; s <= 1; s += 2) {
-            b.box(-1.0, 1.2, s * (h + 0.0), 1.0, 3.8, s * (h + 0.14), DARK, PLAIN);
-            b.truck(s * bz, 2, 2.4, 0.45, METAL);
-        }
-        String id = m.id();
-        int n = id.equals("platz") ? 9 : id.equals("lux") ? 8 : id.equals("rest") ? 5 : 9;
-        double w = id.equals("platz") ? 0.95 : id.equals("lux") ? 1.45 : id.equals("rest") ? 2.5 : 1.15;
-        double span = L - 6.0;
-        double y0 = id.equals("lux") ? 2.1 : 2.15, y1 = id.equals("rest") ? 3.5 : 3.4;
-        for (int i = 0; i < n; i++) {
-            double z = -span / 2 + (i + 0.5) * span / n;
-            sides(b, 1.5, y0, z - w / 2, y1, z + w / 2, GLASS);
-            if (id.equals("platz") && i % 2 == 1) sides(b, 1.5, y0 + 0.3, z - w / 2, y1 - 0.3, z + w / 2, DARK);
-        }
-        if (id.equals("rest")) {
-            for (int s = -1; s <= 1; s += 2) sides(b, 1.5, 2.3, s * (h - 3.4) - 0.4, 3.2, s * (h - 3.4) + 0.4, GLASS);
-        }
-        // двери
-        for (int s = -1; s <= 1; s += 2) sides(b, 1.5, 1.0, s * (h - 1.0) - 0.45, 3.7, s * (h - 1.0) + 0.45, DARK);
-        // полоса
-        switch (id) {
-            case "coupe" -> sides(b, 1.5, 1.2, -h + 0.1, 1.6, h - 0.1, STRIPE);
-            case "platz" -> {
-                sides(b, 1.5, 1.2, -h + 0.1, 1.45, h - 0.1, STRIPE);
-                sides(b, 1.5, 3.55, -h + 0.1, 3.7, h - 0.1, STRIPE);
-            }
-            case "lux" -> sides(b, 1.5, 1.1, -h + 0.1, 1.8, h - 0.1, STRIPE);
-            default -> sides(b, 1.5, 3.55, -h + 0.1, 3.85, h - 0.1, STRIPE);
-        }
-        // крышевое оборудование
-        for (int i = -1; i <= 1; i++) b.box(-0.55, 4.55, i * 5.0 - 0.9, 0.55, 4.72, i * 5.0 + 0.9, GREY, PLAIN);
-        if (id.equals("rest")) b.cyl(1, 0.0, h - 4.5, 4.5, 5.0, 0.25, 8, DARK);
-        for (int s = -1; s <= 1; s += 2) b.box(-0.8, 4.52, s * (h - 1.5) - 0.3, 0.8, 4.6, s * (h - 1.5) + 0.3, DARK, PLAIN);
-        // ступени и торцевые огни
-        b.lamp(-1.1, 1.6, h + 0.14, 1, 0.12, RED);
-        b.lamp(1.1, 1.6, h + 0.14, 1, 0.12, RED);
-        b.lamp(-1.1, 1.6, -h - 0.14, -1, 0.12, RED);
-        b.lamp(1.1, 1.6, -h - 0.14, -1, 0.12, RED);
-        b.buffers(h, 1, 1.0);
-        b.buffers(-h, -1, 1.0);
     }
 
     private static void freight(B b, TrainModels.Model m) {
@@ -621,13 +584,15 @@ final class TrainShapes {
 
     // ------------------------------------------------------------------ каталог
 
-    private static final Map<String, Mesh> CACHE = new HashMap<>();
+    private static final Map<String, Built> CACHE = new HashMap<>();
 
-    static synchronized Mesh mesh(TrainModels.Model m) {
+    static synchronized Built built(TrainModels.Model m) {
         return CACHE.computeIfAbsent(m.id(), id -> build(m));
     }
 
-    private static Mesh build(TrainModels.Model m) {
+    static Mesh mesh(TrainModels.Model m) { return built(m).mesh(); }
+
+    private static Built build(TrainModels.Model m) {
         B b = new B();
         switch (m.id()) {
             case "t3" -> steam(b, m, new Steam(9.6, 0, 3, 0.62, 0.8, false, false, true, false));
@@ -651,11 +616,11 @@ final class TrainShapes {
             case "crh380a" -> bullet(b, m, 4.1, 10.0, 0.8, 0.15, 0.2, 0.0);
             case "hrcs2" -> bullet(b, m, 4.3, 3.4, 0.9, 0.7, 0.62, 0.0);
             default -> {
-                if (m.cls() == TrainModels.Cls.COACH) coach(b, m);
+                if (m.cls() == TrainModels.Cls.COACH) CoachShapes.build(b, m);
                 else freight(b, m);
             }
         }
-        return b.m;
+        return new Built(b.m, b.solids, b.seats, b.leaves);
     }
 
     /** Тележки локомотива: две крайние или четыре (двухсекционные). */

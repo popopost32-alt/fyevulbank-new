@@ -17,5 +17,6 @@
  "item.fyevulrail.power_unit": "Силовой агрегат",
  "item.fyevulrail.train": "Поезд",
  "item.fyevulrail.paint": "Малярный набор",
- "entity.fyevulrail.train": "Подвижной состав"
+ "entity.fyevulrail.train": "Подвижной состав",
+ "entity.fyevulrail.seat": "Место"
 }
