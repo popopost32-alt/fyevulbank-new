@@ -59,6 +59,24 @@ public final class InteriorSmoke implements ClientModInitializer {
         });
     }
 
+
+    private void dbg(MinecraftServer server, MinecraftClient client, String n, int k) {
+        server.execute(() -> {
+            ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
+            TrainEntity tr = train(p.getServerWorld());
+            if (tr == null) return;
+            double[] m = Interior.model(tr, p.getX(), p.getY(), p.getZ());
+            String cl = "";
+            if (client.player != null && client.world != null) {
+                for (TrainEntity c : client.world.getEntitiesByClass(TrainEntity.class, client.player.getBoundingBox().expand(30), e -> true)) {
+                    double[] cm = Interior.model(c, client.player.getX(), client.player.getY(), client.player.getZ());
+                    cl += " client[model=" + c.model().id() + " interior=" + c.hasInterior() + " pos=" + cm[0] + "," + cm[1] + "," + cm[2] + " ground=" + client.player.isOnGround() + "]";
+                }
+            }
+            System.out.println("SMOKE dbg " + n + " " + k + " srv=" + m[0] + "," + m[1] + "," + m[2] + " trainY=" + tr.getY() + " pitch=" + tr.getPitch() + cl);
+        });
+    }
+
     private void lay(MinecraftServer server, int i) {
         server.execute(() -> {
             ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
@@ -150,6 +168,7 @@ public final class InteriorSmoke implements ClientModInitializer {
             });
             // в коридоре, на полу
             plan.put(t + 70, () -> at(server, 0.95, 1.6, -10.5, 0, 4, false));
+            for (int k = 71; k < 100; k += 6) { int kk = k; plan.put(t + k, () -> dbg(server, client, n, kk)); }
             plan.put(t + 100, () -> {
                 server.execute(() -> {
                     ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
