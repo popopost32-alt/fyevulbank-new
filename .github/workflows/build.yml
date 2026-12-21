@@ -53,3 +53,15 @@ jobs:
           done
           ! grep -E '(Unable to load model|Missing textures|Exception).*fyevulrail' fleet.log
           ! grep 'SMOKE FAIL' fleet.log
+      - name: inside client
+        run: |
+          rm -rf rail/run/screenshots
+          INSIDE=1 timeout 900 xvfb-run -a bash ./gradlew -p rail runClient -PwithMods --no-daemon > inside.log 2>&1 || true
+          grep -nE 'SMOKE|fyevulrail|Unreported|Crash|Exception' inside.log | head -80 || true
+          grep -q 'SMOKE inside done' inside.log
+          for f in rail/run/screenshots/*.png; do
+            python3 -c "import sys; from PIL import Image; im=Image.open(sys.argv[1]).convert('RGB'); im.thumbnail((1100,1100)); im.save('shot.jpg', quality=75)" "$f"
+            echo "SHOT $(basename "$f" .png) BEGIN"; base64 -w 400 shot.jpg; echo "SHOT END"
+          done
+          ! grep -E '(Unable to load model|Missing textures|Exception).*fyevulrail' inside.log
+          ! grep 'SMOKE FAIL' inside.log
