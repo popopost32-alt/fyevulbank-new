@@ -13,10 +13,10 @@ final class TrainShapes {
     private TrainShapes() {}
 
     static final int BODY = 0, STRIPE = 1, ROOF = 2, UNDER = 3, GLASS = 4, METAL = 5, WHEEL = 6, LAMP = 7, RED = 8,
-        COAL = 9, DARK = 10, BRASS = 11, GREY = 12, WOOD = 13, LINEN = 14, SEAT = 15, RUG = 16, PANE = 17;
+        COAL = 9, DARK = 10, BRASS = 11, GREY = 12, WOOD = 13, LINEN = 14, SEAT = 15, RUG = 16, PANE = 17, CEIL = 18;
     /** Постоянные цвета ролей (для первых четырёх берутся цвета окраски). */
     static final int[] FIXED = {0, 0, 0, 0, 0x1c2a36, 0x6d737c, 0x24262a, 0xfff2c0, 0xff2a20, 0x151515, 0x2a2c30, 0xb8923a, 0x8c9096,
-        0x7a5230, 0xe9e4d6, 0x2f4f7a, 0x7a2b2b, 0x9fd4ea};
+        0x7a5230, 0xe9e4d6, 0x2f4f7a, 0x7a2b2b, 0x9fd4ea, 0xe9e4d6};
     static final int PLAIN = 0, RIBS = 1, GRILL = 2, PANEL = 3;
     static final double RAIL = 0.36;
 
