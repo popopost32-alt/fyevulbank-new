@@ -15,7 +15,7 @@ import net.minecraft.util.math.RotationAxis;
 final class TrainRenderer extends EntityRenderer<TrainEntity> {
     static final Identifier TEX = Rail.id("textures/entity/train.png");
     /** Только для проверок: прятать крышу и потолок, чтобы снимать салон сверху. */
-    static volatile boolean hideRoof;
+    static volatile boolean hideRoof, hideWalls;
     private static final int FULL = LightmapTextureManager.MAX_LIGHT_COORDINATE;
 
     TrainRenderer(EntityRendererFactory.Context context) {
@@ -31,6 +31,7 @@ final class TrainRenderer extends EntityRenderer<TrainEntity> {
         for (int q = 0; q < mesh.q; q++) {
             int role = mesh.role[q];
             if (hideRoof && (role == TrainShapes.ROOF || role == TrainShapes.CEIL)) continue;
+            if (hideWalls && (role == TrainShapes.BODY || role == TrainShapes.LINEN || role == TrainShapes.STRIPE || role == TrainShapes.PANE)) continue;
             if ((role == TrainShapes.PANE) != glass) continue;
             int c = colors[role];
             int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, a = glass ? 70 : 255;

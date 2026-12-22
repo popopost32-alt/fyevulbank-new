@@ -99,6 +99,30 @@ public final class InteriorSmoke implements ClientModInitializer {
     private volatile int camId = -1;
 
     /** Третье лицо почти строго сверху: камера в 4 блоках над игроком, крыши нет. */
+    private void side(MinecraftClient client, double yaw, double pitch) {
+        client.execute(() -> {
+            TrainRenderer.hideRoof = true;
+            TrainRenderer.hideWalls = true;
+            client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+            if (client.player != null) { client.player.setPitch((float) pitch); client.player.setYaw((float) yaw); }
+        });
+    }
+
+    private void dbgPose(MinecraftServer server, MinecraftClient client, String n) {
+        server.execute(() -> {
+            ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
+            TrainEntity t = train(p.getServerWorld());
+            if (t == null) return;
+            double[] m = Interior.model(t, p.getX(), p.getY(), p.getZ());
+            String cl = "";
+            if (client.player != null) {
+                double[] cm = Interior.model(t, client.player.getX(), client.player.getY(), client.player.getZ());
+                cl = " client=" + cm[0] + "," + cm[1] + "," + cm[2] + " pose=" + client.player.getPose() + " veh=" + client.player.getVehicle();
+            }
+            System.out.println("SMOKE pose " + n + " srv=" + m[0] + "," + m[1] + "," + m[2] + " pose=" + p.getPose() + cl);
+        });
+    }
+
     private void view(MinecraftClient client) {
         client.execute(() -> {
             TrainRenderer.hideRoof = true;
@@ -290,18 +314,27 @@ public final class InteriorSmoke implements ClientModInitializer {
             plan.put(t + 215, () -> sitOn(server, sleeper ? 1 : 0, false, n + " sit", c, -1));
             plan.put(t + 222, () -> view(client));
             plan.put(t + 240, () -> shot(client, "in_" + n + "_sit.png"));
+            plan.put(t + 241, () -> side(client, -90, 4));
+            plan.put(t + 243, () -> shot(client, "in_" + n + "_sitside.png"));
+            plan.put(t + 244, () -> dbgPose(server, client, n + " sit"));
             plan.put(t + 245, () -> { if (sleeper) sitOn(server, 1, true, n + " lie", c, -1); });
             plan.put(t + 258, () -> { if (sleeper) shot(client, "in_" + n + "_lie.png"); });
+            plan.put(t + 259, () -> { if (sleeper) dbgPose(server, client, n + " lie"); });
             plan.put(t + 280, () -> { if (topBerth) sitOn(server, 2, true, n + " top", c, -1); });
             plan.put(t + 312, () -> { if (topBerth) shot(client, "in_" + n + "_top.png"); });
+            plan.put(t + 313, () -> { if (topBerth) side(client, -90, 4); });
+            plan.put(t + 316, () -> { if (topBerth) shot(client, "in_" + n + "_topside.png"); });
+            plan.put(t + 317, () -> { if (topBerth) dbgPose(server, client, n + " top"); });
             plan.put(t + 318, () -> { if (i == 1) sitOn(server, 1, false, n + " side sit", c, 1); });
             plan.put(t + 326, () -> { if (i == 1) sitOn(server, 1, true, n + " side", c, 1); });
             plan.put(t + 360, () -> { if (i == 1) shot(client, "in_" + n + "_side.png"); });
             // от первого лица лёжа (камера у подушки)
-            plan.put(t + 262, () -> { if (sleeper) client.execute(() -> { TrainRenderer.hideRoof = false; client.options.setPerspective(Perspective.FIRST_PERSON); client.player.setPitch(-20); client.player.setYaw(0); }); });
+            plan.put(t + 262, () -> { if (sleeper) client.execute(() -> { TrainRenderer.hideRoof = false; TrainRenderer.hideWalls = false; client.options.setPerspective(Perspective.FIRST_PERSON); client.player.setPitch(-20); client.player.setYaw(0); }); });
             plan.put(t + 272, () -> { if (sleeper) shot(client, "in_" + n + "_lie1p.png"); });
             plan.put(t + 274, () -> { if (sleeper) view(client); });
-            plan.put(t + 370, () -> client.execute(() -> { TrainRenderer.hideRoof = false; client.options.setPerspective(Perspective.FIRST_PERSON); }));
+            plan.put(t + 276, () -> { if (sleeper) side(client, -90, 4); });
+            plan.put(t + 279, () -> { if (sleeper) shot(client, "in_" + n + "_lieside.png"); });
+            plan.put(t + 370, () -> client.execute(() -> { TrainRenderer.hideRoof = false; TrainRenderer.hideWalls = false; client.options.setPerspective(Perspective.FIRST_PERSON); }));
             // туалет и купе проводника
             double wc = WC[g];
             plan.put(t + 376, () -> at(server, 0.15, 1.6, wc, 90, 12, false));
