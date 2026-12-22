@@ -61,6 +61,9 @@ final class SeatEntity extends Entity {
             return;
         }
         lieTicks = lying() ? lieTicks + 1 : 0;
+        for (Entity r : getPassengerList()) {
+            if (r instanceof LivingEntity le) { le.setBodyYaw(getYaw()); le.prevBodyYaw = getYaw(); }
+        }
     }
 
     @Override protected void readCustomDataFromNbt(NbtCompound nbt) { discard(); }

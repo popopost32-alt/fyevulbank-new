@@ -179,7 +179,10 @@ public final class Interior {
         int best = -1;
         double bd = 4.5;
         for (int i = 0; i < seats.size(); i++) {
-            double r = rayBox(o, d, seats.get(i).box(), 4.5);
+            Seat sc = seats.get(i);
+            double[] bx = sc.box();
+            if (sc.kind() == 3 && t.doorOpen((int) sc.yaw())) bx = new double[] {bx[0], bx[1], bx[2] + 0.8, bx[3], bx[4], bx[5] + 0.8};
+            double r = rayBox(o, d, bx, 4.5);
             if (r >= 0 && r < bd) { bd = r; best = i; }
         }
         return best < 0 ? null : new Object[] {best, seats.get(best)};

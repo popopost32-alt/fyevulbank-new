@@ -55,12 +55,11 @@ final class TrainRenderer extends EntityRenderer<TrainEntity> {
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(e.getPitch(tickDelta)));
         VertexConsumer out = consumers.getBuffer(RenderLayer.getEntityCutoutNoCull(TEX));
         draw(built.mesh(), out, matrices.peek(), colors, light, false);
-        double h = e.model().length() / 2;
+        VertexConsumer glass = consumers.getBuffer(RenderLayer.getEntityTranslucent(TEX));
         for (int i = 0; i < built.leaves().length; i++) {
             TrainShapes.Mesh leaf = built.leaves()[i];
             if (leaf == null) continue;
-            float open = e.anim[i] + (e.doorOpen(i) ? 1 : -1) * 0.12f * tickDelta;
-            open = Math.max(0f, Math.min(1f, open));
+            float open = Math.max(0f, Math.min(1f, e.anim[i] + (e.doorOpen(i) ? 1 : -1) * 0.12f * tickDelta));
             matrices.push();
             if (i < 4) {
                 float side = i < 2 ? -1 : 1, dz = i % 2 == 0 ? -1 : 1;
@@ -69,12 +68,20 @@ final class TrainRenderer extends EntityRenderer<TrainEntity> {
                 matrices.translate(1.05f * open, 0, (i == 4 ? 1 : -1) * 0.04f * open);
             }
             draw(leaf, out, matrices.peek(), colors, light, false);
+            draw(leaf, glass, matrices.peek(), colors, light, true);
             matrices.pop();
         }
-        if (built.mesh().role != null) {
-            VertexConsumer glass = consumers.getBuffer(RenderLayer.getEntityTranslucent(TEX));
-            draw(built.mesh(), glass, matrices.peek(), colors, light, true);
+        double[] dz = built.doorZ();
+        for (int k = 0; k < dz.length; k++) {
+            int i = 6 + k;
+            float open = Math.max(0f, Math.min(1f, e.anim[i] + (e.doorOpen(i) ? 1 : -1) * 0.12f * tickDelta));
+            matrices.push();
+            matrices.translate(0, 0, dz[k] + 0.8f * open);
+            draw(built.door(), out, matrices.peek(), colors, light, false);
+            draw(built.door(), glass, matrices.peek(), colors, light, true);
+            matrices.pop();
         }
+        draw(built.mesh(), glass, matrices.peek(), colors, light, true);
         matrices.pop();
     }
 }
