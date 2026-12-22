@@ -20,19 +20,22 @@ final class CoachShapes {
         return out;
     }
 
+    private static int nextDoor;
+
     static int doorIndex(int side, int end) { return side < 0 ? (end > 0 ? 0 : 1) : (end > 0 ? 2 : 3); }
 
     static void build(B b, TrainModels.Model m) {
+        nextDoor = 0;
         String id = m.id();
         double h = m.length() / 2, bz = m.pivot() / 2, zd = h - 1.1;
         boolean rest = id.equals("rest");
         double[] zc;
         double ww;
         switch (id) {
-            case "platz" -> { zc = seq(-8.8, 2.2, 9); ww = 1.0; }
-            case "lux" -> { zc = seq(-8.4, 2.4, 8); ww = 1.6; }
-            case "rest" -> { zc = seq(-8.4, 2.6, 5); ww = 1.5; }
-            default -> { zc = seq(-8.4, 2.4, 8); ww = 1.2; }
+            case "platz" -> { zc = seq(-7.7, 2.2, 8); ww = 1.0; }
+            case "lux" -> { zc = seq(-7.2, 2.4, 7); ww = 1.6; }
+            case "rest" -> { zc = seq(-6.8, 2.6, 4); ww = 1.5; }
+            default -> { zc = seq(-7.2, 2.4, 7); ww = 1.2; }
         }
         List<double[]> wins = new ArrayList<>();
         for (double z : zc) wins.add(new double[] {z - ww / 2, z + ww / 2});
@@ -52,6 +55,7 @@ final class CoachShapes {
             case "rest" -> restaurant(b, zc);
             default -> coupe(b, zc);
         }
+        ends(b, id, zc);
         // освещение салона
         for (double z = -9.0; z <= 9.1; z += 3.0) b.box(0.62, 4.36, z - 0.3, 0.9, 4.42, z + 0.3, LAMP, PLAIN);
         // снаружи: полосы, крыша, огни, буфера
@@ -84,7 +88,7 @@ final class CoachShapes {
         b.solid(-1.5, 0.25, -h, 1.5, FLOOR, h, -1);
         b.box(-1.1, .45, -h + 2.5, 1.1, .6, h - 2.5, UNDER, PLAIN);
         b.box(-0.5, 0.35, -h + 4, 0.5, .45, h - 4, UNDER, PLAIN);
-        for (int s = -1; s <= 1; s += 2) b.truck(s * bz, 2, 2.4, 0.45, METAL);
+        for (int s = -1; s <= 1; s += 2) b.truck(s * bz, 2, 2.4, 0.32, METAL);
     }
 
     private static void wall(B b, int side, double za, double zb, double[] op) {
@@ -301,12 +305,11 @@ final class CoachShapes {
     }
 
     private static void coupe(B b, double[] zc) {
-        int k = 0;
         for (double c : zc) {
             double z0 = c - 1.2, z1 = c + 1.2;
             partition(b, z0, -1.38, 0.5);
             corridorWall(b, z0, z1, c);
-            compDoor(b, c, k++);
+            compDoor(b, c, nextDoor++);
             lower(b, z0 + 0.06, z0 + 0.68, -1.38, 0.47, 0);
             lower(b, z1 - 0.68, z1 - 0.06, -1.38, 0.47, 180);
             upper(b, z0 + 0.06, z0 + 0.68, -1.38, 0.47, true);
@@ -336,12 +339,11 @@ final class CoachShapes {
     }
 
     private static void lux(B b, double[] zc) {
-        int k = 0;
         for (double c : zc) {
             double z0 = c - 1.2, z1 = c + 1.2;
             partition(b, z0, -1.38, 0.5);
             corridorWall(b, z0, z1, c);
-            compDoor(b, c, k++);
+            compDoor(b, c, nextDoor++);
             b.box(-1.36, FLOOR + 0.012, z0 + 0.06, 0.45, FLOOR + 0.02, z1 - 0.06, RUG, PLAIN);
             lower(b, z0 + 0.06, z0 + 0.9, -1.38, 0.47, 0);
             lower(b, z1 - 0.9, z1 - 0.06, -1.38, 0.47, 180);
@@ -385,5 +387,77 @@ final class CoachShapes {
         fix(b, METAL, 0.85, FLOOR, 7.0, 1.38, 2.4, 8.2);
         fix(b, WOOD, 0.85, FLOOR, 9.0, 1.38, 1.85, 9.7);
         b.box(0.85, 2.2, 8.4, 1.38, 2.25, 9.6, WOOD, PLAIN);
+    }
+
+    // ------------------------------------------------------------------ туалеты и купе проводника
+
+    /** Стенки комнаты у окна (x −1.38…0.5) между z0 и z1: дальняя стена, стена с дверью в проход, ближняя стена. */
+    private static void room(B b, double z0, double z1, int far) {
+        double zm = (z0 + z1) / 2;
+        partition(b, far < 0 ? z0 : z1, -1.38, 0.5);
+        partition(b, far < 0 ? z1 : z0, -1.38, 0.5);
+        corridorWall(b, z0, z1, zm);
+        compDoor(b, zm, nextDoor++);
+        b.box(-1.36, FLOOR + 0.012, z0 + 0.06, 0.45, FLOOR + 0.02, z1 - 0.06, GREY, PLAIN);
+    }
+
+    /** Туалет: унитаз с бачком, раковина с зеркалом. dir — в какую сторону (+1 торец вперёд, −1 назад) от вагона. */
+    private static void toilet(B b, double z0, double z1, int dir) {
+        room(b, z0, z1, dir > 0 ? 1 : -1);
+        double zm = (z0 + z1) / 2;
+        // унитаз у окна
+        fix(b, LINEN, -1.3, FLOOR, zm + 0.15, -0.8, 1.38, zm + 0.6);
+        b.box(-1.34, 1.38, zm + 0.17, -0.82, 1.43, zm + 0.58, GREY, PLAIN);
+        fix(b, LINEN, -1.38, 1.38, zm + 0.2, -1.2, 1.95, zm + 0.56);
+        // раковина с зеркалом и краном
+        b.box(-1.12, FLOOR, zm - 0.5, -1.0, 1.75, zm - 0.42, METAL, PLAIN);
+        fix(b, LINEN, -1.38, 1.75, zm - 0.75, -0.85, 1.85, zm - 0.2);
+        b.box(-1.34, 1.85, zm - 0.5, -1.28, 2.05, zm - 0.45, BRASS, PLAIN);
+        b.box(-1.38, 2.1, zm - 0.7, -1.35, 2.95, zm - 0.25, GLASS, PLAIN);
+        // бумага и урна
+        b.box(-1.38, 1.6, zm + 0.62, -1.3, 1.72, zm + 0.78, LINEN, PLAIN);
+        b.box(-0.45, FLOOR, zm - 0.9, -0.2, 1.3, zm - 0.65, DARK, PLAIN);
+    }
+
+    /** Купе проводника: койка, стол с лампой и стул, полочка для билетов. */
+    private static void cabin(B b, double z0, double z1) {
+        room(b, z0, z1, -1);
+        double zm = (z0 + z1) / 2;
+        // койка вдоль стены: голова у окна
+        fix(b, WOOD, -1.38, FLOOR, z0 + 0.06, 0.47, 1.26, z0 + 0.58);
+        b.box(-1.36, 1.26, z0 + 0.08, 0.45, 1.4, z0 + 0.56, SEAT, PLAIN);
+        b.solid(-1.38, 1.26, z0 + 0.06, 0.47, 1.4, z0 + 0.58, -1);
+        b.box(-1.31, 1.4, z0 + 0.13, -0.96, 1.5, z0 + 0.51, LINEN, PLAIN);
+        b.seats.add(new Interior.Seat(1, -0.455, 1.4, z0 + 0.32, 0, 0, new double[] {-1.38, FLOOR, z0 + 0.06, 0.47, 1.75, z0 + 0.58}));
+        // стол у окна, на нём лампа и бумаги
+        table(b, -1.38, -0.8, zm + 0.0, zm + 0.75);
+        b.box(-1.25, 1.76, zm + 0.1, -1.15, 1.9, zm + 0.2, LAMP, PLAIN);
+        b.box(-1.0, 1.76, zm + 0.35, -0.85, 1.78, zm + 0.65, LINEN, PLAIN);
+        // стул
+        fix(b, SEAT, -0.62, FLOOR, zm + 0.15, -0.2, 1.4, zm + 0.6);
+        b.box(-0.24, 1.4, zm + 0.15, -0.2, 1.95, zm + 0.6, SEAT, PLAIN);
+        b.seats.add(new Interior.Seat(0, -0.41, 1.4, zm + 0.375, 90, 0, new double[] {-0.62, FLOOR, zm + 0.15, -0.2, 1.95, zm + 0.6}));
+        // полка для билетов и крючки
+        b.box(-1.38, 2.3, zm, -1.2, 2.34, zm + 0.75, WOOD, PLAIN);
+        b.box(-1.38, 2.34, zm + 0.05, -1.36, 2.7, zm + 0.7, LINEN, PLAIN);
+        for (int i = 0; i < 3; i++) b.box(0.3 - 0.0, 2.6, z0 + 0.2 + i * 0.12, 0.45, 2.66, z0 + 0.26 + i * 0.12, BRASS, PLAIN);
+    }
+
+    private static void ends(B b, String id, double[] zc) {
+        double first = zc[0], last = zc[zc.length - 1];
+        switch (id) {
+            case "platz" -> {
+                // у плацкарта стенки отсеков до x = 0, дальше проход: достраиваем до комнат
+                partition(b, last + 1.1, 0.0, 0.5);
+                partition(b, first - 1.1, 0.0, 0.5);
+                toilet(b, last + 1.1, last + 2.7, 1);
+                toilet(b, first - 2.7, first - 1.1, -1);
+            }
+            case "rest" -> toilet(b, first - 3.1, first - 1.1, -1);
+            default -> {
+                toilet(b, last + 1.2, last + 3.2, 1);
+                cabin(b, first - 3.2, first - 1.2);
+            }
+        }
     }
 }
