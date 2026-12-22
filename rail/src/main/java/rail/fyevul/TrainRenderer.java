@@ -53,35 +53,35 @@ final class TrainRenderer extends EntityRenderer<TrainEntity> {
         matrices.push();
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(e.getPitch(tickDelta)));
-        VertexConsumer out = consumers.getBuffer(RenderLayer.getEntityCutoutNoCull(TEX));
-        draw(built.mesh(), out, matrices.peek(), colors, light, false);
-        VertexConsumer glass = consumers.getBuffer(RenderLayer.getEntityTranslucent(TEX));
-        for (int i = 0; i < built.leaves().length; i++) {
-            TrainShapes.Mesh leaf = built.leaves()[i];
-            if (leaf == null) continue;
-            float open = Math.max(0f, Math.min(1f, e.anim[i] + (e.doorOpen(i) ? 1 : -1) * 0.12f * tickDelta));
-            matrices.push();
-            if (i < 4) {
-                float side = i < 2 ? -1 : 1, dz = i % 2 == 0 ? -1 : 1;
-                matrices.translate(side * 0.07f * open, 0, dz * 0.95f * open);
-            } else {
-                matrices.translate(1.05f * open, 0, (i == 4 ? 1 : -1) * 0.04f * open);
+        // сначала всё непрозрачное, потом стёкла: два слоя нельзя рисовать вперемешку
+        for (int pass = 0; pass < 2; pass++) {
+            boolean glassPass = pass == 1;
+            VertexConsumer out = consumers.getBuffer(glassPass ? RenderLayer.getEntityTranslucent(TEX) : RenderLayer.getEntityCutoutNoCull(TEX));
+            draw(built.mesh(), out, matrices.peek(), colors, light, glassPass);
+            for (int i = 0; i < built.leaves().length; i++) {
+                TrainShapes.Mesh leaf = built.leaves()[i];
+                if (leaf == null) continue;
+                float open = Math.max(0f, Math.min(1f, e.anim[i] + (e.doorOpen(i) ? 1 : -1) * 0.12f * tickDelta));
+                matrices.push();
+                if (i < 4) {
+                    float side = i < 2 ? -1 : 1, dz = i % 2 == 0 ? -1 : 1;
+                    matrices.translate(side * 0.07f * open, 0, dz * 0.95f * open);
+                } else {
+                    matrices.translate(1.05f * open, 0, (i == 4 ? 1 : -1) * 0.04f * open);
+                }
+                draw(leaf, out, matrices.peek(), colors, light, glassPass);
+                matrices.pop();
             }
-            draw(leaf, out, matrices.peek(), colors, light, false);
-            draw(leaf, glass, matrices.peek(), colors, light, true);
-            matrices.pop();
+            double[] dz = built.doorZ();
+            for (int k = 0; k < dz.length; k++) {
+                int i = 6 + k;
+                float open = Math.max(0f, Math.min(1f, e.anim[i] + (e.doorOpen(i) ? 1 : -1) * 0.12f * tickDelta));
+                matrices.push();
+                matrices.translate(0, 0, dz[k] + 0.8f * open);
+                draw(built.door(), out, matrices.peek(), colors, light, glassPass);
+                matrices.pop();
+            }
         }
-        double[] dz = built.doorZ();
-        for (int k = 0; k < dz.length; k++) {
-            int i = 6 + k;
-            float open = Math.max(0f, Math.min(1f, e.anim[i] + (e.doorOpen(i) ? 1 : -1) * 0.12f * tickDelta));
-            matrices.push();
-            matrices.translate(0, 0, dz[k] + 0.8f * open);
-            draw(built.door(), out, matrices.peek(), colors, light, false);
-            draw(built.door(), glass, matrices.peek(), colors, light, true);
-            matrices.pop();
-        }
-        draw(built.mesh(), glass, matrices.peek(), colors, light, true);
         matrices.pop();
     }
 }
