@@ -28,8 +28,9 @@ public final class InteriorSmoke implements ClientModInitializer {
     private final Map<Integer, Runnable> plan = new TreeMap<>();
     private volatile double bx, by, bz;
 
+    private static final double[] WC = {9.4, 9.6, 9.4, -8.9};
     private static final String[] COACHES = {"coupe", "platz", "lux", "rest"};
-    private static final double[] CZ = {-1.2, 0.0, -1.2, -3.2};
+    private static final double[] CZ = {-2.4, -1.1, -2.4, -1.6};
 
     private static void check(boolean ok, String what) {
         System.out.println((ok ? "SMOKE ok " : "SMOKE FAIL ") + what);
@@ -290,13 +291,23 @@ public final class InteriorSmoke implements ClientModInitializer {
             plan.put(t + 222, () -> view(client));
             plan.put(t + 240, () -> shot(client, "in_" + n + "_sit.png"));
             plan.put(t + 245, () -> { if (sleeper) sitOn(server, 1, true, n + " lie", c, -1); });
-            plan.put(t + 275, () -> { if (sleeper) shot(client, "in_" + n + "_lie.png"); });
+            plan.put(t + 258, () -> { if (sleeper) shot(client, "in_" + n + "_lie.png"); });
             plan.put(t + 280, () -> { if (topBerth) sitOn(server, 2, true, n + " top", c, -1); });
             plan.put(t + 312, () -> { if (topBerth) shot(client, "in_" + n + "_top.png"); });
             plan.put(t + 318, () -> { if (i == 1) sitOn(server, 1, false, n + " side sit", c, 1); });
             plan.put(t + 326, () -> { if (i == 1) sitOn(server, 1, true, n + " side", c, 1); });
             plan.put(t + 360, () -> { if (i == 1) shot(client, "in_" + n + "_side.png"); });
+            // от первого лица лёжа (камера у подушки)
+            plan.put(t + 262, () -> { if (sleeper) client.execute(() -> { TrainRenderer.hideRoof = false; client.options.setPerspective(Perspective.FIRST_PERSON); client.player.setPitch(-20); client.player.setYaw(0); }); });
+            plan.put(t + 272, () -> { if (sleeper) shot(client, "in_" + n + "_lie1p.png"); });
+            plan.put(t + 274, () -> { if (sleeper) view(client); });
             plan.put(t + 370, () -> client.execute(() -> { TrainRenderer.hideRoof = false; client.options.setPerspective(Perspective.FIRST_PERSON); }));
+            // туалет и купе проводника
+            double wc = WC[g];
+            plan.put(t + 376, () -> at(server, 0.15, 1.6, wc, 90, 12, false));
+            plan.put(t + 388, () -> shot(client, "in_" + n + "_wc.png"));
+            plan.put(t + 390, () -> { if (hasDoor) at(server, 0.15, 1.6, -9.4, 90, 12, false); });
+            plan.put(t + 398, () -> { if (hasDoor) shot(client, "in_" + n + "_cab.png"); });
         }
         plan.put(80 + COACHES.length * 400, () -> {
             System.out.println("SMOKE inside done");
