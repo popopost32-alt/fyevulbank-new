@@ -230,9 +230,12 @@ final class TrainShapes {
                 wheel(-0.72, wy, z, r, WHEEL, hub);
                 cyl(0, wy, z, -0.8, 0.8, 0.07, 6, METAL);
             }
-            box(0.82, wy - 0.1, zc - span - 0.4, 0.97, wy + 0.22, zc + span + 0.4, UNDER, PLAIN);
-            box(-0.97, wy - 0.1, zc - span - 0.4, -0.82, wy + 0.22, zc + span + 0.4, UNDER, PLAIN);
-            box(-0.9, wy + 0.2, zc - 0.3, 0.9, wy + 0.5, zc + 0.3, UNDER, PLAIN);
+            double side = r < 0.35 ? Math.min(wy + 0.22, 0.98) : wy + 0.22;
+            box(0.82, wy - 0.1, zc - span - 0.4, 0.97, side, zc + span + 0.4, UNDER, PLAIN);
+            box(-0.97, wy - 0.1, zc - span - 0.4, -0.82, side, zc + span + 0.4, UNDER, PLAIN);
+            // у пассажирских вагонов (мелкие колёса) раму не выше пола салона
+            double top = r < 0.35 ? Math.min(wy + 0.5, 0.98) : wy + 0.5;
+            box(-0.9, Math.min(wy + 0.2, top - 0.1), zc - 0.3, 0.9, top, zc + 0.3, UNDER, PLAIN);
         }
 
         /** Буфера и сцепка на торце z. dir = +1 вперёд, -1 назад. */
