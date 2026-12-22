@@ -88,7 +88,7 @@ public final class InteriorSmoke implements ClientModInitializer {
             // 5-я группа: путь вдоль оси x (поворот вагона на 90°), чтобы проверить ориентацию позы лёжа
             double ox = i == 4 ? 22.5 : 0, oz = i == 4 ? 60 : 0;
             Tracks.Result r = i == 4
-                ? Tracks.build(w, Tracks.snapStart(w, bx, by, bz + oz, 0), bx + 45, by, bz + oz)
+                ? Tracks.build(w, Tracks.snapStart(w, bx, by, bz + oz, -90), bx + 45, by, bz + oz)
                 : Tracks.build(w, Tracks.snapStart(w, bx, by, bz, 0), bx, by, bz + 45);
             check(r.ok(), "track " + r.message());
             String err = Rolling.place(w, p, TrainParts.data(TrainParts.train(TrainModels.model(COACHES[i]), "steel", UUID.randomUUID(), 0, -1, -1)),
