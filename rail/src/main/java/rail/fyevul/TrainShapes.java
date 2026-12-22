@@ -60,13 +60,16 @@ final class TrainShapes {
     // ------------------------------------------------------------------ строитель
 
     /** Готовая модель: сетка, твёрдые тела для столкновений, места, створки дверей. */
-    record Built(Mesh mesh, java.util.List<double[]> solids, java.util.List<Interior.Seat> seats, Mesh[] leaves) {}
+    record Built(Mesh mesh, java.util.List<double[]> solids, java.util.List<Interior.Seat> seats, Mesh[] leaves, Mesh door, double[] doorZ) {}
 
     static final class B {
         final Mesh m = new Mesh();
         final java.util.List<double[]> solids = new java.util.ArrayList<>();
         final java.util.List<Interior.Seat> seats = new java.util.ArrayList<>();
         final Mesh[] leaves = new Mesh[6];
+        /** Раздвижная дверь купе (одна сетка вокруг z=0) и центры дверей по z. */
+        Mesh door;
+        final java.util.List<Double> doorZ = new java.util.ArrayList<>();
 
         /** Твёрдое тело {x0,y0,z0,x1,y1,z1,дверь}: дверь -1 — всегда твёрдое. */
         void solid(double x0, double y0, double z0, double x1, double y1, double z1, int door) {
@@ -620,7 +623,7 @@ final class TrainShapes {
                 else freight(b, m);
             }
         }
-        return new Built(b.m, b.solids, b.seats, b.leaves);
+        return new Built(b.m, b.solids, b.seats, b.leaves, b.door, b.doorZ.stream().mapToDouble(Double::doubleValue).toArray());
     }
 
     /** Тележки локомотива: две крайние или четыре (двухсекционные). */

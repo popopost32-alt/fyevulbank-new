@@ -32,7 +32,7 @@ final class TrainEntity extends Entity {
     static final TrackedData<Integer> DOORS = DataTracker.registerData(TrainEntity.class, TrackedDataHandlerRegistry.INTEGER);
 
     /** Анимация дверей на клиенте (0 закрыта, 1 открыта) и задержка закрытия на сервере. */
-    final float[] anim = new float[6];
+    final float[] anim = new float[16];
     final int[] hold = new int[6];
     private float boxYaw = Float.NaN;
 
@@ -90,6 +90,13 @@ final class TrainEntity extends Entity {
 
     int doors() { return dataTracker.get(DOORS); }
 
+    /** Переключает дверь (купе); возвращает новое состояние. */
+    boolean toggleDoor(int i) {
+        int bits = doors() ^ (1 << i);
+        dataTracker.set(DOORS, bits);
+        return (bits >> i & 1) != 0;
+    }
+
     boolean doorOpen(int i) { return (doors() >> i & 1) != 0; }
 
     /** Габарит по всему корпусу (по осям мира): по нему игрок целится изнутри. */
@@ -111,7 +118,7 @@ final class TrainEntity extends Entity {
     private void doorLogic() {
         World w = getWorld();
         if (w.isClient) {
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < anim.length; i++) {
                 float target = doorOpen(i) ? 1f : 0f;
                 anim[i] += Math.max(-0.12f, Math.min(0.12f, target - anim[i]));
             }

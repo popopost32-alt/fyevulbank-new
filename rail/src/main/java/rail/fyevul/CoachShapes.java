@@ -12,7 +12,7 @@ final class CoachShapes {
 
     static final double FLOOR = 1.0, WALL_TOP = 3.9;
     /** Поправка курса лежащего: подбирается по картинке. */
-    static final double LIE = 90;
+    static final double LIE = 0;
 
     private static double[] seq(double start, double step, int n) {
         double[] out = new double[n];
@@ -200,24 +200,87 @@ final class CoachShapes {
         b.solid(x0, FLOOR, za, x1, 1.76, zb, -1);
     }
 
-    /** Нижняя полка поперёк вагона: сидеть или лежать. face — куда смотрит сидящий (0 или 180). */
+    /** Нижняя полка: ящик, матрас, подушка у окна, свёрнутое одеяло в ногах. Лежать головой к x0, вдоль оси x. */
     private static void lower(B b, double za, double zb, double x0, double x1, double face) {
-        fix(b, WOOD, x0, FLOOR, za, x1, 1.3, zb);
-        b.box(x0 + 0.02, 1.3, za + 0.02, x1 - 0.02, 1.45, zb - 0.02, SEAT, PLAIN);
-        b.box(x0 + 0.04, 1.45, za + 0.08, x0 + 0.42, 1.55, zb - 0.08, LINEN, PLAIN);
+        fix(b, WOOD, x0, FLOOR, za, x1, 1.26, zb);
+        b.box(x0, 1.26, za, x1, 1.3, za + 0.04, WOOD, PLAIN);
+        b.box(x0, 1.26, zb - 0.04, x1, 1.3, zb, WOOD, PLAIN);
+        b.box(x0 + 0.02, 1.26, za + 0.03, x1 - 0.02, 1.4, zb - 0.03, SEAT, PLAIN);
+        b.solid(x0, 1.26, za, x1, 1.4, zb, -1);
+        b.box(x0 + 0.05, 1.4, za + 0.07, x0 + 0.42, 1.5, zb - 0.07, LINEN, PLAIN);
+        b.box(x1 - 0.55, 1.4, za + 0.06, x1 - 0.1, 1.47, zb - 0.06, RUG, PLAIN);
         double zm = (za + zb) / 2;
-        b.seats.add(new Interior.Seat(1, -0.45, 1.45, zm, face, LIE, new double[] {x0, FLOOR, za, x1, 1.7, zb}));
+        b.seats.add(new Interior.Seat(1, (x0 + x1) / 2, 1.4, zm, face, 0, new double[] {x0, FLOOR, za, x1, 1.75, zb}));
     }
 
-    private static void upper(B b, double za, double zb, double x0, double x1) {
-        b.box(x0, 2.45, za, x1, 2.5, zb, WOOD, PLAIN);
-        b.box(x0 + 0.02, 2.5, za + 0.02, x1 - 0.02, 2.65, zb - 0.02, SEAT, PLAIN);
-        b.box(x0 + 0.04, 2.65, za + 0.08, x0 + 0.42, 2.75, zb - 0.08, LINEN, PLAIN);
-        b.solid(x0, 2.45, za, x1, 2.75, zb, -1);
+    /** Верхняя полка с подвесками, бортиком и свёрнутым матрасом в ногах. */
+    private static void upper(B b, double za, double zb, double x0, double x1, boolean railAtZb) {
+        b.box(x0, 2.4, za, x1, 2.46, zb, WOOD, PLAIN);
+        b.box(x0 + 0.02, 2.46, za + 0.03, x1 - 0.02, 2.58, zb - 0.03, SEAT, PLAIN);
+        b.solid(x0, 2.4, za, x1, 2.6, zb, -1);
+        b.box(x0 + 0.05, 2.58, za + 0.07, x0 + 0.42, 2.68, zb - 0.07, LINEN, PLAIN);
+        b.box(x1 - 0.5, 2.58, za + 0.06, x1 - 0.08, 2.74, zb - 0.06, LINEN, PLAIN);
+        double ze = railAtZb ? zb : za;
+        double sgn = railAtZb ? -1 : 1;
+        b.box(x0 + 0.1, 2.58, ze + (railAtZb ? -0.04 : 0.0), x1 - 0.1, 2.74, ze + (railAtZb ? 0.0 : 0.04), WOOD, PLAIN);
+        for (double xx : new double[] {x0 + 0.04, x1 - 0.08}) {
+            b.box(xx, 1.4, ze - 0.02 + sgn * 0.0, xx + 0.04, 2.4, ze + 0.02, METAL, PLAIN);
+        }
         double zm = (za + zb) / 2;
-        b.seats.add(new Interior.Seat(2, -0.45, 2.65, zm, 0, LIE, new double[] {x0, 2.4, za, x1, 2.95, zb}));
-        for (double zz : new double[] {za + 0.03, zb - 0.03}) {
-            b.box(x0, 1.45, zz - 0.03, x0 + 0.06, 2.45, zz + 0.03, WOOD, PLAIN);
+        b.seats.add(new Interior.Seat(2, (x0 + x1) / 2, 2.58, zm, 0, 0, new double[] {x0, 2.4, za, x1, 3.05, zb}));
+    }
+
+    /** Складная лесенка на торце нижней полки (крепится к верхней). */
+    private static void ladder(B b, double z, double x0) {
+        for (double xx : new double[] {x0, x0 + 0.3}) b.box(xx, 1.4, z - 0.02, xx + 0.04, 2.5, z + 0.02, METAL, PLAIN);
+        for (double yy = 1.65; yy < 2.4; yy += 0.28) b.box(x0, yy, z - 0.015, x0 + 0.34, yy + 0.04, z + 0.015, METAL, PLAIN);
+    }
+
+    /** Боковая полка плацкарта вдоль прохода: нижняя (днём сиденье) и верхняя. Голова к +z. */
+    private static void sideBerths(B b, double c) {
+        double x0 = 0.86, x1 = 1.38, z0 = c - 0.9, z1 = c + 0.9;
+        fix(b, WOOD, x0, FLOOR, z0, x1, 1.26, z1);
+        b.box(x0 + 0.02, 1.26, z0 + 0.02, x1 - 0.02, 1.4, z1 - 0.02, SEAT, PLAIN);
+        b.solid(x0, 1.26, z0, x1, 1.4, z1, -1);
+        b.box(x0 + 0.05, 1.4, z1 - 0.42, x1 - 0.05, 1.5, z1 - 0.06, LINEN, PLAIN);
+        b.seats.add(new Interior.Seat(1, (x0 + x1) / 2, 1.4, c, 90, 90, new double[] {x0, FLOOR, z0, x1, 1.75, z1}));
+        // верхняя
+        b.box(x0, 2.4, z0, x1, 2.46, z1, WOOD, PLAIN);
+        b.box(x0 + 0.02, 2.46, z0 + 0.02, x1 - 0.02, 2.58, z1 - 0.02, SEAT, PLAIN);
+        b.solid(x0, 2.4, z0, x1, 2.6, z1, -1);
+        b.box(x0 + 0.05, 2.58, z1 - 0.42, x1 - 0.05, 2.68, z1 - 0.06, LINEN, PLAIN);
+        b.box(x0, 2.58, z0, x0 + 0.04, 2.74, z1, WOOD, PLAIN);
+        for (double zz : new double[] {z0 + 0.04, z1 - 0.08}) b.box(x0, 1.4, zz, x0 + 0.04, 2.4, zz + 0.04, METAL, PLAIN);
+        b.seats.add(new Interior.Seat(2, (x0 + x1) / 2, 2.58, c, 0, 90, new double[] {x0, 2.4, z0, x1, 3.05, z1}));
+    }
+
+    /** Раздвижная дверь купе в коридорной стене: створка и зона клика. k — номер купе. */
+    private static void compDoor(B b, double c, int k) {
+        if (b.door == null) {
+            B d = new B();
+            d.box(0.57, FLOOR, -0.4, 0.62, 1.9, 0.4, WOOD, PLAIN);
+            d.box(0.57, 1.9, -0.4, 0.62, 3.2, -0.3, WOOD, PLAIN);
+            d.box(0.57, 1.9, 0.3, 0.62, 3.2, 0.4, WOOD, PLAIN);
+            d.box(0.57, 3.1, -0.3, 0.62, 3.2, 0.3, WOOD, PLAIN);
+            d.box(0.57, 1.9, -0.3, 0.62, 1.96, 0.3, WOOD, PLAIN);
+            d.box(0.585, 1.96, -0.3, 0.605, 3.1, 0.3, PANE, PLAIN);
+            d.box(0.58, 1.1, -0.25, 0.63, 1.8, 0.25, LINEN, PLAIN);
+            d.box(0.62, 1.95, 0.22, 0.68, 2.05, 0.34, BRASS, PLAIN);
+            d.box(0.62, 1.6, 0.3, 0.7, 1.64, 0.36, BRASS, PLAIN);
+            b.door = d.m;
+        }
+        int idx = 6 + k;
+        b.doorZ.add(c);
+        b.solid(0.57, FLOOR, c - 0.4, 0.62, 3.2, c + 0.4, idx);
+        b.seats.add(new Interior.Seat(3, 0.6, 2.1, c, idx, 0, new double[] {0.55, FLOOR, c - 0.4, 0.7, 3.2, c + 0.4}));
+    }
+
+    /** Занавески и ламбрекен у окна на стороне x<0. */
+    private static void curtains(B b, double c, double ww) {
+        b.box(-1.4, 3.15, c - ww / 2 - 0.08, -1.34, 3.3, c + ww / 2 + 0.08, RUG, PLAIN);
+        for (int s = -1; s <= 1; s += 2) {
+            double zz = c + s * (ww / 2 + 0.02);
+            b.box(-1.4, 2.0, Math.min(zz, zz + s * 0.12), -1.34, 3.15, Math.max(zz, zz + s * 0.12), RUG, PLAIN);
         }
     }
 
@@ -238,16 +301,22 @@ final class CoachShapes {
     }
 
     private static void coupe(B b, double[] zc) {
+        int k = 0;
         for (double c : zc) {
             double z0 = c - 1.2, z1 = c + 1.2;
             partition(b, z0, -1.38, 0.5);
             corridorWall(b, z0, z1, c);
-            lower(b, z0 + 0.06, z0 + 0.86, -1.38, 0.47, 0);
-            lower(b, z1 - 0.86, z1 - 0.06, -1.38, 0.47, 180);
-            upper(b, z0 + 0.06, z0 + 0.86, -1.38, 0.47);
-            upper(b, z1 - 0.86, z1 - 0.06, -1.38, 0.47);
+            compDoor(b, c, k++);
+            lower(b, z0 + 0.06, z0 + 0.68, -1.38, 0.47, 0);
+            lower(b, z1 - 0.68, z1 - 0.06, -1.38, 0.47, 180);
+            upper(b, z0 + 0.06, z0 + 0.68, -1.38, 0.47, true);
+            upper(b, z1 - 0.68, z1 - 0.06, -1.38, 0.47, false);
+            ladder(b, z0 + 0.7, 0.1);
             table(b, -1.38, -0.78, c - 0.3, c + 0.3);
-            b.box(-1.0, 1.76, c - 0.1, -0.9, 1.9, c + 0.1, METAL, PLAIN);
+            b.box(-1.1, 1.76, c - 0.18, -1.0, 1.92, c - 0.08, METAL, PLAIN);
+            b.box(-1.1, 1.76, c + 0.08, -1.0, 1.92, c + 0.18, METAL, PLAIN);
+            b.box(-1.0, 1.76, c - 0.04, -0.9, 1.9, c + 0.04, METAL, PLAIN);
+            curtains(b, c, 1.2);
         }
         partition(b, zc[zc.length - 1] + 1.2, -1.38, 0.5);
     }
@@ -256,27 +325,29 @@ final class CoachShapes {
         for (double c : zc) {
             double z0 = c - 1.1, z1 = c + 1.1;
             partition(b, z0, -1.38, 0.0);
-            lower(b, z0 + 0.06, z0 + 0.82, -1.38, 0.47, 0);
-            lower(b, z1 - 0.82, z1 - 0.06, -1.38, 0.47, 180);
-            upper(b, z0 + 0.06, z0 + 0.82, -1.38, 0.47);
-            upper(b, z1 - 0.82, z1 - 0.06, -1.38, 0.47);
-            table(b, -1.38, -0.78, c - 0.28, c + 0.28);
+            lower(b, z0 + 0.06, z0 + 0.68, -1.38, 0.0, 0);
+            lower(b, z1 - 0.68, z1 - 0.06, -1.38, 0.0, 180);
+            upper(b, z0 + 0.06, z0 + 0.68, -1.38, 0.0, true);
+            upper(b, z1 - 0.68, z1 - 0.06, -1.38, 0.0, false);
+            table(b, -1.38, -0.78, c - 0.26, c + 0.26);
+            sideBerths(b, c);
         }
         partition(b, zc[zc.length - 1] + 1.1, -1.38, 0.0);
     }
 
     private static void lux(B b, double[] zc) {
+        int k = 0;
         for (double c : zc) {
             double z0 = c - 1.2, z1 = c + 1.2;
             partition(b, z0, -1.38, 0.5);
             corridorWall(b, z0, z1, c);
+            compDoor(b, c, k++);
             b.box(-1.36, FLOOR + 0.012, z0 + 0.06, 0.45, FLOOR + 0.02, z1 - 0.06, RUG, PLAIN);
-            lower(b, z0 + 0.06, z0 + 0.96, -1.38, 0.47, 0);
-            table(b, -1.38, -0.95, c + 0.1, c + 0.5);
-            // кресло у окна
-            fix(b, SEAT, -1.3, FLOOR, z1 - 0.7, -0.7, 1.4, z1 - 0.1);
-            b.box(-1.34, 1.4, z1 - 0.72, -1.2, 2.0, z1 - 0.08, SEAT, PLAIN);
-            b.seats.add(new Interior.Seat(0, -0.95, 1.4, z1 - 0.4, 270, LIE, new double[] {-1.34, FLOOR, z1 - 0.72, -0.66, 2.0, z1 - 0.08}));
+            lower(b, z0 + 0.06, z0 + 0.9, -1.38, 0.47, 0);
+            lower(b, z1 - 0.9, z1 - 0.06, -1.38, 0.47, 180);
+            table(b, -1.38, -0.95, c - 0.25, c + 0.25);
+            b.box(-1.1, 1.76, c - 0.04, -1.0, 1.95, c + 0.04, BRASS, PLAIN);
+            curtains(b, c, 1.6);
         }
         partition(b, zc[zc.length - 1] + 1.2, -1.38, 0.5);
     }

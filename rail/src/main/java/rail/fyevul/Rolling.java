@@ -21,6 +21,8 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.math.Box;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
@@ -34,6 +36,18 @@ final class Rolling {
     static java.util.function.Predicate<TrainEntity> local = t -> false;
 
     /** Посадить игрока на место; на нижней полке второй клик — лечь или сесть обратно. */
+    /** Клик по месту или по двери купе. */
+    static void use(TrainEntity t, PlayerEntity p, int index, Interior.Seat seat) {
+        if (seat.kind() == 3) {
+            boolean open = t.toggleDoor((int) seat.yaw());
+            Vec3d at = Interior.world(t, seat.x(), seat.y(), seat.z());
+            t.getWorld().playSound(null, at.x, at.y, at.z, open ? SoundEvents.BLOCK_WOODEN_TRAPDOOR_OPEN : SoundEvents.BLOCK_WOODEN_TRAPDOOR_CLOSE,
+                SoundCategory.BLOCKS, 0.6f, open ? 0.9f : 0.8f);
+            return;
+        }
+        sit(t, p, index, seat);
+    }
+
     static void sit(TrainEntity t, PlayerEntity player, int index, Interior.Seat seat) {
         ServerWorld w = (ServerWorld) t.getWorld();
         if (player.getVehicle() instanceof SeatEntity cur) {
@@ -56,10 +70,19 @@ final class Rolling {
         player.startRiding(e, true);
     }
 
+    /** Положение места: сидя — чуть ниже сиденья; лёжа — тело вдоль полки, голова к подушке (seat.lie — курс модели). */
     static void settle(SeatEntity e, TrainEntity t, Interior.Seat seat, boolean lie) {
-        double y = lie ? seat.y() + 0.05 : seat.y() - 0.55;
-        Vec3d pos = Interior.world(t, seat.x(), y, seat.z());
-        e.refreshPositionAndAngles(pos.x, pos.y, pos.z, (float) (t.getYaw() + (lie ? seat.lie() : seat.yaw())), 0);
+        double x = seat.x(), y = seat.y() - 0.55, z = seat.z(), yaw = seat.yaw();
+        if (lie) {
+            double f = Math.toRadians(seat.lie());
+            // игрок в позе сна рисуется от ног: центр тела — в 0.9 блока по линии от головы к ногам
+            x = seat.x() + 0.9 * Math.cos(f);
+            z = seat.z() - 0.9 * Math.sin(f);
+            y = seat.y() + 0.13;
+            yaw = seat.lie();
+        }
+        Vec3d pos = Interior.world(t, x, y, z);
+        e.refreshPositionAndAngles(pos.x, pos.y, pos.z, (float) (t.getYaw() + yaw), 0);
         e.exit = Interior.world(t, t.model().id().equals("rest") ? 0.0 : 0.95, 1.0, seat.z());
     }
 
@@ -240,7 +263,7 @@ final class Rolling {
             Interior.Seat seat = seats.get(payload.index());
             Vec3d at = Interior.world(t, seat.x(), seat.y(), seat.z());
             if (at.squaredDistanceTo(p.getEyePos()) > 36) return;
-            sit(t, p, payload.index(), seat);
+            use(t, p, payload.index(), seat);
         });
         // лёжа на койке ночью все засыпают и ночь пропускается; днём можно просто лежать
         ServerTickEvents.END_WORLD_TICK.register(world -> {
