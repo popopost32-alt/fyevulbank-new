@@ -72,7 +72,7 @@ final class Rolling {
 
     /** Положение места: сидя — чуть ниже сиденья; лёжа — тело вдоль полки, голова к подушке (seat.lie — курс модели). */
     static void settle(SeatEntity e, TrainEntity t, Interior.Seat seat, boolean lie) {
-        double x = seat.x(), y = seat.y() - 0.55, z = seat.z(), yaw = seat.yaw();
+        double x = seat.x(), y = seat.y() - 0.6, z = seat.z(), yaw = seat.yaw();
         if (lie) {
             double f = Math.toRadians(seat.lie());
             // игрок в позе сна рисуется от ног: центр тела — в 0.9 блока по линии от головы к ногам
