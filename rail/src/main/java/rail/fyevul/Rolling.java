@@ -82,7 +82,9 @@ final class Rolling {
             yaw = seat.lie();
         }
         Vec3d pos = Interior.world(t, x, y, z);
-        e.refreshPositionAndAngles(pos.x, pos.y, pos.z, (float) (t.getYaw() + yaw), 0);
+        // сидя курс складывается с курсом вагона; поза сна рисуется «зеркально»: направление к голове = (−cos F, sin F)
+        float ey = lie ? (float) (yaw - t.getYaw()) : (float) (t.getYaw() + yaw);
+        e.refreshPositionAndAngles(pos.x, pos.y, pos.z, ey, 0);
         e.exit = Interior.world(t, t.model().id().equals("rest") ? 0.0 : 0.95, 1.0, seat.z());
     }
 

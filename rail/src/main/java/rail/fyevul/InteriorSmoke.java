@@ -28,9 +28,9 @@ public final class InteriorSmoke implements ClientModInitializer {
     private final Map<Integer, Runnable> plan = new TreeMap<>();
     private volatile double bx, by, bz;
 
-    private static final double[] WC = {9.4, 9.6, 9.4, -8.9};
-    private static final String[] COACHES = {"coupe", "platz", "lux", "rest"};
-    private static final double[] CZ = {-2.4, -1.1, -2.4, -1.6};
+    private static final double[] WC = {9.4, 9.6, 9.4, -8.9, 9.4};
+    private static final String[] COACHES = {"coupe", "platz", "lux", "rest", "coupe"};
+    private static final double[] CZ = {-2.4, -1.1, -2.4, -1.6, -2.4};
 
     private static void check(boolean ok, String what) {
         System.out.println((ok ? "SMOKE ok " : "SMOKE FAIL ") + what);
@@ -85,10 +85,14 @@ public final class InteriorSmoke implements ClientModInitializer {
             for (TrainEntity t : w.getEntitiesByClass(TrainEntity.class, new Box(bx - 100, by - 20, bz - 100, bx + 100, by + 20, bz + 100), e -> true)) t.discard();
             for (SeatEntity t : w.getEntitiesByClass(SeatEntity.class, new Box(bx - 100, by - 20, bz - 100, bx + 100, by + 20, bz + 100), e -> true)) t.discard();
             for (TrackEntity t : Tracks.near(w, bx, by, bz)) t.discard();
-            Tracks.Result r = Tracks.build(w, Tracks.snapStart(w, bx, by, bz, 0), bx, by, bz + 45);
+            // 5-я группа: путь вдоль оси x (поворот вагона на 90°), чтобы проверить ориентацию позы лёжа
+            double ox = i == 4 ? 22.5 : 0, oz = i == 4 ? 60 : 0;
+            Tracks.Result r = i == 4
+                ? Tracks.build(w, Tracks.snapStart(w, bx, by, bz + oz, 0), bx + 45, by, bz + oz)
+                : Tracks.build(w, Tracks.snapStart(w, bx, by, bz, 0), bx, by, bz + 45);
             check(r.ok(), "track " + r.message());
             String err = Rolling.place(w, p, TrainParts.data(TrainParts.train(TrainModels.model(COACHES[i]), "steel", UUID.randomUUID(), 0, -1, -1)),
-                bx, by, bz + 22.5);
+                bx + ox, by, bz + (i == 4 ? oz : 22.5));
             check(err == null, "placed " + COACHES[i] + " " + err);
             TrainEntity t = train(w);
             check(t != null && t.hasInterior(), COACHES[i] + " has interior");
@@ -118,6 +122,13 @@ public final class InteriorSmoke implements ClientModInitializer {
             if (client.player != null) {
                 double[] cm = Interior.model(t, client.player.getX(), client.player.getY(), client.player.getZ());
                 cl = " client=" + cm[0] + "," + cm[1] + "," + cm[2] + " pose=" + client.player.getPose() + " veh=" + client.player.getVehicle();
+            }
+            if (p.getVehicle() instanceof SeatEntity se && se.lying() && !n.startsWith("platz")) {
+                double f = Math.toRadians(se.getYaw());
+                net.minecraft.util.math.Vec3d a = Interior.world(t, 0, 0, 0), b = Interior.world(t, -1, 0, 0);
+                double dx = b.x - a.x, dz = b.z - a.z, hl = Math.hypot(dx, dz);
+                double dot = (dx * -Math.cos(f) + dz * Math.sin(f)) / hl;
+                check(dot > 0.99, n + " head points to the window side, dot=" + dot + " trainYaw=" + t.getYaw() + " seatYaw=" + se.getYaw());
             }
             System.out.println("SMOKE pose " + n + " srv=" + m[0] + "," + m[1] + "," + m[2] + " pose=" + p.getPose() + cl);
         });
@@ -266,8 +277,8 @@ public final class InteriorSmoke implements ClientModInitializer {
 
     private void schedule(MinecraftClient client, MinecraftServer server) {
         for (int g = 0; g < COACHES.length; g++) {
-            int i = g, t = 80 + g * 400;
-            String n = COACHES[g];
+            int i = g, t = 80 + g * 420;
+            String n = COACHES[g] + (g == 4 ? "90" : "");
             double c = CZ[g];
             plan.put(t, () -> { client.options.setPerspective(Perspective.FIRST_PERSON); lay(server, i); });
             // снаружи у двери: дверь должна открыться
@@ -308,8 +319,8 @@ public final class InteriorSmoke implements ClientModInitializer {
             plan.put(t + 197, () -> { if (hasDoor) toggleDoor(server, n, c, false); });
             plan.put(t + 199, () -> { if (hasDoor) toggleDoor(server, n, c, true); });
             // сесть/лечь; смотрим сверху от третьего лица (крыша спрятана)
-            boolean sleeper = g < 3;
-            boolean topBerth = g < 2;
+            boolean sleeper = g != 3;
+            boolean topBerth = g < 2 || g == 4;
             plan.put(t + 205, () -> at(server, 0.2, 1.6, c, 0, 25, false));
             plan.put(t + 215, () -> sitOn(server, sleeper ? 1 : 0, false, n + " sit", c, -1));
             plan.put(t + 222, () -> view(client));
@@ -346,7 +357,7 @@ public final class InteriorSmoke implements ClientModInitializer {
             plan.put(t + 390, () -> { if (hasDoor) at(server, 0.15, 1.6, -9.4, 90, 12, false); });
             plan.put(t + 398, () -> { if (hasDoor) shot(client, "in_" + n + "_cab.png"); });
         }
-        plan.put(80 + COACHES.length * 400, () -> {
+        plan.put(80 + COACHES.length * 420, () -> {
             System.out.println("SMOKE inside done");
             client.scheduleStop();
         });
