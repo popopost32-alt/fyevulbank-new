@@ -320,20 +320,24 @@ public final class InteriorSmoke implements ClientModInitializer {
             plan.put(t + 245, () -> { if (sleeper) sitOn(server, 1, true, n + " lie", c, -1); });
             plan.put(t + 258, () -> { if (sleeper) shot(client, "in_" + n + "_lie.png"); });
             plan.put(t + 259, () -> { if (sleeper) dbgPose(server, client, n + " lie"); });
-            plan.put(t + 280, () -> { if (topBerth) sitOn(server, 2, true, n + " top", c, -1); });
+            plan.put(t + 285, () -> { if (topBerth) sitOn(server, 2, true, n + " top", c, -1); });
             plan.put(t + 312, () -> { if (topBerth) shot(client, "in_" + n + "_top.png"); });
             plan.put(t + 313, () -> { if (topBerth) side(client, -90, 4); });
             plan.put(t + 316, () -> { if (topBerth) shot(client, "in_" + n + "_topside.png"); });
+            plan.put(t + 319, () -> { if (topBerth) side(client, 0, 0); });
+            plan.put(t + 322, () -> { if (topBerth) shot(client, "in_" + n + "_topside2.png"); });
             plan.put(t + 317, () -> { if (topBerth) dbgPose(server, client, n + " top"); });
-            plan.put(t + 318, () -> { if (i == 1) sitOn(server, 1, false, n + " side sit", c, 1); });
-            plan.put(t + 326, () -> { if (i == 1) sitOn(server, 1, true, n + " side", c, 1); });
-            plan.put(t + 360, () -> { if (i == 1) shot(client, "in_" + n + "_side.png"); });
+            plan.put(t + 330, () -> { if (i == 1) sitOn(server, 1, false, n + " side sit", c, 1); });
+            plan.put(t + 338, () -> { if (i == 1) sitOn(server, 1, true, n + " side", c, 1); });
+            plan.put(t + 360, () -> { if (i == 1) side(client, -90, 4); if (i == 1) shot(client, "in_" + n + "_side.png"); });
             // от первого лица лёжа (камера у подушки)
             plan.put(t + 262, () -> { if (sleeper) client.execute(() -> { TrainRenderer.hideRoof = false; TrainRenderer.hideWalls = false; client.options.setPerspective(Perspective.FIRST_PERSON); client.player.setPitch(-20); client.player.setYaw(0); }); });
             plan.put(t + 272, () -> { if (sleeper) shot(client, "in_" + n + "_lie1p.png"); });
             plan.put(t + 274, () -> { if (sleeper) view(client); });
             plan.put(t + 276, () -> { if (sleeper) side(client, -90, 4); });
             plan.put(t + 279, () -> { if (sleeper) shot(client, "in_" + n + "_lieside.png"); });
+            plan.put(t + 280, () -> { if (sleeper) side(client, 0, 0); });
+            plan.put(t + 283, () -> { if (sleeper) shot(client, "in_" + n + "_lieside2.png"); });
             plan.put(t + 370, () -> client.execute(() -> { TrainRenderer.hideRoof = false; TrainRenderer.hideWalls = false; client.options.setPerspective(Perspective.FIRST_PERSON); }));
             // туалет и купе проводника
             double wc = WC[g];
