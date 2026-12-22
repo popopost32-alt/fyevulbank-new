@@ -73,7 +73,7 @@ final class CoachShapes {
         double[][] p = {{1.5, .9}, {1.5, 3.9}, {1.2, 4.3}, {.6, 4.55}, {-.6, 4.55}, {-1.2, 4.3}, {-1.5, 3.9}, {-1.5, .9}};
         b.loft(p, -h, p, h, new int[] {-1, ROOF, ROOF, ROOF, ROOF, ROOF, -1, -1}, PLAIN);
         double[][] q = {{1.38, .9}, {1.38, 3.9}, {1.1, 4.2}, {.55, 4.42}, {-.55, 4.42}, {-1.1, 4.2}, {-1.38, 3.9}, {-1.38, .9}};
-        b.loft(q, -h + 0.12, q, h - 0.12, new int[] {-1, LINEN, LINEN, LINEN, LINEN, LINEN, -1, -1}, PLAIN);
+        b.loft(q, -h + 0.12, q, h - 0.12, new int[] {-1, CEIL, CEIL, CEIL, CEIL, CEIL, -1, -1}, PLAIN);
         b.solid(-1.4, 4.0, -h, 1.4, 4.6, h, -1);
     }
 

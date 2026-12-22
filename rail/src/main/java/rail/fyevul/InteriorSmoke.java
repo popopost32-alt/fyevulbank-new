@@ -97,6 +97,16 @@ public final class InteriorSmoke implements ClientModInitializer {
 
     private volatile int camId = -1;
 
+    /** Третье лицо почти строго сверху: камера в 4 блоках над игроком, крыши нет. */
+    private void view(MinecraftClient client) {
+        client.execute(() -> {
+            TrainRenderer.hideRoof = true;
+            client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+            if (client.player != null) { client.player.setPitch(78); client.player.setYaw(0); }
+        });
+    }
+
+
     /** Ближайшее к купе c место нужного вида; sx — на какой стороне вагона (-1 окно, 1 проход, 0 любая). */
     private static int findSeat(TrainEntity t, int kind, double c, int sx) {
         List<Interior.Seat> seats = TrainShapes.built(t.model()).seats();
@@ -267,29 +277,26 @@ public final class InteriorSmoke implements ClientModInitializer {
             plan.put(t + 150, () -> at(server, -4.2, 2.2, c, -90, 10, true));
             plan.put(t + 180, () -> shot(client, "in_" + n + "_win.png"));
             // дверь купе: открыть и закрыть кликом
-            boolean hasDoor = g != 1 && g != 3;
+            boolean hasDoor = g == 0 || g == 2;
             plan.put(t + 185, () -> { if (hasDoor) toggleDoor(server, n, c, true); });
             plan.put(t + 195, () -> { if (hasDoor) shot(client, "in_" + n + "_cdoor.png"); });
             plan.put(t + 197, () -> { if (hasDoor) toggleDoor(server, n, c, false); });
             plan.put(t + 199, () -> { if (hasDoor) toggleDoor(server, n, c, true); });
-            // сесть/лечь и посмотреть со стороны
-            boolean sleeper = g < 2;
+            // сесть/лечь; смотрим сверху от третьего лица (крыша спрятана)
+            boolean sleeper = g < 3;
+            boolean topBerth = g < 2;
             plan.put(t + 205, () -> at(server, 0.2, 1.6, c, 0, 25, false));
             plan.put(t + 215, () -> sitOn(server, sleeper ? 1 : 0, false, n + " sit", c, -1));
-            plan.put(t + 225, () -> camFor(server, client, c, sleeper ? 1 : 0, -1));
-            plan.put(t + 232, () -> useCam(client, true));
-            plan.put(t + 245, () -> shot(client, "in_" + n + (sleeper ? "_sit.png" : "_sit.png")));
-            plan.put(t + 250, () -> { if (sleeper) sitOn(server, 1, true, n + " lie", c, -1); });
+            plan.put(t + 222, () -> view(client));
+            plan.put(t + 240, () -> shot(client, "in_" + n + "_sit.png"));
+            plan.put(t + 245, () -> { if (sleeper) sitOn(server, 1, true, n + " lie", c, -1); });
             plan.put(t + 275, () -> { if (sleeper) shot(client, "in_" + n + "_lie.png"); });
-            plan.put(t + 280, () -> { if (sleeper) sitOn(server, 2, true, n + " top", c, -1); });
-            plan.put(t + 285, () -> { if (sleeper) { clearCam(server); camFor(server, client, c, 2, -1); } });
-            plan.put(t + 292, () -> { if (sleeper) useCam(client, true); });
-            plan.put(t + 312, () -> { if (sleeper) shot(client, "in_" + n + "_top.png"); });
-            plan.put(t + 320, () -> { if (i == 1) sitOn(server, 1, true, n + " side", c, 1); });
-            plan.put(t + 330, () -> { if (i == 1) { clearCam(server); camFor(server, client, c, 1, 1); } });
-            plan.put(t + 337, () -> { if (i == 1) useCam(client, true); });
+            plan.put(t + 280, () -> { if (topBerth) sitOn(server, 2, true, n + " top", c, -1); });
+            plan.put(t + 312, () -> { if (topBerth) shot(client, "in_" + n + "_top.png"); });
+            plan.put(t + 318, () -> { if (i == 1) sitOn(server, 1, false, n + " side sit", c, 1); });
+            plan.put(t + 326, () -> { if (i == 1) sitOn(server, 1, true, n + " side", c, 1); });
             plan.put(t + 360, () -> { if (i == 1) shot(client, "in_" + n + "_side.png"); });
-            plan.put(t + 370, () -> { useCam(client, false); clearCam(server); });
+            plan.put(t + 370, () -> client.execute(() -> { TrainRenderer.hideRoof = false; client.options.setPerspective(Perspective.FIRST_PERSON); }));
         }
         plan.put(80 + COACHES.length * 400, () -> {
             System.out.println("SMOKE inside done");
