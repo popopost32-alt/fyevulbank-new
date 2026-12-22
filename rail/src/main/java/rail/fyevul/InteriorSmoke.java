@@ -95,24 +95,103 @@ public final class InteriorSmoke implements ClientModInitializer {
         });
     }
 
-    private void sitOn(MinecraftServer server, MinecraftClient client, int kind, boolean lie, String what) {
+    private volatile int camId = -1;
+
+    /** Ближайшее к купе c место нужного вида; sx — на какой стороне вагона (-1 окно, 1 проход, 0 любая). */
+    private static int findSeat(TrainEntity t, int kind, double c, int sx) {
+        List<Interior.Seat> seats = TrainShapes.built(t.model()).seats();
+        int best = -1;
+        double bd = 1e9;
+        for (int i = 0; i < seats.size(); i++) {
+            Interior.Seat s = seats.get(i);
+            if (s.kind() != kind || (sx < 0 && s.x() > 0.5) || (sx > 0 && s.x() < 0.5)) continue;
+            double d = Math.abs(s.z() - c) + (s.z() < c ? 0 : 0.01);
+            if (d < bd) { bd = d; best = i; }
+        }
+        return best;
+    }
+
+    private void sitOn(MinecraftServer server, int kind, boolean lie, String what, double c, int sx) {
         server.execute(() -> {
             ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
             TrainEntity t = train(p.getServerWorld());
             if (t == null) return;
-            List<Interior.Seat> seats = TrainShapes.built(t.model()).seats();
-            for (int i = 0; i < seats.size(); i++) {
-                if (seats.get(i).kind() == kind) {
-                    p.getAbilities().flying = false;
-                    p.sendAbilitiesUpdate();
-                    Rolling.sit(t, p, i, seats.get(i));
-                    check(p.getVehicle() instanceof SeatEntity s && s.lying() == lie, what + " seated");
-                    break;
-                }
+            int i = findSeat(t, kind, c, sx);
+            if (i < 0) { check(false, what + " no seat of kind " + kind); return; }
+            Interior.Seat seat = TrainShapes.built(t.model()).seats().get(i);
+            p.getAbilities().flying = false;
+            p.sendAbilitiesUpdate();
+            Rolling.sit(t, p, i, seat);
+            check(p.getVehicle() instanceof SeatEntity s && s.lying() == lie, what + " seated");
+            if (lie && p.getVehicle() instanceof SeatEntity s) {
+                double[] m = Interior.model(t, p.getX(), p.getY(), p.getZ());
+                System.out.println("SMOKE lie " + what + " player=" + m[0] + "," + m[1] + "," + m[2] + " seat=" + seat.x() + "," + seat.y() + "," + seat.z());
             }
-            if (!p.hasVehicle()) check(false, what + " no seat of kind " + kind);
         });
-        client.execute(() -> client.options.setPerspective(Perspective.THIRD_PERSON_FRONT));
+    }
+
+    /** Переключить дверь купе кликом (так же, как пакет от клиента). */
+    private void toggleDoor(MinecraftServer server, String n, double c, boolean expectOpen) {
+        server.execute(() -> {
+            ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
+            TrainEntity t = train(p.getServerWorld());
+            if (t == null) return;
+            int i = findSeat(t, 3, c, 0);
+            if (i < 0) { check(false, n + " no comp door"); return; }
+            Rolling.use(t, p, i, TrainShapes.built(t.model()).seats().get(i));
+            check(t.doorOpen((int) TrainShapes.built(t.model()).seats().get(i).yaw()) == expectOpen, n + " comp door " + (expectOpen ? "opens" : "closes"));
+        });
+    }
+
+    /** Отдельная камера (невидимая подставка) в точке модели вагона: чтобы увидеть игрока со стороны. */
+    private void cam(MinecraftServer server, MinecraftClient client, double x, double y, double z, double yaw, double pitch) {
+        server.execute(() -> {
+            ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
+            ServerWorld w = p.getServerWorld();
+            TrainEntity t = train(w);
+            if (t == null) return;
+            net.minecraft.util.math.Vec3d v = Interior.world(t, x, y - 1.7, z);
+            net.minecraft.entity.decoration.ArmorStandEntity as = new net.minecraft.entity.decoration.ArmorStandEntity(w, v.x, v.y, v.z);
+            as.setInvisible(true);
+            as.setNoGravity(true);
+            as.refreshPositionAndAngles(v.x, v.y, v.z, (float) (t.getYaw() + yaw), (float) pitch);
+            w.spawnEntity(as);
+            camId = as.getId();
+        });
+        client.execute(() -> { });
+    }
+
+    private void useCam(MinecraftClient client, boolean on) {
+        if (!on || camId < 0 || client.world == null) {
+            client.setCameraEntity(client.player);
+            return;
+        }
+        net.minecraft.entity.Entity e = client.world.getEntityById(camId);
+        if (e != null) client.setCameraEntity(e);
+        else System.out.println("SMOKE FAIL camera entity missing");
+    }
+
+    private void clearCam(MinecraftServer server) {
+        server.execute(() -> {
+            ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
+            for (net.minecraft.entity.decoration.ArmorStandEntity a : p.getServerWorld().getEntitiesByClass(net.minecraft.entity.decoration.ArmorStandEntity.class,
+                new Box(bx - 100, by - 20, bz - 100, bx + 100, by + 20, bz + 100), e -> true)) a.discard();
+        });
+    }
+
+    /** Камера напротив лежащего/сидящего на месте seat, в системе модели. */
+    private void camFor(MinecraftServer server, MinecraftClient client, double c, int kind, int sx) {
+        server.execute(() -> {
+            ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
+            TrainEntity t = train(p.getServerWorld());
+            if (t == null) return;
+            int i = findSeat(t, kind, c, sx);
+            if (i < 0) return;
+            Interior.Seat s = TrainShapes.built(t.model()).seats().get(i);
+            if (s.x() > 0.5) cam(server, client, 0.05, s.y() + 1.15, s.z() - 0.2, -90, 38);
+            else if (s.z() < c) cam(server, client, s.x() + 0.25, s.y() + 1.0, s.z() + 0.95, 180, 40);
+            else cam(server, client, s.x() + 0.25, s.y() + 1.0, s.z() - 0.95, 0, 40);
+        });
     }
 
     @Override public void onInitializeClient() {
@@ -152,7 +231,7 @@ public final class InteriorSmoke implements ClientModInitializer {
 
     private void schedule(MinecraftClient client, MinecraftServer server) {
         for (int g = 0; g < COACHES.length; g++) {
-            int i = g, t = 80 + g * 330;
+            int i = g, t = 80 + g * 400;
             String n = COACHES[g];
             double c = CZ[g];
             plan.put(t, () -> { client.options.setPerspective(Perspective.FIRST_PERSON); lay(server, i); });
@@ -187,16 +266,32 @@ public final class InteriorSmoke implements ClientModInitializer {
             // снаружи через окно
             plan.put(t + 150, () -> at(server, -4.2, 2.2, c, -90, 10, true));
             plan.put(t + 180, () -> shot(client, "in_" + n + "_win.png"));
+            // дверь купе: открыть и закрыть кликом
+            boolean hasDoor = g != 1 && g != 3;
+            plan.put(t + 185, () -> { if (hasDoor) toggleDoor(server, n, c, true); });
+            plan.put(t + 195, () -> { if (hasDoor) shot(client, "in_" + n + "_cdoor.png"); });
+            plan.put(t + 197, () -> { if (hasDoor) toggleDoor(server, n, c, false); });
+            plan.put(t + 199, () -> { if (hasDoor) toggleDoor(server, n, c, true); });
             // сесть/лечь и посмотреть со стороны
             boolean sleeper = g < 2;
-            plan.put(t + 190, () -> at(server, 0.2, 1.6, c, 0, 25, false));
-            plan.put(t + 200, () -> sitOn(server, client, sleeper ? 1 : 0, false, n));
-            plan.put(t + 215, () -> { if (sleeper) sitOn(server, client, 1, true, n + " lie"); });
-            plan.put(t + 240, () -> shot(client, "in_" + n + (sleeper ? "_lie.png" : "_sit.png")));
-            plan.put(t + 250, () -> { if (sleeper) sitOn(server, client, 2, true, n + " top"); });
-            plan.put(t + 290, () -> { if (sleeper) shot(client, "in_" + n + "_top.png"); });
+            plan.put(t + 205, () -> at(server, 0.2, 1.6, c, 0, 25, false));
+            plan.put(t + 215, () -> sitOn(server, sleeper ? 1 : 0, false, n + " sit", c, -1));
+            plan.put(t + 225, () -> camFor(server, client, c, sleeper ? 1 : 0, -1));
+            plan.put(t + 232, () -> useCam(client, true));
+            plan.put(t + 245, () -> shot(client, "in_" + n + (sleeper ? "_sit.png" : "_sit.png")));
+            plan.put(t + 250, () -> { if (sleeper) sitOn(server, 1, true, n + " lie", c, -1); });
+            plan.put(t + 275, () -> { if (sleeper) shot(client, "in_" + n + "_lie.png"); });
+            plan.put(t + 280, () -> { if (sleeper) sitOn(server, 2, true, n + " top", c, -1); });
+            plan.put(t + 285, () -> { if (sleeper) { clearCam(server); camFor(server, client, c, 2, -1); } });
+            plan.put(t + 292, () -> { if (sleeper) useCam(client, true); });
+            plan.put(t + 312, () -> { if (sleeper) shot(client, "in_" + n + "_top.png"); });
+            plan.put(t + 320, () -> { if (i == 1) sitOn(server, 1, true, n + " side", c, 1); });
+            plan.put(t + 330, () -> { if (i == 1) { clearCam(server); camFor(server, client, c, 1, 1); } });
+            plan.put(t + 337, () -> { if (i == 1) useCam(client, true); });
+            plan.put(t + 360, () -> { if (i == 1) shot(client, "in_" + n + "_side.png"); });
+            plan.put(t + 370, () -> { useCam(client, false); clearCam(server); });
         }
-        plan.put(80 + COACHES.length * 330, () -> {
+        plan.put(80 + COACHES.length * 400, () -> {
             System.out.println("SMOKE inside done");
             client.scheduleStop();
         });
