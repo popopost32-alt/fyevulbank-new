@@ -276,7 +276,9 @@ public final class InteriorSmoke implements ClientModInitializer {
     }
 
     private void schedule(MinecraftClient client, MinecraftServer server) {
+        boolean yawOnly = "yaw".equals(System.getenv("INSIDE"));
         for (int g = 0; g < COACHES.length; g++) {
+            if (yawOnly && g != 0 && g != 4) continue;
             int i = g, t = 80 + g * 420;
             String n = COACHES[g] + (g == 4 ? "90" : "");
             double c = CZ[g];

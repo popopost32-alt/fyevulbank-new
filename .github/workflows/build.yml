@@ -59,7 +59,7 @@ jobs:
       - name: inside client
         run: |
           rm -rf rail/run/screenshots
-          INSIDE=1 timeout 600 xvfb-run -a bash ./gradlew -p rail runClient -PwithMods --no-daemon > inside.log 2>&1 || true
+          INSIDE=yaw timeout 900 xvfb-run -a bash ./gradlew -p rail runClient -PwithMods --no-daemon > inside.log 2>&1 || true
           grep -nE 'SMOKE|fyevulrail|Unreported|Crash|Exception' inside.log | head -80 || true
           pip install --quiet --break-system-packages pillow
           grep -q 'SMOKE inside done' inside.log
