@@ -324,4 +324,50 @@ public final class TrainTest implements FabricGameTest {
         ctx.assertTrue(again.main() == 0x123456 && again.livery() == t.livery(), "paint survived");
         ctx.complete();
     }
+
+    /** Из тамбура в тамбур по закрытым дверям купе должен быть проход для игрока 0.6×1.8 (сетка 5 см). */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "train")
+    public void coachWalk(TestContext ctx) {
+        for (String id : new String[] {"coupe", "platz", "lux", "rest"}) {
+            java.util.List<double[]> solids = TrainShapes.built(TrainModels.model(id)).solids();
+            int nx = 57, nz = 479; // x −1.4…1.4, z −11.95…11.95
+            boolean[][] free = new boolean[nx][nz];
+            for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++) {
+                double x = -1.4 + i * 0.05, z = -11.95 + j * 0.05;
+                boolean ok = true;
+                for (double[] s : solids) {
+                    if (s[4] > 1.05 && s[1] < 2.8 && x + 0.3 > s[0] && x - 0.3 < s[3] && z + 0.3 > s[2] && z - 0.3 < s[5]) { ok = false; break; }
+                }
+                free[i][j] = ok;
+            }
+            int[][] st = {{(int) Math.round((0.9 + 1.4) / 0.05), (int) Math.round((11.5 + 11.95) / 0.05)}};
+            boolean[][] seen = new boolean[nx][nz];
+            java.util.ArrayDeque<int[]> q = new java.util.ArrayDeque<>();
+            ctx.assertTrue(free[st[0][0]][st[0][1]], id + " start blocked");
+            q.add(st[0]);
+            seen[st[0][0]][st[0][1]] = true;
+            while (!q.isEmpty()) {
+                int[] c = q.poll();
+                int[][] d = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+                for (int[] dd : d) {
+                    int a = c[0] + dd[0], b = c[1] + dd[1];
+                    if (a < 0 || b < 0 || a >= nx || b >= nz || seen[a][b] || !free[a][b]) continue;
+                    seen[a][b] = true;
+                    q.add(new int[] {a, b});
+                }
+            }
+            int ex = (int) Math.round((0.9 + 1.4) / 0.05), ez = (int) Math.round((-11.5 + 11.95) / 0.05);
+            int wx = (int) Math.round((-0.9 + 1.4) / 0.05);
+            StringBuilder pic = new StringBuilder();
+            for (int j = nz - 1; j >= 0; j -= 4) {
+                for (int i = 0; i < nx; i += 2) pic.append(!free[i][j] ? '#' : seen[i][j] ? '.' : '?');
+                pic.append('\n');
+            }
+            ctx.assertTrue(seen[ex][ez], id + " no walk from front to rear vestibule\n" + pic);
+            ctx.assertTrue(seen[wx][(int) Math.round((11.5 + 11.95) / 0.05)], id + " front vestibule left side unreachable\n" + pic);
+            ctx.assertTrue(seen[wx][ez], id + " rear vestibule left side unreachable\n" + pic);
+            System.out.println("WALK " + id + "\n" + pic);
+        }
+        ctx.complete();
+    }
 }
