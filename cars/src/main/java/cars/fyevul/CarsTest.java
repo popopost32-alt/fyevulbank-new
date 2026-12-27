@@ -322,6 +322,7 @@ public final class CarsTest implements FabricGameTest {
         player.stopRiding();
 
         ItemStack held = item.copy();
+        player.setPosition(at.getX() + 60, at.getY(), at.getZ() + 60);
         player.setStackInHand(Hand.MAIN_HAND, held);
         BlockPos ground = ctx.getAbsolutePos(new BlockPos(2, 2, 2));
         w.setBlockState(ground, net.minecraft.block.Blocks.STONE.getDefaultState());
@@ -359,7 +360,7 @@ public final class CarsTest implements FabricGameTest {
         for (int i = 0; i < ticks; i++) car.tick();
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "cars", tickLimit = 400)
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "carshull", tickLimit = 400)
     public void hulls(TestContext ctx) {
         ServerWorld w = ctx.getWorld();
         BlockPos o = ctx.getAbsolutePos(new BlockPos(0, 1, 0));
@@ -373,7 +374,7 @@ public final class CarsTest implements FabricGameTest {
         List<Hulls.Hull> h = Hulls.of(car);
         ctx.assertTrue(Math.abs(car.getY() - top) < 0.01, "car stays on the ground " + (car.getY() - top));
         double wall = o.getZ() + 20;
-        double front = 0;
+        double front = -Double.MAX_VALUE;
         for (Hulls.Hull q : h) front = Math.max(front, q.cz() + Math.abs(q.cos()) * q.hz() + Math.abs(q.sin()) * q.hx());
         ctx.assertTrue(front <= wall + 0.01 && front > wall - 0.6, "nose stops at the wall, front " + (front - wall));
         // один блок высотой — тоже стена
