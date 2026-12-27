@@ -422,6 +422,9 @@ public final class CarsTest implements FabricGameTest {
                     double dist = q.reach() + 1.5;
                     double sx = q.cx() + Math.cos(a) * dist, sz = q.cz() + Math.sin(a) * dist;
                     p.setPosition(sx, subject.getY(), sz);
+                    boolean inside = false;
+                    for (Hulls.Hull other : hulls) inside |= Hulls.hits(other, subject.getY(), p.getBoundingBox());
+                    if (inside) continue;
                     for (int step = 0; step < 60; step++) {
                         Vec3d want = new Vec3d(q.cx() - p.getX(), 0, q.cz() - p.getZ());
                         if (want.length() < 0.05) break;
