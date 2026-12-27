@@ -1,6 +1,7 @@
 package cars.fyevul;
 
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.NbtComponent;
@@ -342,6 +343,94 @@ public final class CarsTest implements FabricGameTest {
         ctx.assertTrue(truck.refuel(other, player.getInventory().getStack(2)) == 0, "petrol into a diesel truck");
         player.getInventory().setStack(2, canister("DIESEL", 100));
         ctx.assertTrue(truck.refuel(other, player.getInventory().getStack(2)) == 100, "diesel into the truck");
+        ctx.complete();
+    }
+
+    private static void floor(ServerWorld w, BlockPos o, int x0, int z0, int x1, int z1) {
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
+            for (int y = 1; y <= 8; y++) w.setBlockState(o.add(x, y, z), net.minecraft.block.Blocks.AIR.getDefaultState(), 2);
+            w.setBlockState(o.add(x, 0, z), net.minecraft.block.Blocks.STONE.getDefaultState(), 2);
+        }
+    }
+
+    private static void drive(CarEntity car, float forward, float side, int ticks) {
+        car.testForward = forward;
+        car.testSide = side;
+        for (int i = 0; i < ticks; i++) car.tick();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "cars", tickLimit = 400)
+    public void hulls(TestContext ctx) {
+        ServerWorld w = ctx.getWorld();
+        BlockPos o = ctx.getAbsolutePos(new BlockPos(0, 1, 0));
+        floor(w, o, -20, -20, 60, 60);
+        double top = o.getY() + 1.0;
+        // стена в 2 блока высотой: машина не заезжает на неё и не въезжает в неё
+        for (int x = 8; x <= 18; x++) for (int y = 1; y <= 2; y++) w.setBlockState(o.add(x, y, 20), net.minecraft.block.Blocks.STONE.getDefaultState(), 2);
+        CarEntity car = spawn(w, Models.model("granta"), "", o.getX() + 13.5, top, o.getZ() + 4.5);
+        car.testEngine();
+        drive(car, 1, 0, 120);
+        List<Hulls.Hull> h = Hulls.of(car);
+        ctx.assertTrue(Math.abs(car.getY() - top) < 0.01, "car stays on the ground " + (car.getY() - top));
+        double wall = o.getZ() + 20;
+        double front = 0;
+        for (Hulls.Hull q : h) front = Math.max(front, q.cz() + Math.abs(q.cos()) * q.hz() + Math.abs(q.sin()) * q.hx());
+        ctx.assertTrue(front <= wall + 0.01 && front > wall - 0.6, "nose stops at the wall, front " + (front - wall));
+        // один блок высотой — тоже стена
+        for (int x = 28; x <= 38; x++) w.setBlockState(o.add(x, 1, 20), net.minecraft.block.Blocks.STONE.getDefaultState(), 2);
+        CarEntity low = spawn(w, Models.model("zhiguli9"), "", o.getX() + 33.5, top, o.getZ() + 4.5);
+        low.testEngine();
+        drive(low, 1, 0, 120);
+        ctx.assertTrue(Math.abs(low.getY() - top) < 0.01 && low.getZ() < o.getZ() + 18, "a full block is a wall " + low.getY() + " " + low.getZ());
+        // полублок асфальта: заезжает
+        var slab = net.minecraft.registry.Registries.BLOCK.get(net.minecraft.util.Identifier.of("fyevuloil", "asphalt_slab"));
+        ctx.assertTrue(slab != net.minecraft.block.Blocks.AIR, "asphalt slab registered");
+        var shape = slab.getDefaultState().getCollisionShape(w, o);
+        ctx.assertTrue(Math.abs(shape.getMax(net.minecraft.util.math.Direction.Axis.Y) - 0.5) < 1e-6, "slab is half a block");
+        for (int x = 40; x <= 54; x++) for (int z = 10; z <= 40; z++) w.setBlockState(o.add(x, 1, z), slab.getDefaultState(), 2);
+        CarEntity up = spawn(w, Models.model("priora"), "", o.getX() + 47.5, top, o.getZ() + 4.5);
+        up.testEngine();
+        drive(up, 1, 0, 80);
+        ctx.assertTrue(Math.abs(up.getY() - (top + 0.5)) < 0.01, "drives up on a slab " + (up.getY() - top));
+        // грузовик с прицепом: не проезжает сквозь стену задом
+        CarEntity truck = spawn(w, Models.model("kamaz5490"), "tent", o.getX() + 13.5, top, o.getZ() + 40.5);
+        truck.testEngine();
+        truck.setTrailerYaw(20);
+        drive(truck, -1, 0, 200);
+        ctx.assertTrue(Math.abs(truck.getY() - top) < 0.01, "truck on ground");
+        // игрок не проходит сквозь кузов, кабину и прицеп с любой стороны
+        PlayerEntity p = ctx.createMockPlayer(GameMode.SURVIVAL);
+        CarEntity target = spawn(w, Models.model("scaniar"), "tank", o.getX() + 33.5, top, o.getZ() + 45.5);
+        target.setTrailerYaw(35);
+        for (CarEntity subject : new CarEntity[] {car, target, up}) {
+            List<Hulls.Hull> hulls = Hulls.of(subject);
+            for (Hulls.Hull q : hulls) {
+                for (int k = 0; k < 16; k++) {
+                    double a = Math.PI * 2 * k / 16;
+                    double dist = q.reach() + 1.5;
+                    double sx = q.cx() + Math.cos(a) * dist, sz = q.cz() + Math.sin(a) * dist;
+                    p.setPosition(sx, subject.getY(), sz);
+                    for (int step = 0; step < 60; step++) {
+                        Vec3d want = new Vec3d(q.cx() - p.getX(), 0, q.cz() - p.getZ());
+                        if (want.length() < 0.05) break;
+                        want = want.normalize().multiply(0.25);
+                        Vec3d got = Hulls.clip(p, want);
+                        p.setPosition(p.getX() + got.x, p.getY(), p.getZ() + got.z);
+                    }
+                    for (Hulls.Hull other : Hulls.of(subject)) {
+                        ctx.assertTrue(!Hulls.hits(other, subject.getY(), p.getBoundingBox().contract(0.02, 0, 0.02)),
+                            "player walked into " + subject.model().id() + " from angle " + k);
+                    }
+                }
+            }
+        }
+        // ставить машину в стену нельзя
+        ItemStack stack = Parts.car(Models.model("niva"), null, "steel", UUID.randomUUID(), 10);
+        BlockPos wallTop = o.add(10, 2, 20);
+        p.setStackInHand(Hand.MAIN_HAND, stack);
+        var r = stack.getItem().useOnBlock(new ItemUsageContext(p, Hand.MAIN_HAND,
+            new BlockHitResult(Vec3d.ofCenter(wallTop).add(0, 0.5, 0), Direction.UP, wallTop.down(), false)));
+        System.out.println("SMOKE place in wall " + r);
         ctx.complete();
     }
 

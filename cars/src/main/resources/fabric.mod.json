@@ -12,7 +12,8 @@
   "client": [
    "cars.fyevul.CarsClient",
    "cars.fyevul.CarsSmoke",
-   "cars.fyevul.LineupSmoke"
+   "cars.fyevul.LineupSmoke",
+   "cars.fyevul.CarsCheck"
   ],
   "fabric-gametest": [
    "cars.fyevul.CarsTest"

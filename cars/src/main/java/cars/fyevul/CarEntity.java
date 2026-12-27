@@ -288,6 +288,12 @@ final class CarEntity extends Entity {
         else serverTick(authority, model, signed, dist);
     }
 
+    /** Только для проверок: газ и руль, когда за рулём никого нет. */
+    float testForward, testSide;
+
+    /** Только для проверок: завести мотор без ключа. */
+    void testEngine() { setBit(ENGINE, true); }
+
     /** Скорость падения (блоков в тик), когда машина не стоит на опоре. */
     private double fall;
 
@@ -297,6 +303,9 @@ final class CarEntity extends Entity {
         if (driver != null) {
             forward = driver.forwardSpeed;
             side = driver.sidewaysSpeed;
+        } else {
+            forward = testForward;
+            side = testSide;
         }
         float oldYaw = getYaw(), oldTrailer = st.trailerYaw;
         double ox = getX(), oy = getY(), oz = getZ();
