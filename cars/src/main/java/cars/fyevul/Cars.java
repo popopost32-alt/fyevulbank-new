@@ -57,10 +57,10 @@ public final class Cars implements ModInitializer {
     }
 
     static final EntityType<CarEntity> CAR_TYPE = Registry.register(Registries.ENTITY_TYPE, id("car"),
-        EntityType.Builder.<CarEntity>create(CarEntity::new, SpawnGroup.MISC).dimensions(3f, 2f)
+        EntityType.Builder.<CarEntity>create(CarEntity::new, SpawnGroup.MISC).dimensions(1.4f, 2.0f)
             .maxTrackingRange(10).trackingTickInterval(1).build("car"));
     static final EntityType<CarEntity> TRUCK_TYPE = Registry.register(Registries.ENTITY_TYPE, id("truck"),
-        EntityType.Builder.<CarEntity>create(CarEntity::new, SpawnGroup.MISC).dimensions(3f, 5f)
+        EntityType.Builder.<CarEntity>create(CarEntity::new, SpawnGroup.MISC).dimensions(1.4f, 2.0f)
             .maxTrackingRange(10).trackingTickInterval(1).build("truck"));
 
     /** Команда с клавиши водителя. */

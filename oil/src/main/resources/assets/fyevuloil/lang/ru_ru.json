@@ -28,5 +28,6 @@
  "block.fyevuloil.fuel_column": "Топливная колонка",
  "item.fyevuloil.canister": "Канистра",
  "item.fyevuloil.hose": "Шланг",
- "item.fyevuloil.nozzle": "Пистолет колонки"
+ "item.fyevuloil.nozzle": "Пистолет колонки",
+ "block.fyevuloil.asphalt_slab": "Асфальт (полублок)"
 }

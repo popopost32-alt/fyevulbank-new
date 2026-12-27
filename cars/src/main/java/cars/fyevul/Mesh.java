@@ -123,6 +123,26 @@ final class Mesh {
         return this;
     }
 
+    /** Растягивает модель по высоте и длине (ширина не меняется); нормали пересчитываются. */
+    Mesh scale(double sy, double sz) {
+        for (Quad q : quads) {
+            for (int i = 0; i < 4; i++) {
+                q.p()[i * 3 + 1] *= (float) sy;
+                q.p()[i * 3 + 2] *= (float) sz;
+            }
+            float[] n = q.n();
+            n[1] /= (float) sy;
+            n[2] /= (float) sz;
+            float length = (float) Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+            if (length > 1e-6f) {
+                n[0] /= length;
+                n[1] /= length;
+                n[2] /= length;
+            }
+        }
+        return this;
+    }
+
     /** Сдвигает заднюю часть: z от zOld (самый зад) до zFix переходит в диапазон zNew..zFix; что впереди zFix — не трогает. */
     Mesh warpRear(double zOld, double zNew, double zFix) {
         double k = (zFix - zNew) / (zFix - zOld);

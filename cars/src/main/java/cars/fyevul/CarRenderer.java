@@ -188,7 +188,10 @@ final class CarRenderer extends EntityRenderer<CarEntity> {
         solid.add(CarModels.cached("lining:" + key, () -> truck ? CarModels.truckLining() : CarModels.carLining(model)), matrices, light, 1f);
         matrices.push();
         matrices.translate(spec.wheelAt[0], spec.wheelAt[1], spec.wheelAt[2]);
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) -spec.wheelTilt));
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) spec.wheelTilt));
+        double length = spec.column;
+        solid.add(CarModels.cached("column" + truck + length, () -> CarModels.column(length, truck ? 0.05 : 0.035)),
+            matrices, light, 1f);
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-steer * 90));
         solid.add(CarModels.cached("steer" + truck, () -> CarModels.steering(truck ? 0.3 : 0.2)), matrices, light, 1f);
         matrices.pop();

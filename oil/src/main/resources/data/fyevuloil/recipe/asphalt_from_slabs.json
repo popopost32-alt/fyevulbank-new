@@ -1,0 +1,15 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "ingredients": [
+  {
+   "item": "fyevuloil:asphalt_slab"
+  },
+  {
+   "item": "fyevuloil:asphalt_slab"
+  }
+ ],
+ "result": {
+  "id": "fyevuloil:asphalt",
+  "count": 1
+ }
+}

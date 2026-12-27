@@ -26,9 +26,15 @@ final class CarModels {
         final double[] wheelAt, speedAt, fuelAt;
         final double[][] wipers;
         final double wiperLength, wheelTilt, windshieldTilt;
+        /** Где стоят ноги сидящего (y — пол под ним, z — вдоль машины) и длина рулевой колонки. */
+        final double seatY, seatZ, column;
 
         Spec(double[][] wheels, double radius, double width, double[] wheelAt, double[] speedAt, double[] fuelAt,
-             double[][] wipers, double wiperLength, double wheelTilt, double windshieldTilt) {
+             double[][] wipers, double wiperLength, double wheelTilt, double windshieldTilt,
+             double seatY, double seatZ, double column) {
+            this.seatY = seatY;
+            this.seatZ = seatZ;
+            this.column = column;
             this.wheels = wheels;
             this.radius = radius;
             this.width = width;
@@ -42,14 +48,10 @@ final class CarModels {
         }
     }
 
-    static final Spec CAR = new Spec(
-        new double[][] {{1.35, 1.6}, {-1.35, 1.6}, {1.35, -1.6}, {-1.35, -1.6}}, 0.4, 0.3,
-        new double[] {0.6, 0.99, 0.42}, new double[] {0.8, 1.218, 0.619}, new double[] {0.45, 1.218, 0.619},
-        new double[][] {{0.72, 1.07, 0.95}, {-0.12, 1.07, 0.95}}, 0.95, 22, 33);
     static final Spec TRUCK = new Spec(
         new double[][] {{1.2, 1.7}, {-1.2, 1.7}, {1.2, -0.8}, {-1.2, -0.8}, {1.2, -2.0}, {-1.2, -2.0}}, 0.55, 0.4,
-        new double[] {0.6, 1.98, 1.62}, new double[] {0.85, 2.36, 2.04}, new double[] {0.35, 2.36, 2.04},
-        new double[][] {{0.95, 2.43, 2.43}, {-0.1, 2.43, 2.43}}, 1.2, 35, 6);
+        new double[] {0.6, 2.3, 1.75}, new double[] {0.85, 2.36, 2.04}, new double[] {0.35, 2.36, 2.04},
+        new double[][] {{0.95, 2.43, 2.43}, {-0.1, 2.43, 2.43}}, 1.2, 35, 6, 0.98, 1.25, 0.3);
     static final double[][] TRAILER_WHEELS = {{1.25, -7.0}, {-1.25, -7.0}, {1.25, -8.3}, {-1.25, -8.3}};
     static final double TRAILER_RADIUS = 0.5, TRAILER_WIDTH = 0.35, KINGPIN = -1.0;
 
@@ -86,11 +88,11 @@ final class CarModels {
 
     static TS ts(Models.Model model) { return TRUCKS.getOrDefault(model.id(), new TS()); }
 
-    static Mesh carBody(Models.Model model, int paint) { return CarStyles.body(CarStyles.of(model), paint); }
-    static Mesh carHead(Models.Model model) { return CarStyles.head(CarStyles.of(model)); }
-    static Mesh carTail(Models.Model model) { return CarStyles.tail(CarStyles.of(model)); }
-    static Mesh carSignal(Models.Model model, boolean left) { return CarStyles.signal(CarStyles.of(model), left); }
-    static Mesh carLining(Models.Model model) { return CarStyles.lining(CarStyles.of(model)); }
+    static Mesh carBody(Models.Model model, int paint) { return CarStyles.body(CarStyles.of(model), paint).scale(CarStyles.SY, CarStyles.SZ); }
+    static Mesh carHead(Models.Model model) { return CarStyles.head(CarStyles.of(model)).scale(CarStyles.SY, CarStyles.SZ); }
+    static Mesh carTail(Models.Model model) { return CarStyles.tail(CarStyles.of(model)).scale(CarStyles.SY, CarStyles.SZ); }
+    static Mesh carSignal(Models.Model model, boolean left) { return CarStyles.signal(CarStyles.of(model), left).scale(CarStyles.SY, CarStyles.SZ); }
+    static Mesh carLining(Models.Model model) { return CarStyles.lining(CarStyles.of(model)).scale(CarStyles.SY, CarStyles.SZ); }
     static Mesh carInterior(Models.Model model) { return carInterior(CarStyles.of(model)); }
 
     /** Краска: у алюминия светлее. */
@@ -162,6 +164,14 @@ final class CarModels {
         return m;
     }
 
+    /** Рулевая колонка: труба вдоль +z из точки руля (в системе наклонённого руля) и чёрный кожух на конце. */
+    static Mesh column(double length, double radius) {
+        Mesh m = new Mesh();
+        m.tube(0, 0, 0.04, 0, 0, length, radius, radius, 8, Mesh.PLASTIC, 0x303034);
+        m.box(-radius * 2.2, -radius * 2.2, length - 0.06, radius * 2.2, radius * 2.2, length, Mesh.PLASTIC, 0x303034);
+        return m;
+    }
+
     // ---- легковая «Девятка» ----
 
     static Mesh carInterior(CarStyles.Style st) {
@@ -216,8 +226,6 @@ final class CarModels {
         m.box(-1.2, 0.64, 0.56, -0.4, 0.88, 0.585, PL, 0x45474c);                              // бардачок
         m.box(-0.04, 0.9, 0.55, 0.04, 0.95, 0.575, Mesh.LENS, 0xe03030);                       // аварийка
         // рулевая колонка, педали, рычаги
-        m.tube(0.6, 0.82, 0.4, 0.6, 0.8, 0.62, 0.035, 0.035, 8, PL, 0x303034);
-        m.box(0.46, 0.84, 0.45, 0.74, 0.88, 0.52, PL, 0x303034);
         for (double x : new double[] {0.86, 0.6, 0.34}) {
             m.box(x - 0.06, 0.13, 0.62, x + 0.06, 0.28, 0.66, Mesh.DARK, 0x404040);
             m.box(x - 0.045, 0.22, 0.6, x + 0.045, 0.34, 0.62, Mesh.DARK, 0x404040);
@@ -236,8 +244,10 @@ final class CarModels {
         m.box(-0.1, 1.84, -0.2, 0.1, 1.86, 0.1, Mesh.LENS, 0xf0eee0);                         // плафон
         if (st.cb != -2.2) m.warpRear(-2.2, st.cb, -0.9);                                      // задняя часть салона по длине кабины
         m.squash(0.3, k);                                                                      // пол салона стоит на днище кузова
-        m.dial(0.8, 0.3 + 1.09 * k, 0.619, 0.09, -1, 14, 0xffffff);                                     // спидометр
-        m.dial(0.45, 0.3 + 1.09 * k, 0.619, 0.065, -1, 12, 0xffffff);                                   // топливо
+        m.scale(CarStyles.SY, CarStyles.SZ);
+        Spec spec = CarStyles.spec(st);
+        m.dial(spec.speedAt[0], spec.speedAt[1], spec.speedAt[2], 0.09, -1, 14, 0xffffff);                // спидометр
+        m.dial(spec.fuelAt[0], spec.fuelAt[1], spec.fuelAt[2], 0.065, -1, 12, 0xffffff);                  // топливо
         return m;
     }
 
@@ -413,7 +423,6 @@ final class CarModels {
         m.box(-1.3, 1.7, 1.94, -0.6, 2.05, 1.96, Mesh.GRILLE, 0x909090);
         m.box(-0.2, 3.5, 2.28, 0.4, 3.68, 2.4, PL, 0x202124);                                  // рация на потолке
         // рулевая колонка, педали, рычаги
-        m.tube(0.6, 1.9, 1.5, 0.6, 1.75, 1.98, 0.05, 0.05, 8, PL, 0x303034);
         for (double x : new double[] {0.9, 0.6, 0.3}) {
             m.box(x - 0.08, 1.2, 1.8, x + 0.08, 1.42, 1.88, Mesh.DARK, 0x404040);
             m.box(x - 0.06, 1.3, 1.76, x + 0.06, 1.5, 1.8, Mesh.DARK, 0x404040);

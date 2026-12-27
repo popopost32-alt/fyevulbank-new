@@ -103,7 +103,7 @@ final class Paint {
                 return ActionResult.success(world.isClient);
             }
             BlockState state = world.getBlockState(context.getBlockPos());
-            if (!state.isOf(Oil.ASPHALT)) return ActionResult.PASS;
+            if (!state.isOf(Oil.ASPHALT) && !state.isOf(Oil.ASPHALT_SLAB)) return ActionResult.PASS;
             if (world.isClient) return ActionResult.SUCCESS;
             int mode = mode(context.getStack());
             BlockState painted = state.with(Road.MARK, mode)
