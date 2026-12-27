@@ -326,6 +326,18 @@ public final class CarsTest implements FabricGameTest {
         player.setStackInHand(Hand.MAIN_HAND, held);
         BlockPos ground = ctx.getAbsolutePos(new BlockPos(2, 2, 2));
         w.setBlockState(ground, net.minecraft.block.Blocks.STONE.getDefaultState());
+        {
+            CarEntity probe = Cars.CAR_TYPE.create(w);
+            probe.refreshPositionAndAngles(ground.getX() + 0.5, ground.getY() + 1, ground.getZ() + 0.5, 0, 0);
+            probe.setup(Models.MODELS.get(0), "", "steel", UUID.randomUUID(), 0, 0);
+            List<Hulls.Hull> mine = Hulls.of(probe);
+            Hulls.Scene sc = Hulls.Scene.around(probe, Hulls.area(mine, probe.getY()));
+            System.out.println("SMOKE probe free=" + sc.free(mine, probe.getY()) + " space=" + w.isSpaceEmpty(probe)
+                + " hull=" + mine + " y=" + probe.getY() + " living=" + sc.living + " others=" + sc.others.size());
+            for (net.minecraft.util.math.Box b : sc.blocks) {
+                if (b.maxY > probe.getY() + 0.6 && Hulls.hits(mine.get(0), probe.getY(), b)) System.out.println("SMOKE probe block " + b);
+            }
+        }
         var result = held.getItem().useOnBlock(new ItemUsageContext(player, Hand.MAIN_HAND,
             new BlockHitResult(Vec3d.ofCenter(ground).add(0, 0.5, 0), Direction.UP, ground, false)));
         ctx.assertTrue(result.isAccepted(), "placing " + result);
@@ -354,6 +366,11 @@ public final class CarsTest implements FabricGameTest {
         }
     }
 
+    private static CarEntity fueled(CarEntity car) {
+        car.setup(car.model(), car.trailerId(), "steel", car.carId, 60, car.getYaw());
+        return car;
+    }
+
     private static void drive(CarEntity car, float forward, float side, int ticks) {
         car.testForward = forward;
         car.testSide = side;
@@ -368,7 +385,7 @@ public final class CarsTest implements FabricGameTest {
         double top = o.getY() + 1.0;
         // стена в 2 блока высотой: машина не заезжает на неё и не въезжает в неё
         for (int x = 8; x <= 18; x++) for (int y = 1; y <= 2; y++) w.setBlockState(o.add(x, y, 20), net.minecraft.block.Blocks.STONE.getDefaultState(), 2);
-        CarEntity car = spawn(w, Models.model("granta"), "", o.getX() + 13.5, top, o.getZ() + 4.5);
+        CarEntity car = fueled(spawn(w, Models.model("granta"), "", o.getX() + 13.5, top, o.getZ() + 4.5));
         car.testEngine();
         drive(car, 1, 0, 120);
         List<Hulls.Hull> h = Hulls.of(car);
@@ -379,7 +396,7 @@ public final class CarsTest implements FabricGameTest {
         ctx.assertTrue(front <= wall + 0.01 && front > wall - 0.6, "nose stops at the wall, front " + (front - wall));
         // один блок высотой — тоже стена
         for (int x = 28; x <= 38; x++) w.setBlockState(o.add(x, 1, 20), net.minecraft.block.Blocks.STONE.getDefaultState(), 2);
-        CarEntity low = spawn(w, Models.model("zhiguli9"), "", o.getX() + 33.5, top, o.getZ() + 4.5);
+        CarEntity low = fueled(spawn(w, Models.model("zhiguli9"), "", o.getX() + 33.5, top, o.getZ() + 4.5));
         low.testEngine();
         drive(low, 1, 0, 120);
         ctx.assertTrue(Math.abs(low.getY() - top) < 0.01 && low.getZ() < o.getZ() + 18, "a full block is a wall " + low.getY() + " " + low.getZ());
@@ -389,12 +406,12 @@ public final class CarsTest implements FabricGameTest {
         var shape = slab.getDefaultState().getCollisionShape(w, o);
         ctx.assertTrue(Math.abs(shape.getMax(net.minecraft.util.math.Direction.Axis.Y) - 0.5) < 1e-6, "slab is half a block");
         for (int x = 40; x <= 54; x++) for (int z = 10; z <= 40; z++) w.setBlockState(o.add(x, 1, z), slab.getDefaultState(), 2);
-        CarEntity up = spawn(w, Models.model("priora"), "", o.getX() + 47.5, top, o.getZ() + 4.5);
+        CarEntity up = fueled(spawn(w, Models.model("priora"), "", o.getX() + 47.5, top, o.getZ() + 4.5));
         up.testEngine();
         drive(up, 1, 0, 80);
         ctx.assertTrue(Math.abs(up.getY() - (top + 0.5)) < 0.01, "drives up on a slab " + (up.getY() - top));
         // грузовик с прицепом: не проезжает сквозь стену задом
-        CarEntity truck = spawn(w, Models.model("kamaz5490"), "tent", o.getX() + 13.5, top, o.getZ() + 40.5);
+        CarEntity truck = fueled(spawn(w, Models.model("kamaz5490"), "tent", o.getX() + 13.5, top, o.getZ() + 40.5));
         truck.testEngine();
         truck.setTrailerYaw(20);
         drive(truck, -1, 0, 200);
