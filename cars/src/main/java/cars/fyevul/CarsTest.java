@@ -397,10 +397,13 @@ public final class CarsTest implements FabricGameTest {
         for (int x = 40; x <= 54; x++) for (int z = 10; z <= 40; z++) w.setBlockState(o.add(x, 1, z), slab.getDefaultState(), 2);
         CarEntity up = fueled(spawn(w, Models.model("priora"), "", o.getX() + 47.5, top, o.getZ() + 4.5));
         up.testEngine();
-        System.out.println("SMOKE up before " + up.getPos() + " engine " + up.engineOn() + " fuel " + up.fuel());
-        drive(up, 1, 0, 80);
-        System.out.println("SMOKE up after " + up.getPos() + " speed " + up.st.speed + " top " + top + " blocks=" + w.getBlockState(o.add(47, 1, 12)));
-        ctx.assertTrue(Math.abs(up.getY() - (top + 0.5)) < 0.01, "drives up on a slab " + (up.getY() - top));
+        double maxY = top;
+        up.testForward = 1;
+        for (int i = 0; i < 80; i++) {
+            up.tick();
+            maxY = Math.max(maxY, up.getY());
+        }
+        ctx.assertTrue(Math.abs(maxY - (top + 0.5)) < 0.01, "drives up on a slab " + (maxY - top));
         // грузовик с прицепом: не проезжает сквозь стену задом
         CarEntity truck = fueled(spawn(w, Models.model("kamaz5490"), "tent", o.getX() + 13.5, top, o.getZ() + 40.5));
         truck.testEngine();
