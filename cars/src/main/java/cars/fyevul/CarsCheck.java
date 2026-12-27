@@ -57,6 +57,7 @@ public final class CarsCheck implements ClientModInitializer {
             }
             if (client.world == null || client.player == null || client.getServer() == null) return;
             ticks++;
+            if (ticks % 100 == 0) System.out.println("SMOKE tick " + ticks);
             var server = client.getServer();
             if (ticks == 40) server.execute(() -> {
                 ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);

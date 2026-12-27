@@ -19,6 +19,7 @@ jobs:
         run: |
           CHECK=1 timeout 900 xvfb-run -a bash ./gradlew -p cars runClient -PwithMods --no-daemon > check.log 2>&1 || true
           grep -nE 'SMOKE|fyevulcars|Unreported|Crash|Exception' check.log | head -40 || true
+          tail -30 check.log | cut -c1-250
           grep -q 'SMOKE check done' check.log
           pip install --quiet --break-system-packages pillow
           for f in cars/run/screenshots/*.png; do
