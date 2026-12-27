@@ -1,5 +1,6 @@
 package cars.fyevul;
 
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -50,7 +51,16 @@ final class CarEntity extends Entity {
 
     CarEntity(EntityType<?> type, World world) {
         super(type, world);
+        Hulls.ALL.add(this);
     }
+
+    @Override public void remove(RemovalReason reason) {
+        Hulls.ALL.remove(this);
+        super.remove(reason);
+    }
+
+    /** Габарит ванильной коробки маленький (внутри кузова); для прицеливания расширяем. */
+    @Override public float getTargetingMargin() { return 1.2f; }
 
     @Override protected void initDataTracker(DataTracker.Builder builder) {
         builder.add(MODEL, "zhiguli9");
@@ -224,13 +234,10 @@ final class CarEntity extends Entity {
 
     // ---- места и выход ----
 
-    /** Место в системе машины: x влево, y вверх, z вперёд. */
+    /** Место в системе машины: x влево, y вверх, z вперёд (ноги сидящего на уровне пола, бёдра на подушке). */
     Vec3d seat(int index) {
-        boolean truck = model().truck();
-        double x = index == 0 ? 0.6 : -0.6;
-        // у низких машин посадка ниже, чтобы голова не торчала из крыши
-        double drop = truck ? 0 : Math.max(0, 1.92 - CarStyles.of(model()).roof) * 0.7;
-        return truck ? new Vec3d(x, 1.25, 1.3) : new Vec3d(x, 0.1 - drop, 0.25);
+        CarModels.Spec spec = CarModels.spec(model());
+        return new Vec3d(index == 0 ? 0.6 : -0.6, spec.seatY, spec.seatZ);
     }
 
     Vec3d toWorld(Vec3d local) {
@@ -281,6 +288,9 @@ final class CarEntity extends Entity {
         else serverTick(authority, model, signed, dist);
     }
 
+    /** Скорость падения (блоков в тик), когда машина не стоит на опоре. */
+    private double fall;
+
     private void drive(Models.Model model) {
         LivingEntity driver = getControllingPassenger();
         float forward = 0, side = 0;
@@ -288,22 +298,81 @@ final class CarEntity extends Entity {
             forward = driver.forwardSpeed;
             side = driver.sidewaysSpeed;
         }
-        st.yaw = getYaw();
+        float oldYaw = getYaw(), oldTrailer = st.trailerYaw;
+        double ox = getX(), oy = getY(), oz = getZ();
+        st.yaw = oldYaw;
         CarPhysics.step(st, forward, side, engineOn(), model.top(), model.truck());
-        setYaw(st.yaw);
-        double yaw = Math.toRadians(st.yaw);
-        double vy = isOnGround() ? -0.1 : getVelocity().y - 0.08;
-        Vec3d want = new Vec3d(-Math.sin(yaw) * st.speed, vy, Math.cos(yaw) * st.speed);
-        setVelocity(want);
-        move(MovementType.SELF, want);
-        if (horizontalCollision) {
-            Box up = getBoundingBox().offset(want.x, 1.0, want.z);
-            if (isOnGround() && Math.abs(st.speed) > 0.02 && getWorld().isSpaceEmpty(this, up)) {
-                setPosition(getX() + want.x, getY() + 1.0, getZ() + want.z);
+        float newYaw = st.yaw, newTrailer = st.trailerYaw;
+        double yawRad = Math.toRadians(newYaw);
+        double dx = -Math.sin(yawRad) * st.speed, dz = Math.cos(yawRad) * st.speed;
+        String trailer = trailerId();
+
+        // Все позы, которые пробуем по очереди: как хотели, без поворота, скольжение вдоль стены.
+        double[][] tries = {{ox + dx, oz + dz, newYaw, newTrailer}, {ox + dx, oz + dz, oldYaw, oldTrailer},
+            {ox + dx, oz, oldYaw, oldTrailer}, {ox, oz + dz, oldYaw, oldTrailer}};
+        List<Hulls.Hull> now = Hulls.of(model, trailer, ox, oz, oldYaw, oldTrailer);
+        Box region = Hulls.area(now, oy);
+        for (double[] t : tries) region = region.union(Hulls.area(Hulls.of(model, trailer, t[0], t[1], t[2], t[3]), oy));
+        Hulls.Scene scene = Hulls.Scene.around(this, region);
+        boolean stuck = !scene.free(now, oy);
+        double[] chosen = null;
+        double ny = oy;
+        boolean grounded = false;
+        double newFall = fall;
+        int index = 0;
+        for (double[] t : tries) {
+            index++;
+            List<Hulls.Hull> hulls = Hulls.of(model, trailer, t[0], t[1], t[2], t[3]);
+            double ground = scene.ground(hulls, oy);
+            double y = oy, f = fall;
+            boolean on;
+            if (ground > Double.NEGATIVE_INFINITY && ground >= oy - 0.02) {
+                y = ground;
+                f = 0;
+                on = true;
             } else {
-                st.speed *= 0.3;
+                f = (f - 0.08) * 0.98;
+                y = Math.max(ground, oy + f);
+                on = y <= ground;
+                if (on) f = 0;
+            }
+            if (stuck || scene.free(hulls, y)) {
+                chosen = t;
+                ny = y;
+                grounded = on;
+                newFall = f;
+                break;
             }
         }
+        if (chosen == null) {
+            // упёрлись: стоим на месте, только падаем, если опоры нет
+            List<Hulls.Hull> hulls = now;
+            double ground = scene.ground(hulls, oy);
+            double y = oy;
+            if (ground > Double.NEGATIVE_INFINITY && ground >= oy - 0.02) {
+                y = Math.max(ground, oy);
+                newFall = 0;
+                grounded = true;
+            } else {
+                newFall = (fall - 0.08) * 0.98;
+                y = Math.max(ground, oy + newFall);
+                grounded = y <= ground;
+            }
+            chosen = new double[] {ox, oz, oldYaw, oldTrailer};
+            ny = y;
+            st.speed *= 0.3;
+        } else if (index > 1) {
+            st.speed *= index == 2 ? 0.5 : 0.85;
+        }
+        fall = newFall;
+        st.yaw = (float) chosen[2];
+        st.trailerYaw = (float) chosen[3];
+        setYaw(st.yaw);
+        setPosition(chosen[0], ny, chosen[1]);
+        setVelocity(chosen[0] - ox, ny - oy, chosen[1] - oz);
+        setOnGround(grounded);
+        fallDistance = 0;
+        horizontalCollision = index > 1 || chosen[0] == ox && chosen[1] == oz && Math.abs(st.speed) > 0.01;
     }
 
     private void serverTick(boolean authority, Models.Model model, double signed, double dist) {

@@ -28,5 +28,6 @@
  "block.fyevuloil.fuel_column": "Fuel Column",
  "item.fyevuloil.canister": "Canister",
  "item.fyevuloil.hose": "Hose",
- "item.fyevuloil.nozzle": "Pump Nozzle"
+ "item.fyevuloil.nozzle": "Pump Nozzle",
+ "block.fyevuloil.asphalt_slab": "Асфальт (полублок)"
 }
