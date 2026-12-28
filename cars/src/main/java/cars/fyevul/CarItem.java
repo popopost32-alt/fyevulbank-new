@@ -44,6 +44,7 @@ final class CarItem extends Parts.Part {
             data.getInt("fuel"), yaw);
         if (!world.isSpaceEmpty(car) || !Hulls.fits(car)) {
             if (player != null) player.sendMessage(Text.literal("§eЗдесь мало места для машины"), true);
+            car.discard();
             return ActionResult.FAIL;
         }
         world.spawnEntity(car);

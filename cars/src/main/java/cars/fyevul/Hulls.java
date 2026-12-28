@@ -85,6 +85,11 @@ public final class Hulls {
     /** Живые машины мира (обеих сторон). */
     static final java.util.Set<Entity> ALL = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /** Машина реально стоит в мире (а не создана и брошена, как при неудачной установке). */
+    static boolean live(Entity e) {
+        return !e.isRemoved() && e.getWorld().getEntityById(e.getId()) == e;
+    }
+
     // ------------------------------------------------------------------ геометрия
 
     /** Пересекаются ли два повёрнутых прямоугольника на плоскости (касание — не пересечение). */
@@ -135,20 +140,23 @@ public final class Hulls {
         final List<Double> otherY = new ArrayList<>();
         final List<Box> living = new ArrayList<>();
 
-        static Scene around(Entity car, Box region) {
+        static Scene around(Entity car, Box region) { return around(car, region, false); }
+
+        /** placing — ставим машину: люди и мобы рядом не мешают (они просто выйдут из габарита). */
+        static Scene around(Entity car, Box region, boolean placing) {
             Scene s = new Scene();
             World world = car.getWorld();
             Box wide = region.expand(0.3, 0, 0.3).withMinY(region.minY - 2.5).withMaxY(region.maxY + 0.1);
             for (VoxelShape shape : world.getBlockCollisions(car, wide)) s.blocks.addAll(shape.getBoundingBoxes());
             for (Entity other : ALL) {
-                if (other == car || other.isRemoved() || other.getWorld() != world) continue;
+                if (other == car || !live(other) || other.getWorld() != world) continue;
                 if (other.squaredDistanceTo(car) > 60 * 60) continue;
                 for (Hull h : of(other)) {
                     s.others.add(h);
                     s.otherY.add(other.getY());
                 }
             }
-            for (LivingEntity e : world.getEntitiesByClass(LivingEntity.class, wide, e ->
+            if (!placing) for (LivingEntity e : world.getEntitiesByClass(LivingEntity.class, wide, e ->
                 !e.isSpectator() && !car.hasPassenger(e) && e.getVehicle() == null)) {
                 s.living.add(e.getBoundingBox());
             }
@@ -187,7 +195,7 @@ public final class Hulls {
     /** Помещается ли машина в этой позе (для установки на землю). */
     static boolean fits(Entity car) {
         List<Hull> mine = of(car);
-        Scene scene = Scene.around(car, area(mine, car.getY()));
+        Scene scene = Scene.around(car, area(mine, car.getY()), true);
         return scene.free(mine, car.getY());
     }
 
@@ -200,7 +208,7 @@ public final class Hulls {
         Box reach = box.stretch(res).expand(0.5);
         double hxE = (box.maxX - box.minX) / 2, hzE = (box.maxZ - box.minZ) / 2;
         for (Entity car : ALL) {
-            if (car.isRemoved() || car.getWorld() != e.getWorld()) continue;
+            if (!live(car) || car.getWorld() != e.getWorld()) continue;
             if (car.squaredDistanceTo(e) > 40 * 40) continue;
             for (Hull h : of(car)) {
                 double y0 = car.getY() + h.dy0(), y1 = car.getY() + h.dy1();

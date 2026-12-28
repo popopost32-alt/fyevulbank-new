@@ -134,6 +134,15 @@ final class CarEntity extends Entity {
 
     @Override public boolean canHit() { return !isRemoved(); }
 
+    /**
+     * Ведёт машину клиент водителя, а сервер, получив её положение, пробует «подвинуть» ванильную коробку и при
+     * малейшем расхождении откатывает машину назад (отсюда рывки на ступенях). Здесь двигаем без столкновений:
+     * все столкновения уже посчитаны по габаритам в {@code drive}.
+     */
+    @Override public void move(MovementType type, Vec3d movement) {
+        if (type == MovementType.PLAYER) setPosition(getPos().add(movement));
+    }
+
     @Override public boolean isCollidable() { return false; }
 
     @Override protected boolean canAddPassenger(Entity passenger) { return getPassengerList().size() < 2; }
