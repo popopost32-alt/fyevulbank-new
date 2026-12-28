@@ -463,7 +463,7 @@ public final class CarsTest implements FabricGameTest {
         ItemStack stack0 = Parts.car(Models.model("niva"), null, "steel", UUID.randomUUID(), 10);
         p.setStackInHand(Hand.MAIN_HAND, stack0);
         var r0 = stack0.getItem().useOnBlock(new ItemUsageContext(p, Hand.MAIN_HAND,
-            new BlockHitResult(Vec3d.ofCenter(spot).add(0, 0.5, 0), Direction.UP, spot.up(2), false)));
+            new BlockHitResult(Vec3d.ofCenter(spot).add(0, 0.5, 0), Direction.UP, spot, false)));
         ctx.assertTrue(r0 != net.minecraft.util.ActionResult.SUCCESS, "placement into a stone is refused");
         for (int y = 1; y <= 2; y++) w.setBlockState(spot.up(y), net.minecraft.block.Blocks.AIR.getDefaultState(), 2);
         p.setPosition(spot.getX() + 0.5, spot.getY() + 1, spot.getZ() + 2.5);
