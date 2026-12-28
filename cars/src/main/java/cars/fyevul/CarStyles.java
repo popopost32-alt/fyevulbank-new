@@ -25,7 +25,7 @@ final class CarStyles {
 
     static final class Style {
         double hood = 1.0, nose = 1.0, tail = 1.0, roof = 1.92, tf = 0.4, tb = -1.55, cb = -2.2, cw0 = 1.42, cw1 = 1.22,
-            hw = 1.5, zf = 2.35, zr = -2.35, radius = 0.4, bedTop = 0, wf = 1.6, wr = -1.6;
+            hw = 1.5, zf = 2.35, zr = -2.35, radius = 0.4, bedTop = 0, wf = 1.6, wr = -1.6, rearInset = 0;
         double[][] side = W_HATCH, front = FRONT, back = BACK;
         int grille = G_PLAIN, lights = L_RECT, tails = 0, exhaust = 0, stripe = 0;
         boolean spoiler = true, lip, chrome = true, rails, bed, twoDoor, wing, intakes, fast, spare, rolls;
@@ -130,7 +130,7 @@ final class CarStyles {
         add("priorahatch", hatch(), s -> { s.grille = G_LADA; s.roof = 1.9; s.tf = 0.42; s.cb = -2.15; });
         add("phantom", sedan(), s -> { s.grille = G_ROLLS; s.rolls = true; s.hood = 1.12; s.nose = 1.16; s.tail = 1.14; s.hw = 1.55;
             s.zf = 3.45; s.zr = -3.0; s.wf = 2.1; s.wr = -1.8;      // вытянутый кузов: длинный капот и длинная колёсная база
-            s.roof = 2.0; s.tf = 0.4; s.tb = -1.25; s.cb = -1.95; s.cw0 = 1.46; s.cw1 = 1.34; s.radius = 0.44; s.lip = false; s.chrome = true; s.tails = 0;
+            s.roof = 2.0; s.tf = 0.4; s.tb = -1.9; s.cb = -2.25; s.rearInset = 0.4; s.cw0 = 1.46; s.cw1 = 1.34; s.radius = 0.44; s.lip = false; s.chrome = true; s.tails = 0;
             s.lights = L_SQUARE; s.exhaust = 1; });
         add("fiat500", city(), s -> { s.grille = G_FIAT; s.lights = L_ROUND; });
         add("tipo", sedan(), s -> { s.grille = G_FIAT; s.roof = 1.88; s.tails = 1; });
@@ -200,8 +200,8 @@ final class CarStyles {
             if (st.rolls) {
                 m.box(s * hw, hy - 0.03, zr + 0.15, s * (hw + 0.025), hy + 0.015, zf - 0.15, Mesh.CHROME, 0xe0e0e0);   // хромовая линия по борту
                 m.box(s * hw, 0.4, cf - 0.012, s * (hw + 0.012), hy, cf + 0.012, Mesh.CHROME, 0xc8c8c8);            // рамки дверей
-                m.box(s * hw, 0.4, cb - 0.012 + 0.0, s * (hw + 0.012), hy, cb + 0.012, Mesh.CHROME, 0xc8c8c8);
-                m.box(s * hw, 0.52, cb + 0.1, s * (hw + 0.025), 0.56, cf - 0.1, Mesh.CHROME, 0xe0e0e0);            // порог
+                m.box(s * hw, Math.max(0.4, ya), cb - 0.012, s * (hw + 0.012), hy, cb + 0.012, Mesh.CHROME, 0xc8c8c8);
+                m.box(s * hw, 0.52, st.wr + ah + 0.05, s * (hw + 0.025), 0.56, st.wf - ah - 0.05, Mesh.CHROME, 0xe0e0e0);            // порог
             }
         }
         m.box(hw, hy - 0.1, -1.6, hw + 0.02, hy, -1.45, Mesh.CHROME, 0xd0d0d0);                      // лючок бака

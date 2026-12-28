@@ -155,6 +155,20 @@ final class Mesh {
         return this;
     }
 
+    /** Не даёт точкам салона выйти за наклонную заднюю стенку кабины (выше пояса кузова, сзади). */
+    Mesh clampRear(Frust f, double margin) {
+        for (Quad q : quads) {
+            for (int i = 0; i < 4; i++) {
+                double y = q.p()[i * 3 + 1], z = q.p()[i * 3 + 2];
+                if (y <= f.y0 + 0.02 || z >= -0.9) continue;
+                double fr = Math.min(1, (y - f.y0) / (f.y1 - f.y0));
+                double wall = f.zb0 + (f.zt0 - f.zb0) * fr + margin;
+                if (z < wall) q.p()[i * 3 + 2] = (float) wall;
+            }
+        }
+        return this;
+    }
+
     Mesh add(Mesh other) {
         quads.addAll(other.quads);
         return this;
