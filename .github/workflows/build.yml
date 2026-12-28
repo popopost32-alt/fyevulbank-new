@@ -17,7 +17,7 @@ jobs:
       - run: bash ./gradlew -p cars runGametest -PwithMods --no-daemon
       - name: cars check client
         run: |
-          CHECK=1 timeout 900 xvfb-run -a bash ./gradlew -p cars runClient -PwithMods --no-daemon > check.log 2>&1 || true
+          CHECK=1 timeout 300 xvfb-run -a bash ./gradlew -p cars runClient -PwithMods --no-daemon > check.log 2>&1 || true
           grep -nE 'SMOKE|fyevulcars|Unreported|Crash|Exception' check.log | head -40 || true
           tail -30 check.log | cut -c1-250
           cat cars/run/crash-reports/*.txt 2>/dev/null | head -50 | cut -c1-200

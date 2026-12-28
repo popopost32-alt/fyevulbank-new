@@ -21,6 +21,7 @@ public final class CarsCheck implements ClientModInitializer {
     private static final String[] IDS = {"zhiguli9", "granta", "patriot", "phantom", "aventador", "bmwm2", "zubr53"};
     private int ticks;
     private boolean started;
+    private int idle;
     private volatile BlockPos base;
 
     private static void shot(net.minecraft.client.MinecraftClient client, String name) {
@@ -42,6 +43,7 @@ public final class CarsCheck implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (System.getenv("CHECK") == null) return;
             if (!started) {
+                if (ticks % 50 == 0) System.out.println("SMOKE waiting " + ticks + " overlay=" + client.getOverlay() + " screen=" + client.currentScreen);
                 if (client.getOverlay() != null || client.currentScreen == null || ++ticks < 40) return;
                 started = true;
                 ticks = 0;
@@ -55,7 +57,10 @@ public final class CarsCheck implements ClientModInitializer {
                     client.currentScreen);
                 return;
             }
-            if (client.world == null || client.player == null || client.getServer() == null) return;
+            if (client.world == null || client.player == null || client.getServer() == null) {
+                if (++idle % 100 == 0) System.out.println("SMOKE idle " + idle + " world=" + client.world + " player=" + client.player);
+                return;
+            }
             ticks++;
             if (ticks % 100 == 0) System.out.println("SMOKE tick " + ticks);
             var server = client.getServer();
