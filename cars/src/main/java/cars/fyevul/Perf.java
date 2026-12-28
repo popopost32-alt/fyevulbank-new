@@ -91,7 +91,10 @@ final class Perf {
         /** Тяга на передаче g при скорости v (без учёта нагрузки). */
         double thrust(int g, double v) {
             double f1 = vmax[1] / vmax[g];
-            return pull * f1 * Math.max(0, 1 - v / vmax[g]);
+            double x = v / vmax[g];
+            // момент почти не падает до 90 % оборотов, потом резко уходит в ноль (отсечка)
+            double shape = (1 - 0.5 * Math.min(x, 1)) * Math.max(0, Math.min(1, (1 - x) / 0.1));
+            return pull * f1 * shape;
         }
 
         /** Сколько секунд автомат разгоняется до контрольной скорости при заданной тяге. */
@@ -100,6 +103,7 @@ final class Perf {
             pull = pullTry;
             State s = new State();
             s.gear = 1;
+            s.shift = SHIFT_AUTO;   // как при трогании в автомате: включение передачи
             double v = 0, goal = targetKmh / KMH;
             int ticks = 0;
             while (v < goal && ticks < 40000) {
@@ -114,7 +118,7 @@ final class Perf {
         }
 
         private double calibrate() {
-            double lo = 0.0002, hi = 0.05;
+            double lo = 0.0002, hi = 0.4;
             for (int i = 0; i < 40; i++) {
                 double mid = (lo + hi) / 2;
                 if (time(mid) > targetSec) lo = mid;
