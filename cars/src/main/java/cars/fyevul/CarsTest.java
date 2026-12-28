@@ -387,7 +387,14 @@ public final class CarsTest implements FabricGameTest {
         for (int x = 28; x <= 38; x++) w.setBlockState(o.add(x, 1, 20), net.minecraft.block.Blocks.STONE.getDefaultState(), 2);
         CarEntity low = fueled(spawn(w, Models.model("zhiguli9"), "", o.getX() + 33.5, top, o.getZ() + 4.5));
         low.testEngine();
-        drive(low, 1, 0, 120);
+        low.testForward = 1;
+        double lowBack = 0, prevZ = low.getZ();
+        for (int i = 0; i < 120; i++) {
+            low.tick();
+            lowBack = Math.min(lowBack, low.getZ() - prevZ);
+            prevZ = low.getZ();
+        }
+        ctx.assertTrue(lowBack > -0.001, "car does not bounce back from a full block " + lowBack);
         ctx.assertTrue(Math.abs(low.getY() - top) < 0.01 && low.getZ() < o.getZ() + 18, "a full block is a wall " + low.getY() + " " + low.getZ());
         // полублок асфальта: заезжает
         var slab = net.minecraft.registry.Registries.BLOCK.get(net.minecraft.util.Identifier.of("fyevuloil", "asphalt_slab"));
@@ -397,12 +404,15 @@ public final class CarsTest implements FabricGameTest {
         for (int x = 40; x <= 54; x++) for (int z = 10; z <= 40; z++) w.setBlockState(o.add(x, 1, z), slab.getDefaultState(), 2);
         CarEntity up = fueled(spawn(w, Models.model("priora"), "", o.getX() + 47.5, top, o.getZ() + 4.5));
         up.testEngine();
-        double maxY = top;
+        double maxY = top, upBack = 0, upZ = up.getZ();
         up.testForward = 1;
         for (int i = 0; i < 80; i++) {
             up.tick();
             maxY = Math.max(maxY, up.getY());
+            upBack = Math.min(upBack, up.getZ() - upZ);
+            upZ = up.getZ();
         }
+        ctx.assertTrue(upBack > -0.001, "no jerks back on a slab " + upBack);
         ctx.assertTrue(Math.abs(maxY - (top + 0.5)) < 0.01, "drives up on a slab " + (maxY - top));
         // грузовик с прицепом: не проезжает сквозь стену задом
         CarEntity truck = fueled(spawn(w, Models.model("kamaz5490"), "tent", o.getX() + 13.5, top, o.getZ() + 40.5));
@@ -446,6 +456,35 @@ public final class CarsTest implements FabricGameTest {
         var r = stack.getItem().useOnBlock(new ItemUsageContext(p, Hand.MAIN_HAND,
             new BlockHitResult(Vec3d.ofCenter(wallTop).add(0, 0.5, 0), Direction.UP, wallTop.down(), false)));
         System.out.println("SMOKE place in wall " + r);
+        ctx.assertTrue(r != net.minecraft.util.ActionResult.SUCCESS, "placement into a wall is refused");
+        // после отказа «призрака» габарита не остаётся: на том же месте потом ставится нормально, даже если игрок рядом
+        BlockPos spot = o.add(10, 0, 20);
+        for (int x = 4; x <= 16; x++) for (int y = 1; y <= 2; y++) w.setBlockState(o.add(x, y, 20), net.minecraft.block.Blocks.AIR.getDefaultState(), 2);
+        p.setPosition(spot.getX() + 0.5, spot.getY() + 1, spot.getZ() + 2.5);
+        ItemStack stack2 = Parts.car(Models.model("niva"), null, "steel", UUID.randomUUID(), 10);
+        p.setStackInHand(Hand.MAIN_HAND, stack2);
+        var r2 = stack2.getItem().useOnBlock(new ItemUsageContext(p, Hand.MAIN_HAND,
+            new BlockHitResult(Vec3d.ofCenter(spot).add(0, 0.5, 0), Direction.UP, spot, false)));
+        ctx.assertTrue(r2 == net.minecraft.util.ActionResult.SUCCESS, "placement on the freed spot works " + r2);
+        int ghosts = 0;
+        for (net.minecraft.entity.Entity e : Hulls.ALL) if (!Hulls.live(e)) ghosts++;
+        ctx.assertTrue(ghosts == 0, "no ghost hulls " + ghosts);
+        // отдельный прицеп ставится и твёрдый
+        ItemStack tr = Parts.trailer(Models.TRAILERS.get(1), "steel");
+        BlockPos tspot = o.add(40, 0, -10);
+        p.setStackInHand(Hand.MAIN_HAND, tr);
+        var r3 = tr.getItem().useOnBlock(new ItemUsageContext(p, Hand.MAIN_HAND,
+            new BlockHitResult(Vec3d.ofCenter(tspot).add(0, 0.5, 0), Direction.UP, tspot, false)));
+        ctx.assertTrue(r3 == net.minecraft.util.ActionResult.SUCCESS, "standalone trailer placed " + r3);
+        TrailerEntity placed = null;
+        for (net.minecraft.entity.Entity e : Hulls.ALL) if (e instanceof TrailerEntity t && Hulls.live(e)) placed = t;
+        ctx.assertTrue(placed != null, "trailer entity alive");
+        p.setPosition(placed.getX() + 6, placed.getY(), placed.getZ());
+        for (int step = 0; step < 40; step++) {
+            Vec3d got = Hulls.clip(p, new Vec3d(-0.25, 0, 0));
+            p.setPosition(p.getX() + got.x, p.getY(), p.getZ() + got.z);
+        }
+        ctx.assertTrue(Math.abs(p.getX() - placed.getX()) > 1.5, "trailer is solid for the player " + (p.getX() - placed.getX()));
         ctx.complete();
     }
 
