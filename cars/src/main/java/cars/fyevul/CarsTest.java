@@ -189,16 +189,12 @@ public final class CarsTest implements FabricGameTest {
         big.setCount(6);
         hall.items.setStack(0, big);
         hall.items.setStack(1, Parts.body(Models.MODELS.get(1), "steel"));
-        hall.items.setStack(2, Parts.trailer(Models.TRAILERS.get(2), "steel"));
         hall.items.setStack(3, Parts.engine(1));
         hall.choice = 1;
-        hall.trailer = 0;
-        ctx.assertTrue(!Station.ready(hall.items, hall.choice, hall.trailer), "wrong trailer type");
-        hall.trailer = 2;
+        ctx.assertTrue(Station.ready(hall.items, hall.choice, 0), "a truck is assembled without a trailer");
         ctx.assertTrue(hall.finish(player), "truck finish");
         ItemStack truck = hall.items.getStack(4);
-        ctx.assertTrue(Parts.data(truck).getString("trailer").equals("bulk"), "truck trailer");
-        ctx.assertTrue(hall.items.getStack(2).isEmpty(), "trailer used");
+        ctx.assertTrue(Parts.data(truck).getString("trailer").isEmpty(), "truck comes without a trailer");
         ctx.assertTrue(!Parts.data(truck).getUuid("car").equals(id), "every car has its own number");
         ctx.complete();
     }
@@ -491,6 +487,106 @@ public final class CarsTest implements FabricGameTest {
             p.setPosition(p.getX() + got.x, p.getY(), p.getZ() + got.z);
         }
         ctx.assertTrue(Math.abs(p.getX() - placed.getX()) > 1.5, "trailer is solid for the player " + (p.getX() - placed.getX()));
+        ctx.complete();
+    }
+
+    /** Разгон автомата и торможение по таблице Perf: время до 100 (60) км/ч совпадает с заданным. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "carshull")
+    public void gears(TestContext ctx) {
+        for (String id : new String[] {"zhiguli9", "granta", "bmwm2", "aventador", "zubr53", "volvofh"}) {
+            Models.Model model = Models.model(id);
+            Perf.Drive d = Perf.of(model);
+            CarPhysics.State s = new CarPhysics.State();
+            int ticks = 0, ups = 0, lastGear = 0;
+            double goal = d.targetKmh / Perf.KMH, reached = -1;
+            for (; ticks < 6000; ticks++) {
+                CarPhysics.step(s, d, 1, 0, true, false, false, model.truck());
+                if (s.box.gear > lastGear) ups++;
+                lastGear = s.box.gear;
+                if (reached < 0 && s.speed >= goal) reached = (ticks + 1) / 20.0;
+                if (reached >= 0 && ticks > reached * 20 + 1500) break;
+            }
+            ctx.assertTrue(reached > 0 && Math.abs(reached - d.targetSec) < d.targetSec * 0.06,
+                id + " reaches " + d.targetKmh + " km/h in " + reached + " s, expected " + d.targetSec);
+            ctx.assertTrue(s.speed * Perf.KMH > d.top * Perf.KMH * 0.97 && s.speed <= d.top + 1e-6,
+                id + " top speed " + s.speed * Perf.KMH + " of " + d.top * Perf.KMH);
+            ctx.assertTrue(ups >= d.gears - 1, id + " upshifts " + ups);
+            // торможение со скорости 100: не мгновенно и не бесконечно
+            s.speed = Math.min(100 / Perf.KMH, d.top);
+            double dist = 0;
+            int stop = 0;
+            while (s.speed > 0 && stop++ < 2000) {
+                CarPhysics.step(s, d, -1, 0, true, false, false, model.truck());
+                dist += s.speed;
+            }
+            ctx.assertTrue(dist > 20 && dist < 90, id + " braking distance " + dist);
+        }
+        // механика: на нейтрали разгона нет, на передаче есть, перегазовка тормозится
+        Models.Model m = Models.model("granta");
+        Perf.Drive d = Perf.of(m);
+        CarPhysics.State s = new CarPhysics.State();
+        for (int i = 0; i < 40; i++) CarPhysics.step(s, d, 1, 0, true, true, false, false);
+        ctx.assertTrue(s.speed == 0, "neutral does not move " + s.speed);
+        s.box.gear = 1;
+        for (int i = 0; i < 100; i++) CarPhysics.step(s, d, 1, 0, true, true, false, false);
+        ctx.assertTrue(s.speed > 0.1 && s.speed <= d.vmax[1] + 1e-6, "first gear pulls but is limited " + s.speed);
+        s.speed = d.top;
+        for (int i = 0; i < 60; i++) CarPhysics.step(s, d, 0, 0, true, true, false, false);
+        ctx.assertTrue(s.speed <= d.vmax[1] + 0.05, "engine brakes an over-rev " + s.speed);
+        // руль при большой скорости крутит слабее
+        CarPhysics.State slow = new CarPhysics.State(), fast = new CarPhysics.State();
+        slow.speed = 0.3;
+        fast.speed = d.top;
+        for (int i = 0; i < 20; i++) {
+            CarPhysics.step(slow, d, 0, 1, true, false, false, false);
+            CarPhysics.step(fast, d, 0, 1, true, false, false, false);
+        }
+        ctx.assertTrue(Math.abs(slow.yaw) > Math.abs(fast.yaw) * 2, "steering is weaker at speed " + slow.yaw + " " + fast.yaw);
+        ctx.complete();
+    }
+
+    /** Прицеп отдельно: тягач подъезжает, цепляет и отцепляет. */
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "carshull", tickLimit = 200)
+    public void coupling(TestContext ctx) {
+        ServerWorld w = ctx.getWorld();
+        BlockPos o = ctx.getAbsolutePos(new BlockPos(0, 1, 0));
+        floor(w, o, -20, -20, 60, 60);
+        double top = o.getY() + 1.0;
+        TrailerEntity trailer = Cars.TRAILER_TYPE.create(w);
+        trailer.refreshPositionAndAngles(o.getX() + 30.5, top, o.getZ() + 20.5, 180, 0);
+        trailer.setup("tent", "alu", 180);
+        w.spawnEntity(trailer);
+        CarEntity truck = fueled(spawn(w, Models.model("scaniar"), "", o.getX() + 30.5, top, o.getZ() + 2.5));
+        truck.refreshPositionAndAngles(o.getX() + 30.5, top, o.getZ() + 2.5, 180, 0);
+        truck.st.yaw = 180;
+        truck.setTrailerYaw(180);
+        truck.testEngine();
+        ctx.assertTrue(truck.couplable() == null, "too far to couple");
+        Vec3d pin = trailer.kingpin();
+        truck.refreshPositionAndAngles(pin.x, top, pin.z - 1.0, 180, 0);
+        ctx.assertTrue(truck.couplable() != null, "kingpin above the saddle, pin " + pin + " truck " + truck.getPos());
+        PlayerEntity p = ctx.createMockPlayer(GameMode.SURVIVAL);
+        p.setPosition(truck.getX(), top, truck.getZ());
+        p.startRiding(truck, true);
+        truck.command(p, CarEntity.CMD_COUPLE);
+        ctx.assertTrue(truck.trailerId().equals("tent") && truck.trailerMaterial().equals("alu"), "coupled " + truck.trailerId());
+        ctx.assertTrue(!Hulls.live(trailer), "the standalone trailer is gone");
+        ctx.assertTrue(truck.uncouplable(), "can uncouple");
+        truck.command(p, CarEntity.CMD_COUPLE);
+        ctx.assertTrue(truck.trailerId().isEmpty(), "uncoupled");
+        TrailerEntity back = null;
+        for (net.minecraft.entity.Entity e : Hulls.ALL) if (e instanceof TrailerEntity t && Hulls.live(t) && t != trailer) back = t;
+        ctx.assertTrue(back != null && back.kind().equals("tent") && back.material().equals("alu"), "trailer is standing again");
+        ctx.assertTrue(Math.hypot(back.kingpin().x - truck.getX(), back.kingpin().z - truck.getZ()) < 1.2, "in the same place");
+        // тягач не въезжает в основной корпус прицепа, но может заехать носом под него
+        Vec3d pin2 = back.kingpin();
+        p.stopRiding();
+        truck.refreshPositionAndAngles(pin2.x, top, pin2.z - 8, 180, 0);
+        truck.st.yaw = 180;
+        truck.st.speed = 0;
+        truck.testForward = -1;
+        for (int i = 0; i < 400; i++) truck.tick();
+        ctx.assertTrue(truck.couplable() != null, "reversing truck reaches the saddle " + truck.getPos() + " pin " + pin2);
         ctx.complete();
     }
 
