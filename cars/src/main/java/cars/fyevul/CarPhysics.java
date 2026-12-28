@@ -69,6 +69,7 @@ final class CarPhysics {
             if (b.gear >= 1 && engine && v > d.vmax[b.gear]) decel += Math.min(0.03, (v - d.vmax[b.gear]) * 0.1);
             v = v > 0 ? Math.max(0, v - decel) : Math.min(0, v + decel);
         }
+        v = Math.min(v, d.top);
         if (Math.abs(v) < 0.0004 && !throttle) v = 0;
         s.speed = v;
         b.rpm = b.gear >= 1 ? Math.min(1.2, Math.max(0, v) / d.vmax[b.gear]) : b.gear == -1 ? Math.min(1, -v / d.reverse) : 0;
