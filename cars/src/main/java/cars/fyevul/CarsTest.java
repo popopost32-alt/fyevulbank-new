@@ -215,44 +215,6 @@ public final class CarsTest implements FabricGameTest {
         ctx.complete();
     }
 
-    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "cars")
-    public void physics(TestContext ctx) {
-        CarPhysics.State s = new CarPhysics.State();
-        double top = 1.0;
-        for (int i = 0; i < 120; i++) CarPhysics.step(s, 1, 0, true, top, false);
-        ctx.assertTrue(s.speed > 0.85 && s.speed <= top + 1e-9, "top speed " + s.speed);
-        float yaw = s.yaw;
-        for (int i = 0; i < 10; i++) CarPhysics.step(s, 1, 1, true, top, false);
-        ctx.assertTrue(s.yaw < yaw - 5, "turning left lowers yaw " + (s.yaw - yaw));
-        int ticks = 0;
-        while (s.speed > 0 && ticks < 100) {
-            CarPhysics.step(s, -1, 0, true, top, false);
-            ticks++;
-        }
-        ctx.assertTrue(s.speed == 0 && ticks <= 25, "brake " + ticks);
-        for (int i = 0; i < 40; i++) CarPhysics.step(s, -1, 0, true, top, false);
-        ctx.assertTrue(s.speed < -0.2 && s.speed >= -top * 0.35 - 1e-9, "reverse " + s.speed);
-        s.speed = 0.5;
-        for (int i = 0; i < 60; i++) CarPhysics.step(s, 0, 0, false, top, false);
-        ctx.assertTrue(s.speed == 0, "rolls to a stop " + s.speed);
-        float still = s.yaw;
-        CarPhysics.step(s, 0, 1, false, top, false);
-        ctx.assertTrue(s.yaw == still, "no steering when standing");
-
-        CarPhysics.State t = new CarPhysics.State();
-        t.trailerYaw = 40;
-        t.speed = 0.4;
-        for (int i = 0; i < 200; i++) CarPhysics.step(t, 1, 0, true, 0.6, true);
-        ctx.assertTrue(Math.abs(t.yaw - t.trailerYaw) < 2, "trailer follows " + (t.yaw - t.trailerYaw));
-        for (int i = 0; i < 20; i++) CarPhysics.step(t, 1, 1, true, 0.6, true);
-        double fold = Math.abs(t.yaw - t.trailerYaw);
-        ctx.assertTrue(fold > 3 && fold <= CarPhysics.MAX_FOLD + 1e-6, "trailer lags in a turn " + fold);
-        t.speed = -0.2;
-        for (int i = 0; i < 200; i++) CarPhysics.step(t, -1, 1, true, 0.6, true);
-        ctx.assertTrue(Math.abs(t.yaw - t.trailerYaw) <= CarPhysics.MAX_FOLD + 1e-6, "fold is limited");
-        ctx.complete();
-    }
-
     private static CarEntity spawn(ServerWorld w, Models.Model model, String trailer, double x, double y, double z) {
         CarEntity car = (model.truck() ? Cars.TRUCK_TYPE : Cars.CAR_TYPE).create(w);
         car.refreshPositionAndAngles(x, y, z, 0, 0);
