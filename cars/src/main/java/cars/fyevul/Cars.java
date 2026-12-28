@@ -37,7 +37,7 @@ public final class Cars implements ModInitializer {
 
     static final Item WHEEL = item("wheel", new Parts.Part(new Item.Settings().maxCount(16)));
     static final Item BODY = item("car_body", new Parts.Part(new Item.Settings().maxCount(1)));
-    static final Item TRAILER = item("trailer", new Parts.Part(new Item.Settings().maxCount(1)));
+    static final Item TRAILER = item("trailer", new TrailerItem(new Item.Settings().maxCount(1)));
     static final Item ENGINE = item("engine", new Parts.Part(new Item.Settings().maxCount(1)));
     static final Item CAR = item("car", new CarItem(new Item.Settings().maxCount(1)));
     /** Ключи зажигания: по одному на модель. */
@@ -62,6 +62,10 @@ public final class Cars implements ModInitializer {
     static final EntityType<CarEntity> TRUCK_TYPE = Registry.register(Registries.ENTITY_TYPE, id("truck"),
         EntityType.Builder.<CarEntity>create(CarEntity::new, SpawnGroup.MISC).dimensions(1.4f, 2.0f)
             .maxTrackingRange(10).trackingTickInterval(1).build("truck"));
+
+    static final EntityType<TrailerEntity> TRAILER_TYPE = Registry.register(Registries.ENTITY_TYPE, id("trailer"),
+        EntityType.Builder.<TrailerEntity>create(TrailerEntity::new, SpawnGroup.MISC).dimensions(1.4f, 2.0f)
+            .maxTrackingRange(10).trackingTickInterval(2).build("trailer"));
 
     /** Команда с клавиши водителя. */
     record Command(int cmd) implements CustomPayload {
