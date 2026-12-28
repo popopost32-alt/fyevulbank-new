@@ -242,8 +242,9 @@ final class CarModels {
         m.box(0.2, 1.83, 0.44, 1.2, 1.88, 0.55, F, 0x9a968c);
         m.box(-1.2, 1.83, 0.44, -0.2, 1.88, 0.55, F, 0x9a968c);
         m.box(-0.1, 1.84, -0.2, 0.1, 1.86, 0.1, Mesh.LENS, 0xf0eee0);                         // плафон
-        if (st.cb != -2.2) m.warpRear(-2.2, st.cb, -0.9);                                      // задняя часть салона по длине кабины
+        if (st.cb != -2.2 || st.rearInset != 0) m.warpRear(-2.2, st.cb + st.rearInset, -0.9);                                      // задняя часть салона по длине кабины
         m.squash(0.3, k);                                                                      // пол салона стоит на днище кузова
+        m.clampRear(new Mesh.Frust(st.hood, st.roof, st.cw0, st.cw1, st.cb, 1.0, st.tb, st.tf), 0.05);   // сиденья не торчат из заднего окна
         m.scale(CarStyles.SY, CarStyles.SZ);
         Spec spec = CarStyles.spec(st);
         m.dial(spec.speedAt[0], spec.speedAt[1], spec.speedAt[2], 0.09, -1, 14, 0xffffff);                // спидометр
