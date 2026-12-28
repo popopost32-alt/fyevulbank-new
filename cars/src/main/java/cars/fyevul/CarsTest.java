@@ -458,8 +458,14 @@ public final class CarsTest implements FabricGameTest {
         System.out.println("SMOKE place in wall " + r);
         ctx.assertTrue(r != net.minecraft.util.ActionResult.SUCCESS, "placement into a wall is refused");
         // после отказа «призрака» габарита не остаётся: на том же месте потом ставится нормально, даже если игрок рядом
-        BlockPos spot = o.add(10, 0, 20);
-        for (int x = 4; x <= 16; x++) for (int y = 1; y <= 2; y++) w.setBlockState(o.add(x, y, 20), net.minecraft.block.Blocks.AIR.getDefaultState(), 2);
+        BlockPos spot = o.add(24, 0, 30);
+        for (int y = 1; y <= 2; y++) w.setBlockState(spot.up(y), net.minecraft.block.Blocks.STONE.getDefaultState(), 2);
+        ItemStack stack0 = Parts.car(Models.model("niva"), null, "steel", UUID.randomUUID(), 10);
+        p.setStackInHand(Hand.MAIN_HAND, stack0);
+        var r0 = stack0.getItem().useOnBlock(new ItemUsageContext(p, Hand.MAIN_HAND,
+            new BlockHitResult(Vec3d.ofCenter(spot).add(0, 0.5, 0), Direction.UP, spot.up(2), false)));
+        ctx.assertTrue(r0 != net.minecraft.util.ActionResult.SUCCESS, "placement into a stone is refused");
+        for (int y = 1; y <= 2; y++) w.setBlockState(spot.up(y), net.minecraft.block.Blocks.AIR.getDefaultState(), 2);
         p.setPosition(spot.getX() + 0.5, spot.getY() + 1, spot.getZ() + 2.5);
         ItemStack stack2 = Parts.car(Models.model("niva"), null, "steel", UUID.randomUUID(), 10);
         p.setStackInHand(Hand.MAIN_HAND, stack2);
