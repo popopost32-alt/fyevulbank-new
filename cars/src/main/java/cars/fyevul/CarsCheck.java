@@ -131,7 +131,19 @@ public final class CarsCheck implements ClientModInitializer {
                 look(server, 94, 6, 12, 94, 0, 6);
             });
             if (ticks == tail + 40) shot(client, "asphalt_slab.png");
-            if (ticks == tail + 45) {
+            if (ticks == tail + 45) server.execute(() -> {
+                var p = server.getPlayerManager().getPlayerList().get(0);
+                TrailerEntity tr = Cars.TRAILER_TYPE.create(p.getServerWorld());
+                tr.refreshPositionAndAngles(base.getX() + 60, base.getY() + 1, base.getZ() + 6.5, 0, 0);
+                tr.setup("tent", "steel", 0);
+                System.out.println("SMOKE trailer fits=" + Hulls.fits(tr) + " hulls=" + Hulls.of(tr));
+                p.getServerWorld().spawnEntity(tr);
+                look(server, 52, 4, 14, 60, 1.8, 6.5);
+            });
+            if (ticks == tail + 90) shot(client, "trailer_alone.png");
+            if (ticks == tail + 92) server.execute(() -> look(server, 68, 3, -2, 60, 1.8, 6.5));
+            if (ticks == tail + 125) shot(client, "trailer_alone2.png");
+            if (ticks == tail + 130) {
                 System.out.println("SMOKE check done");
                 client.scheduleStop();
             }
