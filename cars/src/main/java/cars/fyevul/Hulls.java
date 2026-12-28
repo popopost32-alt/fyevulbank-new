@@ -72,7 +72,10 @@ public final class Hulls {
         };
         List<Hull> out = new ArrayList<>(1);
         double half = 5.15;
-        add(out, trailer.getX(), trailer.getZ(), Math.toRadians(trailer.getYaw()), -1.55, 1.55, -half, half, 0, top);
+        double yaw = Math.toRadians(trailer.getYaw());
+        // основной корпус до земли; носовая часть над седлом приподнята, чтобы тягач мог заехать под неё
+        add(out, trailer.getX(), trailer.getZ(), yaw, -1.55, 1.55, -half, 1.6, 0, top);
+        add(out, trailer.getX(), trailer.getZ(), yaw, -1.55, 1.55, 1.6, half, 1.45, top);
         return out;
     }
 

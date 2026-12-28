@@ -44,7 +44,6 @@ final class Game {
         if (wheels < model.wheels()) return 1;
         if (!engine) return 4;
         if (!body) return 2;
-        if (model.truck() && !towed) return 3;
         return 0;
     }
 
@@ -68,7 +67,7 @@ final class Game {
             case 1 -> items.getStack(0).getCount() - wheels;
             case 2 -> items.getStack(1).isEmpty() || body ? 0 : 1;
             case 4 -> items.getStack(3).isEmpty() || engine ? 0 : 1;
-            default -> items.getStack(2).isEmpty() || towed ? 0 : 1;
+            default -> 0;
         };
     }
 
@@ -200,9 +199,6 @@ final class Game {
 
         for (int[] s : spots) Art.wheel(c, s[0], s[1], s[2], 1, s[3] == 1); // контуры мест
         if (!body) Art.body(c, model, Art.bodyX(model), Art.GROUND, 1);
-        if (model.truck() && !towed) Art.trailer(c, trailer, Art.TRAILER_X, Art.GROUND, 1);
-
-        if (towed) Art.trailer(c, trailer, Art.TRAILER_X, Art.GROUND, 0);
         for (int i = 0; i < wheels; i++) if (spots[i][3] == 1) Art.wheel(c, spots[i][0], spots[i][1], spots[i][2], 0, true);
         if (body) Art.body(c, model, Art.bodyX(model), Art.GROUND, 0);
         if (engine) {
@@ -219,8 +215,6 @@ final class Game {
             Art.engine(c, model, Math.round(e[0]), Math.round(e[1]), 2);
         } else if (want == 2) {
             Art.body(c, model, Art.bodyX(model), Art.GROUND, 2);
-        } else if (want == 3) {
-            Art.trailer(c, trailer, Art.TRAILER_X, Art.GROUND, 2);
         }
 
         int px = Math.round(this.px), py = Math.round(this.py); // кран

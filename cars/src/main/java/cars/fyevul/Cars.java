@@ -133,7 +133,7 @@ public final class Cars implements ModInitializer {
                 for (int kind = 0; kind < 2; kind++) entries.add(Parts.engine(kind));
                 for (Models.Model model : Models.MODELS) {
                     UUID id = UUID.nameUUIDFromBytes(("sample-" + model.id()).getBytes());
-                    entries.add(Parts.car(model, model.truck() ? Models.TRAILERS.get(0) : null, "steel", id, model.tank()));
+                    entries.add(Parts.car(model, null, "steel", id, model.tank()));
                     entries.add(Parts.key(model, id));
                 }
             })

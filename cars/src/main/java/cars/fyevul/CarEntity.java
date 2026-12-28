@@ -27,6 +27,7 @@ final class CarEntity extends Entity {
     static final TrackedData<String> MODEL = DataTracker.registerData(CarEntity.class, TrackedDataHandlerRegistry.STRING);
     static final TrackedData<String> TRAILER = DataTracker.registerData(CarEntity.class, TrackedDataHandlerRegistry.STRING);
     static final TrackedData<String> MAT = DataTracker.registerData(CarEntity.class, TrackedDataHandlerRegistry.STRING);
+    static final TrackedData<String> TRAILER_MAT = DataTracker.registerData(CarEntity.class, TrackedDataHandlerRegistry.STRING);
     static final TrackedData<Float> FUEL = DataTracker.registerData(CarEntity.class, TrackedDataHandlerRegistry.FLOAT);
     static final TrackedData<Float> TRAILER_YAW = DataTracker.registerData(CarEntity.class, TrackedDataHandlerRegistry.FLOAT);
     static final TrackedData<Float> SPEED = DataTracker.registerData(CarEntity.class, TrackedDataHandlerRegistry.FLOAT);
@@ -34,7 +35,7 @@ final class CarEntity extends Entity {
 
     static final int ENGINE = 1, HEAD = 2, WIPERS = 4, LEFT = 8, RIGHT = 16;
     /** Команды с клавиш. */
-    static final int CMD_ENGINE = 0, CMD_HEAD = 1, CMD_WIPERS = 2, CMD_LEFT = 3, CMD_RIGHT = 4, CMD_HAZARD = 5;
+    static final int CMD_ENGINE = 0, CMD_HEAD = 1, CMD_WIPERS = 2, CMD_LEFT = 3, CMD_RIGHT = 4, CMD_HAZARD = 5, CMD_COUPLE = 6;
 
     final CarPhysics.State st = new CarPhysics.State();
     UUID carId = UUID.randomUUID();
@@ -66,6 +67,7 @@ final class CarEntity extends Entity {
         builder.add(MODEL, "zhiguli9");
         builder.add(TRAILER, "");
         builder.add(MAT, "steel");
+        builder.add(TRAILER_MAT, "steel");
         builder.add(FUEL, 0f);
         builder.add(TRAILER_YAW, 0f);
         builder.add(SPEED, 0f);
@@ -77,6 +79,8 @@ final class CarEntity extends Entity {
     String trailerId() { return dataTracker.get(TRAILER); }
 
     String material() { return dataTracker.get(MAT); }
+
+    String trailerMaterial() { return dataTracker.get(TRAILER_MAT); }
 
     float fuel() { return dataTracker.get(FUEL); }
 
@@ -96,6 +100,7 @@ final class CarEntity extends Entity {
         dataTracker.set(MODEL, model.id());
         dataTracker.set(TRAILER, trailer);
         dataTracker.set(MAT, material);
+        dataTracker.set(TRAILER_MAT, material);
         dataTracker.set(FUEL, fuel);
         carId = id;
         setYaw(yaw);
@@ -191,6 +196,81 @@ final class CarEntity extends Entity {
         return moved;
     }
 
+    // ---- сцепка ----
+
+    /** Седло тягача в мире. */
+    private Vec3d saddle() {
+        double yaw = Math.toRadians(getYaw());
+        return new Vec3d(getX() - Math.sin(yaw) * CarModels.KINGPIN, getY(), getZ() + Math.cos(yaw) * CarModels.KINGPIN);
+    }
+
+    /** Отдельный прицеп, шкворень которого сейчас над седлом: можно цеплять. Только для тягача без прицепа. */
+    TrailerEntity couplable() {
+        if (!model().truck() || !trailerId().isEmpty() || Math.abs(st.speed) > 0.12) return null;
+        Vec3d saddle = saddle();
+        TrailerEntity best = null;
+        double bestDist = 1.0;
+        for (Entity other : Hulls.ALL) {
+            if (!(other instanceof TrailerEntity t) || !Hulls.live(t) || t.getWorld() != getWorld()) continue;
+            Vec3d pin = t.kingpin();
+            double dist = Math.hypot(pin.x - saddle.x, pin.z - saddle.z);
+            if (dist < bestDist && Math.abs(pin.y - saddle.y) < 1.0
+                && Math.abs(CarPhysics.wrap(t.getYaw() - getYaw())) < 35) {
+                best = t;
+                bestDist = dist;
+            }
+        }
+        return best;
+    }
+
+    /** Прицеп стоит на седле и тягач почти остановился. */
+    boolean uncouplable() {
+        return model().truck() && !trailerId().isEmpty() && Math.abs(st.speed) < 0.05
+            && Math.abs(CarPhysics.wrap(st.yaw - st.trailerYaw)) < 25;
+    }
+
+    private void couple(PlayerEntity player) {
+        TrailerEntity trailer = couplable();
+        if (trailer == null) {
+            say(player, "§eПодъедьте задним ходом так, чтобы шкворень прицепа оказался над седлом");
+            return;
+        }
+        dataTracker.set(TRAILER, trailer.kind());
+        dataTracker.set(TRAILER_MAT, trailer.material());
+        setTrailerYaw(trailer.getYaw());
+        trailer.discard();
+        playSound(SoundEvents.BLOCK_ANVIL_PLACE, 0.6f, 0.7f);
+        say(player, "Прицеп прицеплен");
+    }
+
+    private void uncouple(PlayerEntity player) {
+        if (!uncouplable()) {
+            say(player, "§eОстановитесь и выровняйте прицеп, чтобы отцепить");
+            return;
+        }
+        TrailerEntity trailer = Cars.TRAILER_TYPE.create(getWorld());
+        if (trailer == null) return;
+        Vec3d saddle = saddle();
+        double ty = Math.toRadians(st.trailerYaw);
+        double cx = saddle.x + Math.sin(ty) * TrailerEntity.OFFSET, cz = saddle.z - Math.cos(ty) * TrailerEntity.OFFSET;
+        trailer.refreshPositionAndAngles(cx, getY(), cz, st.trailerYaw, 0);
+        trailer.setup(trailerId(), trailerMaterial(), st.trailerYaw);
+        getWorld().spawnEntity(trailer);
+        dataTracker.set(TRAILER, "");
+        playSound(SoundEvents.BLOCK_ANVIL_PLACE, 0.6f, 0.5f);
+        say(player, "Прицеп отцеплен");
+    }
+
+    /** Переключение передачи в механике (вызывает клиент водителя). */
+    void shiftGear(int delta) {
+        Perf.Drive drive = Perf.of(model());
+        Perf.State box = st.box;
+        int next = Math.max(-1, Math.min(drive.gears, box.gear + delta));
+        if (next == box.gear) return;
+        box.gear = next;
+        box.shift = next >= 1 ? Perf.SHIFT_MANUAL : 0;
+    }
+
     private static void say(PlayerEntity player, String text) { player.sendMessage(Text.literal(text), true); }
 
     void command(PlayerEntity player, int cmd) {
@@ -210,6 +290,10 @@ final class CarEntity extends Entity {
                     playSound(SoundEvents.BLOCK_PISTON_EXTEND, 0.8f, 0.6f);
                     say(player, "Двигатель заведён");
                 }
+            }
+            case CMD_COUPLE -> {
+                if (!trailerId().isEmpty()) uncouple(player);
+                else couple(player);
             }
             case CMD_HEAD -> setBit(HEAD, !flag(HEAD));
             case CMD_WIPERS -> setBit(WIPERS, !flag(WIPERS));
@@ -319,7 +403,8 @@ final class CarEntity extends Entity {
         float oldYaw = getYaw(), oldTrailer = st.trailerYaw;
         double ox = getX(), oy = getY(), oz = getZ();
         st.yaw = oldYaw;
-        CarPhysics.step(st, forward, side, engineOn(), model.top(), model.truck());
+        CarPhysics.step(st, Perf.of(model), forward, side, engineOn(), getWorld().isClient && Gearbox.manual,
+            !trailerId().isEmpty(), model.truck());
         float newYaw = st.yaw, newTrailer = st.trailerYaw;
         double yawRad = Math.toRadians(newYaw);
         double dx = -Math.sin(yawRad) * st.speed, dz = Math.cos(yawRad) * st.speed;
@@ -450,6 +535,7 @@ final class CarEntity extends Entity {
         if (nbt.contains("model")) dataTracker.set(MODEL, nbt.getString("model"));
         dataTracker.set(TRAILER, nbt.getString("trailer"));
         dataTracker.set(MAT, nbt.contains("mat") ? nbt.getString("mat") : "steel");
+        dataTracker.set(TRAILER_MAT, nbt.contains("tmat") ? nbt.getString("tmat") : material());
         dataTracker.set(FUEL, nbt.getFloat("fuel"));
         if (nbt.containsUuid("car")) carId = nbt.getUuid("car");
         float ty = nbt.contains("ty") ? nbt.getFloat("ty") : getYaw();
@@ -461,6 +547,7 @@ final class CarEntity extends Entity {
         nbt.putString("model", dataTracker.get(MODEL));
         nbt.putString("trailer", trailerId());
         nbt.putString("mat", material());
+        nbt.putString("tmat", trailerMaterial());
         nbt.putFloat("fuel", fuel());
         nbt.putUuid("car", carId);
         nbt.putFloat("ty", st.trailerYaw);
