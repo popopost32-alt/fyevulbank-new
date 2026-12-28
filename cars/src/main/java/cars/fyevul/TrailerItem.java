@@ -38,6 +38,7 @@ final class TrailerItem extends Parts.Part {
         trailer.setup(kind, data.contains("mat") ? data.getString("mat") : "steel", yaw);
         if (!world.isSpaceEmpty(trailer) || !Hulls.fits(trailer)) {
             if (player != null) player.sendMessage(Text.literal("§eЗдесь мало места для прицепа"), true);
+            trailer.discard();
             return ActionResult.FAIL;
         }
         world.spawnEntity(trailer);
