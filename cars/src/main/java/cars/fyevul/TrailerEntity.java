@@ -51,6 +51,12 @@ final class TrailerEntity extends Entity {
         prevYaw = yaw;
     }
 
+    /** Где у прицепа шкворень (точка, которой он садится на седло). */
+    Vec3d kingpin() {
+        double yaw = Math.toRadians(getYaw());
+        return new Vec3d(getX() - Math.sin(yaw) * OFFSET, getY(), getZ() + Math.cos(yaw) * OFFSET);
+    }
+
     @Override public float getTargetingMargin() { return 4.0f; }
 
     @Override public boolean canHit() { return !isRemoved(); }

@@ -1,10 +1,9 @@
 package cars.fyevul;
 
-/** Простая физика езды без классов Minecraft: скорость, поворот и излом прицепа. */
+/** Физика езды без классов Minecraft: коробка передач, разгон, торможение, руль и излом прицепа. */
 final class CarPhysics {
     private CarPhysics() {}
 
-    static final double ACCEL = 0.02, BRAKE = 0.05, FRICTION = 0.01, REVERSE = 0.35;
     /** Расстояние от оси тягача до оси прицепа, блоков. */
     static final double HITCH = 7.5;
     static final double MAX_FOLD = 80;
@@ -12,23 +11,74 @@ final class CarPhysics {
     static final class State {
         double speed;
         float yaw, trailerYaw;
+        final Perf.State box = new Perf.State();
+        int gear() { return box.gear; }
     }
 
-    /** Один тик. forward: +1 газ, −1 тормоз/назад. side: +1 влево (клавиша A). */
-    static void step(State s, float forward, float side, boolean engine, double top, boolean truck) {
-        double speed = s.speed;
-        if (engine && forward > 0) {
-            speed = speed < 0 ? Math.min(0, speed + BRAKE) : Math.min(top, speed + ACCEL * (1 - 0.6 * speed / top));
-        } else if (engine && forward < 0) {
-            speed = speed > 0 ? Math.max(0, speed - BRAKE) : Math.max(-top * REVERSE, speed - ACCEL);
-        } else if (forward < 0) { // двигатель заглушен: тормоз всё равно работает
-            speed = speed > 0 ? Math.max(0, speed - BRAKE) : Math.min(0, speed + BRAKE);
+    /**
+     * Один тик. forward: +1 газ, −1 тормоз (в автомате — и задний ход). side: +1 влево (клавиша A).
+     * manual — ручная коробка: передачу выбирает игрок, S только тормозит.
+     */
+    static void step(State s, Perf.Drive d, float forward, float side, boolean engine, boolean manual, boolean towing, boolean truck) {
+        Perf.State b = s.box;
+        double v = s.speed;
+        boolean throttle = false, braking = false;
+        if (!manual) {
+            if (forward > 0) {
+                if (v < -0.02) braking = true;
+                else {
+                    throttle = engine;
+                    if (b.gear < 1) {
+                        b.gear = 1;
+                        b.shift = Perf.SHIFT_AUTO;
+                    }
+                }
+            } else if (forward < 0) {
+                if (v > 0.02) braking = true;
+                else {
+                    throttle = engine;
+                    if (b.gear != -1) {
+                        b.gear = -1;
+                        b.shift = Perf.SHIFT_AUTO;
+                    }
+                }
+            }
+            if (engine && b.gear >= 1) d.autoShift(b, Math.max(0, v));
         } else {
-            speed = speed > 0 ? Math.max(0, speed - FRICTION) : Math.min(0, speed + FRICTION);
+            throttle = engine && forward > 0;
+            braking = forward < 0;
         }
-        s.speed = speed;
-        double grip = Math.min(1, Math.abs(speed) / 0.25) * (1 - 0.45 * Math.abs(speed) / top);
-        s.yaw -= (float) (Math.signum(speed) * side * 3.2 * grip);
+        if (b.shift > 0) b.shift--;
+
+        double load = towing ? 0.8 : 1.0;
+        if (braking) {
+            v = v > 0 ? Math.max(0, v - d.brake) : Math.min(0, v + d.brake);
+        } else if (engine && throttle && b.shift == 0 && b.gear >= 1) {
+            double vm = d.vmax[b.gear];
+            if (v > vm) v = Math.max(vm, v - Math.min(0.03, 0.01 + (v - vm) * 0.1));   // двигатель тормозит перегазовку
+            else v += d.thrust(b.gear, Math.max(0, v)) * load;
+            v -= d.rolling(v, true) * (v > 0 ? 1 : 0);
+        } else if (engine && throttle && b.shift == 0 && b.gear == -1) {
+            double vr = d.reverse;
+            double a = d.pull * 0.8 * Math.max(0, 1 - (-v) / vr);
+            v -= a * load;
+            if (v > 0) v = Math.max(0, v - d.rolling(v, false));
+        } else {
+            // выбег: качение и воздух, на передаче с работающим двигателем ещё и торможение им
+            double decel = d.rolling(v, false) + (engine && b.gear != 0 && !throttle ? 0.0025 : 0);
+            if (b.gear >= 1 && engine && v > d.vmax[b.gear]) decel += Math.min(0.03, (v - d.vmax[b.gear]) * 0.1);
+            v = v > 0 ? Math.max(0, v - decel) : Math.min(0, v + decel);
+        }
+        if (Math.abs(v) < 0.0004 && !throttle) v = 0;
+        s.speed = v;
+        b.rpm = b.gear >= 1 ? Math.min(1.2, Math.max(0, v) / d.vmax[b.gear]) : b.gear == -1 ? Math.min(1, -v / d.reverse) : 0;
+
+        // руль: плавно, и чем быстрее едем, тем меньше угол поворота
+        b.steer += (side - b.steer) * (side == 0 ? 0.35 : 0.2);
+        double speed = Math.abs(v);
+        double limit = speed < 1e-4 ? d.rate : Math.min(d.rate, Math.toDegrees(d.grip / speed));
+        double grip = Math.min(1, speed / 0.1);
+        s.yaw -= (float) (Math.signum(v) * b.steer * limit * grip);
         if (truck) trailer(s);
     }
 

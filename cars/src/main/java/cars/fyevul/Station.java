@@ -174,9 +174,7 @@ final class Station {
             || Parts.data(wheels).getInt("size") != model.size()) return false;
         if (!engine.isOf(Cars.ENGINE) || Parts.data(engine).getInt("kind") != model.engine()) return false;
         if (!body.isOf(Cars.BODY) || !Parts.data(body).getString("model").equals(model.id())) return false;
-        if (!model.truck()) return true;
-        Models.Trailer type = Models.TRAILERS.get(Math.max(0, Math.min(trailerIndex, Models.TRAILERS.size() - 1)));
-        return trailer.isOf(Cars.TRAILER) && Parts.data(trailer).getString("type").equals(type.id());
+        return true; // прицеп к тягачу цепляется отдельно, в сборке он не нужен
     }
 
     static final class Entity extends BlockEntity implements NamedScreenHandlerFactory {
@@ -262,14 +260,12 @@ final class Station {
         boolean finish(PlayerEntity player) {
             if (!kind().assembly() || !ready(items, choice, trailer)) return false;
             Models.Model model = Models.MODELS.get(Math.min(choice, Models.MODELS.size() - 1));
-            Models.Trailer type = model.truck() ? Models.TRAILERS.get(Math.min(trailer, Models.TRAILERS.size() - 1)) : null;
             UUID id = UUID.randomUUID();
-            ItemStack car = Parts.car(model, type, Parts.data(items.getStack(1)).getString("mat"), id, 0);
+            ItemStack car = Parts.car(model, null, Parts.data(items.getStack(1)).getString("mat"), id, 0);
             ItemStack key = Parts.key(model, id);
             items.getStack(0).decrement(model.wheels());
             items.setStack(1, ItemStack.EMPTY);
             items.setStack(3, ItemStack.EMPTY);
-            if (model.truck()) items.setStack(2, ItemStack.EMPTY);
             if (items.getStack(4).isEmpty()) {
                 items.setStack(4, car);
             } else {
@@ -331,7 +327,7 @@ final class Station {
             if (kind.assembly()) {
                 addSlot(new Part(items, 0, 6, 100, stack -> stack.isOf(Cars.WHEEL)));
                 addSlot(new Part(items, 1, 58, 100, stack -> stack.isOf(Cars.BODY)));
-                addSlot(new Part(items, 2, 84, 100, stack -> stack.isOf(Cars.TRAILER)));
+                addSlot(new Part(items, 2, 84, 100, stack -> false));
                 addSlot(new Part(items, 3, 32, 100, stack -> stack.isOf(Cars.ENGINE)));
                 addSlot(new Part(items, 4, 152, 100, stack -> false));
             } else if (kind == Kind.ENGINE) {
@@ -367,14 +363,16 @@ final class Station {
 
             @Override public boolean canInsert(ItemStack stack) { return fits.test(stack); }
 
-            @Override public boolean isEnabled() { return !hidden && !(kind == Kind.BODY && inventory == items && slotNo == 1); }
+            @Override public boolean isEnabled() {
+                return !hidden && !(kind == Kind.BODY && inventory == items && slotNo == 1)
+                    && !(kind.assembly() && inventory == items && slotNo == 2);
+            }
         }
 
         /** В какой слот цеха идёт предмет, или -1. */
         private int target(ItemStack stack) {
             if (kind.assembly()) {
-                return stack.isOf(Cars.WHEEL) ? 0 : stack.isOf(Cars.BODY) ? 1 : stack.isOf(Cars.TRAILER) ? 2
-                    : stack.isOf(Cars.ENGINE) ? 3 : -1;
+                return stack.isOf(Cars.WHEEL) ? 0 : stack.isOf(Cars.BODY) ? 1 : stack.isOf(Cars.ENGINE) ? 3 : -1;
             }
             if (Parts.isSheet(stack)) return 0;
             return switch (kind) {

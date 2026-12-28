@@ -60,11 +60,6 @@ final class StationScreen extends HandledScreen<Station.Menu> {
             }
         }
         if (kind.assembly()) {
-            for (int j = 0; j < Models.TRAILERS.size(); j++) {
-                int id = Station.TRAILER_BUTTON + j, index = j;
-                addDrawableChild(new Flat(x + 8 + j % 2 * 81, y + 52 + j / 2 * 16, 79, 14, Models.TRAILERS.get(j).title(),
-                    () -> click(id), () -> truck(), () -> handler.data.get(2) == index));
-            }
             addDrawableChild(new Flat(x + 104, y + 100, 44, 16, "Сборка", this::startGame,
                 () -> Station.ready(handler.items, handler.data.get(1), handler.data.get(2)), () -> false));
         }
@@ -77,9 +72,7 @@ final class StationScreen extends HandledScreen<Station.Menu> {
     void startGame() {
         if (!Station.ready(handler.items, handler.data.get(1), handler.data.get(2))) return;
         Models.Model model = Models.MODELS.get(Math.min(handler.data.get(1), Models.MODELS.size() - 1));
-        Models.Trailer trailer = model.truck()
-            ? Models.TRAILERS.get(Math.min(handler.data.get(2), Models.TRAILERS.size() - 1)) : null;
-        play = new Game(this, handler.items, model, trailer);
+        play = new Game(this, handler.items, model, null);
         clearAndInit();
     }
 
@@ -156,7 +149,6 @@ final class StationScreen extends HandledScreen<Station.Menu> {
             line(c, "Шины", 6, 118, GREY);
             line(c, "Мотор", 32, 118, GREY);
             line(c, "Кузов", 58, 118, GREY);
-            line(c, "Прицеп", 84, 118, GREY);
             line(c, "Итог", 152, 118, GREY);
             Models.Model model = Models.MODELS.get(Math.min(handler.data.get(1), Models.MODELS.size() - 1));
             ItemStack wheels = handler.items.getStack(0), body = handler.items.getStack(1),
@@ -168,10 +160,6 @@ final class StationScreen extends HandledScreen<Station.Menu> {
             String need = (wheelsOk ? "§a" : "§e") + "Шины " + (wheels.isOf(Cars.WHEEL) ? wheels.getCount() : 0) + "/"
                 + model.wheels() + " §7· " + (engineOk ? "§a" : "§e") + "Мотор §7· "
                 + (bodyOk ? "§a" : "§e") + (model.truck() ? "Кабина" : "Кузов");
-            if (model.truck()) {
-                boolean ok = Station.ready(handler.items, handler.data.get(1), handler.data.get(2));
-                need += " §7· " + (ok ? "§a" : "§e") + "Прицеп";
-            }
             line(c, need, 8, 87, WHITE);
         } else if (kind == Station.Kind.ENGINE) {
             Models.Variant v = Models.variants(kind).get(Math.min(handler.data.get(1), 1));

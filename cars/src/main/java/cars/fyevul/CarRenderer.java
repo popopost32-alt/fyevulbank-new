@@ -230,7 +230,7 @@ final class CarRenderer extends EntityRenderer<CarEntity> {
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-steer * 90));
         solid.add(CarModels.cached("steer" + truck, () -> CarModels.steering(truck ? 0.3 : 0.2)), matrices, light, 1f);
         matrices.pop();
-        double top = car.model().top();
+        double top = Perf.of(car.model()).top;
         double ratio = Math.min(1.0, Math.abs(car.visSpeed) / top);
         double fuel = Math.min(1.0, car.fuel() / (double) car.model().tank());
         Mesh needle = CarModels.cached("needle" + truck, () -> CarModels.needle(truck ? 0.1 : 0.08));
@@ -250,12 +250,13 @@ final class CarRenderer extends EntityRenderer<CarEntity> {
                          int light, boolean head, boolean brake, boolean left, boolean right, String mat, float spin) {
         if (car.trailerId().isEmpty()) return;
         Models.Trailer type = Models.trailer(car.trailerId());
+        String tmat = car.trailerMaterial();
         float trailerYaw = MathHelper.lerp(tickDelta, car.prevVisTrailer, car.visTrailer);
         matrices.push();
         matrices.translate(0, 0, CarModels.KINGPIN);
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw - trailerYaw));
         solid.add(CarModels.cached("tframe", CarModels::trailerFrame), matrices, light, 1f);
-        solid.add(CarModels.cached("tbody" + type.id() + mat, () -> CarModels.trailerBody(type, mat)), matrices, light, 1f);
+        solid.add(CarModels.cached("tbody" + type.id() + tmat, () -> CarModels.trailerBody(type, tmat)), matrices, light, 1f);
         solid.add(CarModels.cached("ttail", CarModels::trailerTail), matrices, head || brake ? FULL : light, brake ? 1f : head ? 0.7f : 0.45f);
         solid.add(CarModels.cached("tsigL", () -> CarModels.trailerSignal(true)), matrices, left ? FULL : light, left ? 1f : 0.45f);
         solid.add(CarModels.cached("tsigR", () -> CarModels.trailerSignal(false)), matrices, right ? FULL : light, right ? 1f : 0.45f);

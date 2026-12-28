@@ -59,5 +59,9 @@
  "item.fyevulcars.key_scaniar": "Ключ: Scandia R 400",
  "item.fyevulcars.key_actros": "Ключ: Dienstfahrzeug Lastwagen",
  "item.fyevulcars.key_mantgx": "Ключ: MEN TGZ",
- "entity.fyevulcars.trailer": "Прицеп"
+ "entity.fyevulcars.trailer": "Прицеп",
+ "key.fyevulcars.couple": "Прицепить / отцепить",
+ "key.fyevulcars.gear_up": "Передача +1",
+ "key.fyevulcars.gear_down": "Передача −1",
+ "key.fyevulcars.gearbox": "Автомат / механика"
 }
