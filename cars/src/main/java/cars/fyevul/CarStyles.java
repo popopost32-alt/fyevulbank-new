@@ -25,7 +25,7 @@ final class CarStyles {
 
     static final class Style {
         double hood = 1.0, nose = 1.0, tail = 1.0, roof = 1.92, tf = 0.4, tb = -1.55, cb = -2.2, cw0 = 1.42, cw1 = 1.22,
-            hw = 1.5, zf = 2.35, zr = -2.35, radius = 0.4, bedTop = 0;
+            hw = 1.5, zf = 2.35, zr = -2.35, radius = 0.4, bedTop = 0, wf = 1.6, wr = -1.6;
         double[][] side = W_HATCH, front = FRONT, back = BACK;
         int grille = G_PLAIN, lights = L_RECT, tails = 0, exhaust = 0, stripe = 0;
         boolean spoiler = true, lip, chrome = true, rails, bed, twoDoor, wing, intakes, fast, spare, rolls;
@@ -128,8 +128,9 @@ final class CarStyles {
         add("granta", sedan(), s -> { s.grille = G_LADA; s.roof = 1.88; });
         add("priora", sedan(), s -> { s.grille = G_LADA; s.roof = 1.9; s.cb = -1.7; s.tb = -1.2; });
         add("priorahatch", hatch(), s -> { s.grille = G_LADA; s.roof = 1.9; s.tf = 0.42; s.cb = -2.15; });
-        add("phantom", sedan(), s -> { s.grille = G_ROLLS; s.rolls = true; s.hood = 1.12; s.nose = 1.12; s.tail = 1.12; s.hw = 1.55; s.zf = 2.5; s.zr = -2.5;
-            s.roof = 2.0; s.tf = 0.4; s.tb = -1.2; s.cb = -1.85; s.cw0 = 1.46; s.cw1 = 1.34; s.radius = 0.44; s.lip = false; s.chrome = true; s.tails = 0;
+        add("phantom", sedan(), s -> { s.grille = G_ROLLS; s.rolls = true; s.hood = 1.12; s.nose = 1.16; s.tail = 1.14; s.hw = 1.55;
+            s.zf = 3.45; s.zr = -3.0; s.wf = 2.1; s.wr = -1.8;      // вытянутый кузов: длинный капот и длинная колёсная база
+            s.roof = 2.0; s.tf = 0.4; s.tb = -1.25; s.cb = -1.95; s.cw0 = 1.46; s.cw1 = 1.34; s.radius = 0.44; s.lip = false; s.chrome = true; s.tails = 0;
             s.lights = L_SQUARE; s.exhaust = 1; });
         add("fiat500", city(), s -> { s.grille = G_FIAT; s.lights = L_ROUND; });
         add("tipo", sedan(), s -> { s.grille = G_FIAT; s.roof = 1.88; s.tails = 1; });
@@ -171,7 +172,8 @@ final class CarStyles {
             m.box(-iw, ty - 0.01, zr + 0.1, iw, ty + 0.01, cb - 0.12, Mesh.DARK, 0x606060);      // пол кузова
         }
         // боковины: по участкам, над арками колёс ниже
-        double[] marks = {zr, -2.1, cb, -1.1, cf, 1.1, 2.1, zf};
+        double ah = st.radius * SY / SZ + 0.08;
+        double[] marks = {zr, st.wr - ah, cb, st.wr + ah, cf, st.wf - ah, st.wf + ah, zf};
         java.util.TreeSet<Double> cuts = new java.util.TreeSet<>();
         for (double z : marks) if (z >= zr && z <= zf) cuts.add(z);
         Double[] zs = cuts.toArray(new Double[0]);
@@ -181,13 +183,13 @@ final class CarStyles {
                 double z0 = zs[i], z1 = zs[i + 1];
                 if (z1 - z0 < 0.01) continue;
                 double mid = (z0 + z1) / 2;
-                boolean arch = mid > -2.1 && mid < -1.1 || mid > 1.1 && mid < 2.1;
+                boolean arch = mid > st.wr - ah && mid < st.wr + ah || mid > st.wf - ah && mid < st.wf + ah;
                 double yb = arch ? ya : 0.35;
                 double t0 = Math.max(topAt(st, z0 + 1e-6), yb + 0.02), t1 = Math.max(topAt(st, z1 - 1e-6), yb + 0.02);
                 slab(m, P, paint, a, b, z0, z1, yb, t0, yb, t1);
             }
             double mid = (cf + cb) / 2;
-            m.box(s * iw, 0.3, -1.1, s * (hw + 0.03), 0.45, 1.1, Mesh.PLASTIC, CarModels.BLACKISH);   // пороги
+            m.box(s * iw, 0.3, st.wr + ah, s * (hw + 0.03), 0.45, st.wf - ah, Mesh.PLASTIC, CarModels.BLACKISH);   // пороги
             m.box(s * hw, 0.4, cf - 0.01, s * (hw + 0.015), hy, cf + 0.01, Mesh.DARK, 0x303030);      // щели дверей
             if (!st.twoDoor) m.box(s * hw, 0.4, mid - 0.01, s * (hw + 0.015), hy, mid + 0.01, Mesh.DARK, 0x303030);
             m.box(s * hw, hy - 0.13, cf - 0.8, s * (hw + 0.04), hy - 0.07, cf - 0.5, Mesh.CHROME, 0xd0d0d0);   // ручки
@@ -206,6 +208,13 @@ final class CarStyles {
         // капот и крышка багажника
         slab(m, P, paint, -hw, hw, cf, zf, hy, hy + 0.1, ny, ny + 0.1);
         slab(m, P, paint, -hw, hw, zr, cb, st.bed ? ty : ty, ty + 0.06, st.bed ? ty : hy, (st.bed ? ty : hy) + 0.06);
+        if (st.rolls) {
+            slab(m, P, paint, -0.32, 0.32, cf, zf - 0.05, hy + 0.1, hy + 0.15, ny + 0.1, ny + 0.15);          // продольный гребень капота
+            for (int s : new int[] {-1, 1}) {
+                m.box(s * (hw - 0.01), hy - 0.28, st.wf + ah + 0.15, s * (hw + 0.03), hy - 0.2, st.wf + ah + 0.75, Mesh.CHROME, 0xe0e0e0); // жабры на крыле
+                m.box(s * (hw - 0.01), hy - 0.18, st.wf + ah + 0.15, s * (hw + 0.03), hy - 0.1, st.wf + ah + 0.75, Mesh.CHROME, 0xe0e0e0);
+            }
+        }
         if (st.fast) {
             // обтекаемая «спинка» за кабиной: от крыши до кормы
             slab(m, P, paint, -hw + 0.05, hw - 0.05, zr, st.tb, 0.35, ty + 0.06, 0.35, st.roof);
@@ -435,7 +444,7 @@ final class CarStyles {
         double dashFace = 0.62 * SZ;
         double column = Math.max(0.2, (dashFace - wheelZ) / Math.cos(Math.toRadians(22)) + 0.04);
         double r = st.radius * SY;
-        return new CarModels.Spec(new double[][] {{1.35, 1.6 * SZ}, {-1.35, 1.6 * SZ}, {1.35, -1.6 * SZ}, {-1.35, -1.6 * SZ}}, r, 0.3,
+        return new CarModels.Spec(new double[][] {{1.35, st.wf * SZ}, {-1.35, st.wf * SZ}, {1.35, st.wr * SZ}, {-1.35, st.wr * SZ}}, r, 0.3,
             new double[] {0.6, wheelY, wheelZ}, new double[] {0.8, dial, dashFace - 0.001},
             new double[] {0.45, dial, dashFace - 0.001},
             new double[][] {{0.72, (st.hood + 0.07) * SY, 0.95 * SZ}, {-0.12, (st.hood + 0.07) * SY, 0.95 * SZ}}, 0.95, 22, tilt,
