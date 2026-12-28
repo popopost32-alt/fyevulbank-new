@@ -179,6 +179,41 @@ final class CarRenderer extends EntityRenderer<CarEntity> {
         solid.flush(consumers);
     }
 
+    /** Прицеп, стоящий отдельно: та же модель, что и за тягачом, только без движения. */
+    static final class Standalone extends EntityRenderer<TrailerEntity> {
+        Standalone(EntityRendererFactory.Context context) { super(context); }
+
+        @Override public Identifier getTexture(TrailerEntity entity) { return FLAT; }
+
+        @Override public boolean shouldRender(TrailerEntity entity, Frustum frustum, double x, double y, double z) {
+            return true;
+        }
+
+        @Override public void render(TrailerEntity entity, float yaw, float tickDelta, MatrixStack matrices,
+                                     VertexConsumerProvider consumers, int light) {
+            Models.Trailer type = Models.trailer(entity.kind());
+            String mat = entity.material();
+            Batch solid = new Batch(false);
+            matrices.push();
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-yaw));
+            matrices.translate(0, 0, TrailerEntity.OFFSET);
+            solid.add(CarModels.cached("tframe", CarModels::trailerFrame), matrices, light, 1f);
+            solid.add(CarModels.cached("tbody" + type.id() + mat, () -> CarModels.trailerBody(type, mat)), matrices, light, 1f);
+            solid.add(CarModels.cached("ttail", CarModels::trailerTail), matrices, light, 0.45f);
+            solid.add(CarModels.cached("tsigL", () -> CarModels.trailerSignal(true)), matrices, light, 0.45f);
+            solid.add(CarModels.cached("tsigR", () -> CarModels.trailerSignal(false)), matrices, light, 0.45f);
+            Mesh wheel = CarModels.cached("twheel", () -> CarModels.wheel(CarModels.TRAILER_RADIUS, CarModels.TRAILER_WIDTH));
+            for (double[] w : CarModels.TRAILER_WHEELS) {
+                matrices.push();
+                matrices.translate(w[0], CarModels.TRAILER_RADIUS, w[1]);
+                solid.add(wheel, matrices, light, 1f);
+                matrices.pop();
+            }
+            matrices.pop();
+            solid.flush(consumers);
+        }
+    }
+
     private void interior(CarEntity car, CarModels.Spec spec, MatrixStack matrices, Batch solid, int light,
                           float steer) {
         boolean truck = car.model().truck();

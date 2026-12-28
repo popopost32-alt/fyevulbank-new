@@ -63,8 +63,27 @@ public final class Hulls {
         return of(car.model(), car.trailerId(), car.getX(), car.getZ(), car.getYaw(), car.st.trailerYaw);
     }
 
+    /** Габарит прицепа, стоящего отдельно: одна коробка вокруг центра сущности. */
+    static List<Hull> of(TrailerEntity trailer) {
+        double top = switch (trailer.kind()) {
+            case "timber" -> 4.75;
+            case "bulk" -> 4.95;
+            default -> 5.05;
+        };
+        List<Hull> out = new ArrayList<>(1);
+        double half = 5.15;
+        add(out, trailer.getX(), trailer.getZ(), Math.toRadians(trailer.getYaw()), -1.55, 1.55, -half, half, 0, top);
+        return out;
+    }
+
+    static List<Hull> of(Entity e) {
+        if (e instanceof CarEntity car) return of(car);
+        if (e instanceof TrailerEntity trailer) return of(trailer);
+        return List.of();
+    }
+
     /** Живые машины мира (обеих сторон). */
-    static final java.util.Set<CarEntity> ALL = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    static final java.util.Set<Entity> ALL = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     // ------------------------------------------------------------------ геометрия
 
@@ -116,12 +135,12 @@ public final class Hulls {
         final List<Double> otherY = new ArrayList<>();
         final List<Box> living = new ArrayList<>();
 
-        static Scene around(CarEntity car, Box region) {
+        static Scene around(Entity car, Box region) {
             Scene s = new Scene();
             World world = car.getWorld();
             Box wide = region.expand(0.3, 0, 0.3).withMinY(region.minY - 2.5).withMaxY(region.maxY + 0.1);
             for (VoxelShape shape : world.getBlockCollisions(car, wide)) s.blocks.addAll(shape.getBoundingBoxes());
-            for (CarEntity other : ALL) {
+            for (Entity other : ALL) {
                 if (other == car || other.isRemoved() || other.getWorld() != world) continue;
                 if (other.squaredDistanceTo(car) > 60 * 60) continue;
                 for (Hull h : of(other)) {
@@ -166,7 +185,7 @@ public final class Hulls {
     }
 
     /** Помещается ли машина в этой позе (для установки на землю). */
-    static boolean fits(CarEntity car) {
+    static boolean fits(Entity car) {
         List<Hull> mine = of(car);
         Scene scene = Scene.around(car, area(mine, car.getY()));
         return scene.free(mine, car.getY());
@@ -176,11 +195,11 @@ public final class Hulls {
 
     /** Обрезает движение существа по твёрдым габаритам машин рядом; res — уже учтённое обычными блоками движение. */
     public static Vec3d clip(Entity e, Vec3d res) {
-        if (ALL.isEmpty() || e instanceof CarEntity || e.isSpectator() || e.hasVehicle()) return res;
+        if (ALL.isEmpty() || e instanceof CarEntity || e instanceof TrailerEntity || e.isSpectator() || e.hasVehicle()) return res;
         Box box = e.getBoundingBox();
         Box reach = box.stretch(res).expand(0.5);
         double hxE = (box.maxX - box.minX) / 2, hzE = (box.maxZ - box.minZ) / 2;
-        for (CarEntity car : ALL) {
+        for (Entity car : ALL) {
             if (car.isRemoved() || car.getWorld() != e.getWorld()) continue;
             if (car.squaredDistanceTo(e) > 40 * 40) continue;
             for (Hull h : of(car)) {

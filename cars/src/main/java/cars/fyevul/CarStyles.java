@@ -151,6 +151,12 @@ final class CarStyles {
             {x0, yb1, zb}, {x1, yb1, zb}, {x0, yt1, zb}, {x1, yt1, zb}});
     }
 
+    /** Нижний край боковины над колесом: полуэллипс (после растяжения кузова арка круглая). */
+    private static double arch(Style st, double zc, double ah, double z) {
+        double ry = st.radius + 0.1 / SY, d = Math.min(1, Math.abs(z - zc) / ah);
+        return Math.max(0.35, st.radius + ry * Math.sqrt(1 - d * d));
+    }
+
     private static double topAt(Style st, double z) {
         if (z >= 1.0) return st.hood + (st.nose - st.hood) * (z - 1.0) / (st.zf - 1.0);
         if (z >= st.cb) return st.hood;
@@ -172,7 +178,7 @@ final class CarStyles {
             m.box(-iw, ty - 0.01, zr + 0.1, iw, ty + 0.01, cb - 0.12, Mesh.DARK, 0x606060);      // пол кузова
         }
         // боковины: по участкам, над арками колёс ниже
-        double ah = st.radius * SY / SZ + 0.08;
+        double ah = (st.radius * SY + 0.1) / SZ;            // полуширина арки по z (до растяжения кузова)
         double[] marks = {zr, st.wr - ah, cb, st.wr + ah, cf, st.wf - ah, st.wf + ah, zf};
         java.util.TreeSet<Double> cuts = new java.util.TreeSet<>();
         for (double z : marks) if (z >= zr && z <= zf) cuts.add(z);
@@ -183,10 +189,22 @@ final class CarStyles {
                 double z0 = zs[i], z1 = zs[i + 1];
                 if (z1 - z0 < 0.01) continue;
                 double mid = (z0 + z1) / 2;
-                boolean arch = mid > st.wr - ah && mid < st.wr + ah || mid > st.wf - ah && mid < st.wf + ah;
-                double yb = arch ? ya : 0.35;
-                double t0 = Math.max(topAt(st, z0 + 1e-6), yb + 0.02), t1 = Math.max(topAt(st, z1 - 1e-6), yb + 0.02);
-                slab(m, P, paint, a, b, z0, z1, yb, t0, yb, t1);
+                double zc = Math.abs(mid - st.wf) < ah ? st.wf : Math.abs(mid - st.wr) < ah ? st.wr : Double.NaN;
+                if (Double.isNaN(zc)) {
+                    slab(m, P, paint, a, b, z0, z1, 0.35, Math.max(topAt(st, z0 + 1e-6), 0.37), 0.35, Math.max(topAt(st, z1 - 1e-6), 0.37));
+                    continue;
+                }
+                // круглая арка: нижний край боковины идёт по дуге вокруг колеса
+                int n = Math.max(1, (int) Math.ceil((z1 - z0) / 0.12));
+                for (int k = 0; k < n; k++) {
+                    double za = z0 + (z1 - z0) * k / n, zb = z0 + (z1 - z0) * (k + 1) / n;
+                    double ya0 = arch(st, zc, ah, za), ya1 = arch(st, zc, ah, zb);
+                    double t0 = Math.max(topAt(st, za + 1e-6), ya0 + 0.02), t1 = Math.max(topAt(st, zb - 1e-6), ya1 + 0.02);
+                    slab(m, P, paint, a, b, za, zb, ya0, t0, ya1, t1);
+                    m.hex(Mesh.PLASTIC, CarModels.BLACKISH, new double[][] {{s * hw, ya0, za}, {s * (hw + 0.03), ya0, za},
+                        {s * hw, ya0 + 0.05, za}, {s * (hw + 0.03), ya0 + 0.05, za},
+                        {s * hw, ya1, zb}, {s * (hw + 0.03), ya1, zb}, {s * hw, ya1 + 0.05, zb}, {s * (hw + 0.03), ya1 + 0.05, zb}});   // чёрная окантовка арки
+                }
             }
             double mid = (cf + cb) / 2;
             m.box(s * iw, 0.3, st.wr + ah, s * (hw + 0.03), 0.45, st.wf - ah, Mesh.PLASTIC, CarModels.BLACKISH);   // пороги

@@ -30,6 +30,7 @@ public final class CarsClient implements ClientModInitializer {
         for (Station.Kind kind : Station.Kind.values()) HandledScreens.register(Cars.MENUS.get(kind), StationScreen::new);
         EntityRendererRegistry.register(Cars.CAR_TYPE, CarRenderer::new);
         EntityRendererRegistry.register(Cars.TRUCK_TYPE, CarRenderer::new);
+        EntityRendererRegistry.register(Cars.TRAILER_TYPE, CarRenderer.Standalone::new);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             boolean driving = client.player != null && client.player.getVehicle() instanceof CarEntity;
             send(ENGINE, CarEntity.CMD_ENGINE, driving);
