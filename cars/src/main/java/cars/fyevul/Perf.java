@@ -80,7 +80,7 @@ final class Perf {
             targetSec = row[2];
             gears = (int) row[3];
             vmax = new double[gears + 1];
-            for (int g = 1; g <= gears; g++) vmax[g] = top * Math.pow((double) g / gears, 0.9);
+            for (int g = 1; g <= gears; g++) vmax[g] = top * 1.08 * Math.pow((double) g / gears, 0.9);   // запас: сопротивление не даёт дойти до предела передачи
             reverse = (model.truck() ? 15 : 25) / KMH;
             brake = model.truck() ? 0.014 : 0.02;       // 5,6 и 8 м/с²
             grip = model.truck() ? 0.009 : 0.016;       // поперечное ускорение в повороте
@@ -110,6 +110,7 @@ final class Perf {
                 autoShift(s, v);
                 if (s.shift > 0) s.shift--;
                 if (s.shift == 0) v += thrust(s.gear, v);
+                v = Math.min(v, top);
                 v -= rolling(v, true);
                 ticks++;
             }
