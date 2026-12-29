@@ -79,6 +79,7 @@ public final class CarsCheck implements ClientModInitializer {
                 if (ticks == t0 - 1) {
                     Gearbox.chosen = !id.equals("granta");   // у Granta покажем окно выбора
                     Gearbox.manual = id.equals("zubr53");
+                    client.execute(() -> { if (Gearbox.chosen) client.setScreen(null); });
                 }
                 if (ticks == t0) server.execute(() -> {
                     ServerPlayerEntity p = server.getPlayerManager().getPlayerList().get(0);
