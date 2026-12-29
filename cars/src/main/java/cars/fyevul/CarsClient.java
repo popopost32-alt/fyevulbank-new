@@ -72,15 +72,18 @@ public final class CarsClient implements ClientModInitializer {
             close();
         }
 
+        @Override public void renderBackground(DrawContext c, int mouseX, int mouseY, float delta) {
+            c.fill(0, 0, width, height, 0xa0000000);   // без размытия: иначе текст не читается
+        }
+
         @Override public void render(DrawContext c, int mouseX, int mouseY, float delta) {
-            renderBackground(c, mouseX, mouseY, delta);
+            super.render(c, mouseX, mouseY, delta);
             int cx = width / 2, cy = height / 2;
             c.drawCenteredTextWithShadow(textRenderer, Text.literal("Коробка передач"), cx, cy - 40, 0xffffff);
             c.drawCenteredTextWithShadow(textRenderer, Text.literal("Автомат — передачи переключаются сами."), cx, cy - 24, 0xc0c0c0);
             c.drawCenteredTextWithShadow(textRenderer, Text.literal("Механика — передачи переключаете вы клавишами "
                 + GEAR_UP.getBoundKeyLocalizedText().getString() + " и " + GEAR_DOWN.getBoundKeyLocalizedText().getString() + "."),
                 cx, cy - 12, 0xc0c0c0);
-            super.render(c, mouseX, mouseY, delta);
         }
 
         @Override public boolean shouldPause() { return false; }
