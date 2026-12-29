@@ -57,7 +57,6 @@ final class CarPhysics {
             double vm = d.vmax[b.gear];
             if (v > vm) v = Math.max(vm, v - Math.min(0.03, 0.01 + (v - vm) * 0.1));   // двигатель тормозит перегазовку
             else v += d.thrust(b.gear, Math.max(0, v)) * load;
-            v -= d.rolling(v, true) * (v > 0 ? 1 : 0);
         } else if (engine && throttle && b.shift == 0 && b.gear == -1) {
             double vr = d.reverse;
             double a = d.pull * 0.8 * Math.max(0, 1 - (-v) / vr);
