@@ -111,7 +111,6 @@ final class Perf {
                 if (s.shift > 0) s.shift--;
                 if (s.shift == 0) v += thrust(s.gear, v);
                 v = Math.min(v, top);
-                v -= rolling(v, true);
                 ticks++;
             }
             pull = saved;
