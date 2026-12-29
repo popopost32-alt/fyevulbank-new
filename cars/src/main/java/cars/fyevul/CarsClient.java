@@ -143,7 +143,7 @@ public final class CarsClient implements ClientModInitializer {
         int w = context.getScaledWindowWidth(), h = context.getScaledWindowHeight();
         boolean manual = Gearbox.manual;
         int height = manual ? 74 : 62;
-        int x = w - 198, y = h - height - 14;
+        int x = w - 198, y = h - height - 30;
         context.fill(x - 2, y - 2, x + 196, y + height, 0xff101014);
         context.fill(x, y, x + 194, y + height - 2, 0xc0202a36);
         context.fill(x, y, x + 194, y + 2, car.engineOn() ? 0xff3cc060 : 0xffffa23a);
