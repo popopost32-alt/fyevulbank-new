@@ -143,29 +143,31 @@ public final class CarsClient implements ClientModInitializer {
         int w = context.getScaledWindowWidth(), h = context.getScaledWindowHeight();
         boolean manual = Gearbox.manual;
         int height = manual ? 74 : 62;
-        int x = w - 152, y = h - height - 14;
-        context.fill(x - 2, y - 2, x + 150, y + height, 0xff101014);
-        context.fill(x, y, x + 148, y + height - 2, 0xc0202a36);
-        context.fill(x, y, x + 148, y + 2, car.engineOn() ? 0xff3cc060 : 0xffffa23a);
+        int x = w - 198, y = h - height - 14;
+        context.fill(x - 2, y - 2, x + 196, y + height, 0xff101014);
+        context.fill(x, y, x + 194, y + height - 2, 0xc0202a36);
+        context.fill(x, y, x + 194, y + 2, car.engineOn() ? 0xff3cc060 : 0xffffa23a);
         var text = client.textRenderer;
         int gear = car.st.box.gear;
         String gearText = gear == -1 ? "R" : gear == 0 ? "N" : (manual ? "" : "D") + gear;
         context.drawText(text, Text.literal(kmh + " км/ч"), x + 6, y + 6, 0xffffff, true);
-        context.drawText(text, Text.literal("§7Передача §f" + gearText + (manual ? " §7(мех.)" : " §7(авто)")), x + 62, y + 6, 0xffffff, false);
+        context.drawText(text, Text.literal("§7Передача §f" + gearText + (manual ? " §7мех." : " §7авто")), x + 84, y + 6, 0xffffff, false);
         double rpm = Math.min(1.0, car.st.box.rpm);
-        int bar = (int) Math.round(rpm * 136);
-        context.fill(x + 6, y + 17, x + 142, y + 21, 0xff0c1016);
+        int bar = (int) Math.round(rpm * 182);
+        context.fill(x + 6, y + 17, x + 188, y + 21, 0xff0c1016);
         context.fill(x + 6, y + 17, x + 6 + bar, y + 21, rpm > 0.93 ? 0xffe05030 : 0xff3cc060);
         context.drawText(text, Text.literal(car.engineOn() ? "§aДвигатель" : "§7Заглушен"), x + 6, y + 25, 0xffffff, false);
         String low = fuel < model.tank() / 8 ? "§c" : "§f";
         context.drawText(text, Text.literal(low + fuel + " / " + model.tank() + " л"), x + 6, y + 37, 0xffffff, false);
         String marks = (car.flag(CarEntity.HEAD) ? "§eФ " : "§8Ф ") + (car.flag(CarEntity.WIPERS) ? "§bД " : "§8Д ")
             + (car.flag(CarEntity.LEFT) ? "§6< " : "§8< ") + (car.flag(CarEntity.RIGHT) ? "§6>" : "§8>");
-        context.drawText(text, Text.literal(marks), x + 92, y + 37, 0xffffff, false);
+        context.drawText(text, Text.literal(marks), x + 130, y + 37, 0xffffff, false);
         context.drawText(text, Text.literal("§7R · H · V · , · . · K"), x + 6, y + 49, 0xffffff, false);
         if (manual) {
-            context.drawText(text, Text.literal("§7" + GEAR_UP.getBoundKeyLocalizedText().getString() + " §fПередача +1  §7"
-                + GEAR_DOWN.getBoundKeyLocalizedText().getString() + " §fПередача −1"), x + 6, y + 61, 0xffffff, false);
+            context.drawText(text, Text.literal("§7[" + GEAR_UP.getBoundKeyLocalizedText().getString() + "] §fПередача +1"),
+                x + 6, y + 61, 0xffffff, false);
+            context.drawText(text, Text.literal("§7[" + GEAR_DOWN.getBoundKeyLocalizedText().getString() + "] §fПередача −1"),
+                x + 100, y + 61, 0xffffff, false);
         }
         // сцепка: окошко сбоку, пока сцепить или отцепить можно
         String hint = null;
