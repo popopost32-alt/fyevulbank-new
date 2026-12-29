@@ -288,7 +288,10 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
             String error = switch (handler.message()) {
                 case PhoneMenu.NO_TARIFF -> "Нет тарифа";
                 case PhoneMenu.NO_NET -> "Нет сети";
-                case PhoneMenu.UNAVAILABLE -> "Недоступен";
+                case PhoneMenu.UNAVAILABLE -> "Номер не найден";
+                case PhoneMenu.OFFLINE -> "Вне сети";
+                case PhoneMenu.OFF -> "Телефон выключен";
+                case PhoneMenu.SELF -> "Это ваш номер";
                 case PhoneMenu.BUSY -> "Занято";
                 default -> "";
             };
@@ -369,17 +372,30 @@ final class PhoneScreen extends HandledScreen<PhoneMenu> {
         return ty + 10;
     }
 
+    private static final java.time.ZoneId MSK = java.time.ZoneId.of("Europe/Moscow"),
+        EASTERN = java.time.ZoneOffset.ofHours(2), KYIV = java.time.ZoneId.of("Europe/Kyiv"),
+        CENTRAL = java.time.ZoneId.of("Europe/Berlin");
+
+    /** Настоящее время в четырёх поясах; у Киева и Центральной Европы есть переход на летнее время. */
     private void clock(DrawContext c) {
-        if (client == null || client.world == null) return;
-        long time = client.world.getTimeOfDay();
-        long hours = (time / 1000 + 6) % 24, minutes = time % 1000 * 60 / 1000;
         center(c, "Часы", 31, WHITE);
-        c.getMatrices().push();
-        c.getMatrices().translate(64, 80, 0);
-        c.getMatrices().scale(3, 3, 1);
-        c.drawCenteredTextWithShadow(textRenderer, Text.literal(String.format("%02d:%02d", hours, minutes)), 0, 0, WHITE);
-        c.getMatrices().pop();
-        center(c, "День " + (time / 24000 + 1), 120, GREY);
+        java.time.Instant now = java.time.Instant.now();
+        String[] names = {"Москва (МСК)", "Восточная Европа", "Киев", "Центральная Европа"};
+        java.time.ZoneId[] zones = {MSK, EASTERN, KYIV, CENTRAL};
+        for (int i = 0; i < zones.length; i++) {
+            java.time.ZonedDateTime time = now.atZone(zones[i]);
+            int offset = time.getOffset().getTotalSeconds() / 3600;
+            int top = 42 + 36 * i;
+            line(c, names[i], 12, top, GREY);
+            String zone = "UTC+" + offset + (i >= 2 && offset > (i == 2 ? 2 : 1) ? " лето" : "");
+            line(c, zone, 118 - textRenderer.getWidth(zone), top, GREY);
+            c.getMatrices().push();
+            c.getMatrices().translate(64, top + 11, 0);
+            c.getMatrices().scale(2, 2, 1);
+            c.drawCenteredTextWithShadow(textRenderer, Text.literal(String.format("%02d:%02d:%02d",
+                time.getHour(), time.getMinute(), time.getSecond())), 0, 0, WHITE);
+            c.getMatrices().pop();
+        }
     }
 
     private void compass(DrawContext c) {

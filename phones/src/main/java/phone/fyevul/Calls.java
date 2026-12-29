@@ -43,6 +43,22 @@ final class Calls {
         @Override public Id<Line> getId() { return ID; }
     }
 
+    /** Состояние звонка для экрана-подсказки (HUD): работает без открытого телефона. */
+    record Status(int state, int peer) implements CustomPayload {
+        static final Id<Status> ID = new Id<>(Phones.id("status"));
+        static final PacketCodec<RegistryByteBuf, Status> CODEC =
+            PacketCodec.tuple(PacketCodecs.VAR_INT, Status::state, PacketCodecs.VAR_INT, Status::peer, Status::new);
+        @Override public Id<Status> getId() { return ID; }
+    }
+
+    /** Ответить (1) или положить трубку (2) без открытого телефона. */
+    record Action(int code) implements CustomPayload {
+        static final Id<Action> ID = new Id<>(Phones.id("action"));
+        static final PacketCodec<RegistryByteBuf, Action> CODEC =
+            PacketCodec.tuple(PacketCodecs.VAR_INT, Action::code, Action::new);
+        @Override public Id<Action> getId() { return ID; }
+    }
+
     static final class Call {
         final UUID from, to;
         final int fromNumber, toNumber;
@@ -63,8 +79,15 @@ final class Calls {
         PayloadTypeRegistry.playC2S().register(Voice.ID, Voice.CODEC);
         PayloadTypeRegistry.playS2C().register(Voice.ID, Voice.CODEC);
         PayloadTypeRegistry.playS2C().register(Line.ID, Line.CODEC);
+        PayloadTypeRegistry.playS2C().register(Status.ID, Status.CODEC);
+        PayloadTypeRegistry.playC2S().register(Action.ID, Action.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Voice.ID,
             (payload, context) -> relay(context.player(), payload));
+        ServerPlayNetworking.registerGlobalReceiver(Action.ID, (payload, context) -> {
+            ServerPlayerEntity player = context.player();
+            if (payload.code() == 1) accept(player);
+            else if (payload.code() == 2) end(player.server, player.getUuid(), "Звонок завершён.");
+        });
         ServerTickEvents.END_SERVER_TICK.register(Calls::tick);
         ServerPlayConnectionEvents.DISCONNECT.register(
             (handler, server) -> end(server, handler.player.getUuid(), "Собеседник вышел из игры."));
@@ -82,16 +105,25 @@ final class Calls {
         return call == null ? 0 : call.from.equals(player) ? call.toNumber : call.fromNumber;
     }
 
-    /** Телефон игрока с этим номером, с приложением «Звонок» и зарядом. */
-    private static ItemStack phoneWith(ServerPlayerEntity player, int number) {
+    /** Телефон игрока с этим номером и сим-картой (заряд не проверяется). */
+    private static ItemStack findPhone(ServerPlayerEntity player, int number) {
         for (int i = 0; i < player.getInventory().size(); i++) {
             ItemStack stack = player.getInventory().getStack(i);
             if (stack.getItem() instanceof PhoneItem && PhoneMenu.hasSim(stack)
-                && Account.data(stack).getInt(Account.NUMBER) == number
-                && PhoneData.installed(Account.data(stack).getInt(PhoneMenu.APPS_KEY), PhoneData.CALL_APP)
-                && PhoneItem.charge(stack) > 0) return stack;
+                && Account.data(stack).getInt(Account.NUMBER) == number) return stack;
         }
         return ItemStack.EMPTY;
+    }
+
+    /** Телефон с этим номером, который может принять звонок: звонок работает и без приложения. */
+    private static ItemStack phoneWith(ServerPlayerEntity player, int number) {
+        ItemStack stack = findPhone(player, number);
+        return !stack.isEmpty() && PhoneItem.charge(stack) > 0 ? stack : ItemStack.EMPTY;
+    }
+
+    private static void status(MinecraftServer server, UUID id) {
+        ServerPlayerEntity player = server.getPlayerManager().getPlayer(id);
+        if (player != null) ServerPlayNetworking.send(player, new Status(state(id), peer(id)));
     }
 
     private static boolean online(ServerPlayerEntity player) {
@@ -106,16 +138,24 @@ final class Calls {
         if (Account.minutesLeft(phone, server) == 0) return PhoneMenu.NO_TARIFF;
         if (!online(caller)) return PhoneMenu.NO_NET;
         int own = Account.data(phone).getInt(Account.NUMBER);
+        if (number == own) return PhoneMenu.SELF;
+        int reason = PhoneMenu.UNAVAILABLE; // такого номера нет ни у кого из игроков
         for (ServerPlayerEntity other : server.getPlayerManager().getPlayerList()) {
-            if (other == caller || phoneWith(other, number).isEmpty() || !online(other)) continue;
+            if (other == caller) continue;
+            ItemStack theirs = findPhone(other, number);
+            if (theirs.isEmpty()) continue;
+            if (PhoneItem.charge(theirs) == 0) { reason = PhoneMenu.OFF; continue; }
+            if (!online(other)) { reason = PhoneMenu.OFFLINE; continue; }
             if (CALLS.containsKey(other.getUuid())) return PhoneMenu.BUSY;
             Call call = new Call(caller.getUuid(), other.getUuid(), own, number);
             CALLS.put(caller.getUuid(), call);
             CALLS.put(other.getUuid(), call);
-            other.sendMessage(Text.literal("☎ Вам звонит " + own + ". Откройте телефон."), false);
+            other.sendMessage(Text.literal("☎ Вам звонит " + own + ". Нажмите Y — принять, N — сбросить."), false);
+            status(server, caller.getUuid());
+            status(server, other.getUuid());
             return 0;
         }
-        return PhoneMenu.UNAVAILABLE;
+        return reason;
     }
 
     static void accept(ServerPlayerEntity player) {
@@ -124,6 +164,8 @@ final class Calls {
         call.accepted = true;
         line(player.server, call.from, true);
         line(player.server, call.to, true);
+        status(player.server, call.from);
+        status(player.server, call.to);
     }
 
     static void end(MinecraftServer server, UUID who, String reason) {
@@ -134,6 +176,7 @@ final class Calls {
             line(server, id, false);
             ServerPlayerEntity player = server.getPlayerManager().getPlayer(id);
             if (player != null) player.sendMessage(Text.literal("☎ " + reason), true);
+            status(server, id);
         }
     }
 

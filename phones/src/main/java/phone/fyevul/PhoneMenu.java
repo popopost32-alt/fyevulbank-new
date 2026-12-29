@@ -21,7 +21,7 @@ public final class PhoneMenu extends ScreenHandler {
         BACK = 12, ERASE = 13, TARIFF = 60, CALL = 70, HANGUP = 71, ACCEPT = 72, DIGIT = 20, INSTALL = 30, UNINSTALL = 40, OPEN_APP = 50;
     static final int EMPTY = 0, INSERTED = 1, NO_CARD = 2; // состояние сим-карты
     static final int WRONG_PIN = 1, MISMATCH = 2, SAVED = 3, NO_SPACE = 4, NO_MONEY = 5, BOUGHT = 6,
-        NO_TARIFF = 7, NO_NET = 8, UNAVAILABLE = 9, BUSY = 10; // сообщения
+        NO_TARIFF = 7, NO_NET = 8, UNAVAILABLE = 9, BUSY = 10, OFFLINE = 11, OFF = 12, SELF = 13; // сообщения
     static final int PIN_LENGTH = 4;
     private static final String SIM_KEY = "fyevul_sim";
     static final String APPS_KEY = "fyevul_apps";
@@ -113,8 +113,9 @@ public final class PhoneMenu extends ScreenHandler {
         peerHigh.set(number / 1000);
         peerLow.set(number % 1000);
         int current = screen.get();
-        if (appeared && current != LOCK && current != NO_SIM && current != PIN_NEW && current != PIN_REPEAT
-            && PhoneData.installed(apps.get(), PhoneData.CALL_APP)) show(APP + PhoneData.CALL_APP);
+        if (appeared && current != LOCK && current != NO_SIM && current != PIN_NEW && current != PIN_REPEAT) {
+            show(APP + PhoneData.CALL_APP);
+        }
     }
 
     private void call(PlayerEntity player, int button) {

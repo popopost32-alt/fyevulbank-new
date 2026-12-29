@@ -4,7 +4,11 @@ import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.SourceDataLine;
 import javax.sound.sampled.TargetDataLine;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.minecraft.client.option.KeyBinding;
+import org.lwjgl.glfw.GLFW;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
@@ -19,14 +23,51 @@ final class VoiceClient {
     static volatile boolean noMicrophone;
     private static volatile Thread capture;
     private static SourceDataLine speaker;
+    private static volatile int callState, callPeer; // из пакета Status
+    private static KeyBinding answerKey, hangupKey;
 
     static void register() {
         ClientPlayNetworking.registerGlobalReceiver(Calls.Line.ID,
             (payload, context) -> set(context.client(), payload.open()));
         ClientPlayNetworking.registerGlobalReceiver(Calls.Voice.ID,
             (payload, context) -> play(payload.audio()));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> set(client, false));
+        ClientPlayNetworking.registerGlobalReceiver(Calls.Status.ID, (payload, context) -> {
+            callState = payload.state();
+            callPeer = payload.peer();
+        });
+        answerKey = KeyBindingHelper.registerKeyBinding(
+            new KeyBinding("key.fyevulphone.answer", GLFW.GLFW_KEY_Y, "key.categories.fyevulphone"));
+        hangupKey = KeyBindingHelper.registerKeyBinding(
+            new KeyBinding("key.fyevulphone.hangup", GLFW.GLFW_KEY_N, "key.categories.fyevulphone"));
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (answerKey.wasPressed()) {
+                if (callState == Calls.INCOMING && ClientPlayNetworking.canSend(Calls.Action.ID)) {
+                    ClientPlayNetworking.send(new Calls.Action(1));
+                }
+            }
+            while (hangupKey.wasPressed()) {
+                if (callState != Calls.NONE && ClientPlayNetworking.canSend(Calls.Action.ID)) {
+                    ClientPlayNetworking.send(new Calls.Action(2));
+                }
+            }
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            callState = Calls.NONE;
+            set(client, false);
+        });
         HudRenderCallback.EVENT.register((context, counter) -> {
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (callState == Calls.INCOMING) {
+                context.fill(4, 16, 190, 44, 0xc0101722);
+                context.drawTextWithShadow(mc.textRenderer, Text.literal("☎ Вам звонит " + callPeer), 8, 20, 0xffffff80);
+                context.drawTextWithShadow(mc.textRenderer, Text.literal("[Y] принять   [N] отклонить"), 8, 31, 0xffffffff);
+            } else if (callState == Calls.OUTGOING) {
+                context.fill(4, 16, 190, 44, 0xc0101722);
+                context.drawTextWithShadow(mc.textRenderer, Text.literal("☎ Звоним " + callPeer + "..."), 8, 20, 0xffffff80);
+                context.drawTextWithShadow(mc.textRenderer, Text.literal("[N] сбросить"), 8, 31, 0xffffffff);
+            } else if (callState == Calls.ACTIVE) {
+                context.drawTextWithShadow(mc.textRenderer, Text.literal("[N] завершить звонок"), 4, 16, 0xffffffff);
+            }
             if (capture == null) return;
             String mic = noMicrophone ? "микрофон не найден" : muted ? "микрофон выключен" : "микрофон включён";
             context.drawTextWithShadow(MinecraftClient.getInstance().textRenderer,
