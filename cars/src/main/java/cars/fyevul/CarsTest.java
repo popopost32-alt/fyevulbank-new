@@ -692,4 +692,49 @@ public final class CarsTest implements FabricGameTest {
             ctx.complete();
         });
     }
+
+    private static TrailerEntity tankTrailer(ServerWorld w, double x, double y, double z) {
+        TrailerEntity t = Cars.TRAILER_TYPE.create(w);
+        t.refreshPositionAndAngles(x, y, z, 0, 0);
+        t.setup("tank", "steel", 0);
+        w.spawnEntity(t);
+        return t;
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, batchId = "cars", tickLimit = 300)
+    public void tankHose(TestContext ctx) {
+        ServerWorld w = ctx.getWorld();
+        var hose = net.minecraft.registry.Registries.ITEM.get(net.minecraft.util.Identifier.of("fyevuloil", "hose"));
+        if (hose == Items.AIR) { ctx.complete(); return; } // без ФьевулНефти проверять нечего
+        BlockPos at = ctx.getAbsolutePos(new BlockPos(3, 2, 3));
+        TrailerEntity a = tankTrailer(w, at.getX() + 0.5, at.getY(), at.getZ() + 8.5);
+        TrailerEntity b = tankTrailer(w, at.getX() + 5.5, at.getY(), at.getZ() + 8.5);
+        TrailerEntity plain = Cars.TRAILER_TYPE.create(w);
+        plain.refreshPositionAndAngles(at.getX() + 10.5, at.getY(), at.getZ() + 8.5, 0, 0);
+        plain.setup("tent", "steel", 0);
+        w.spawnEntity(plain);
+        ctx.assertTrue(plain.fuelCapacity() == 0, "tent trailer is not a tank");
+        ctx.assertTrue(a.fuelAdd("DIESEL", 800) == 800 && a.fuelAmount() == 800, "fill source");
+        ctx.assertTrue(a.fuelAdd("FUEL", 10) == 0, "no mixing");
+        ctx.assertTrue(a.fuelAdd("OIL", 10) == 0, "only fuel and diesel");
+        var p = ctx.createMockCreativeServerPlayerInWorld();
+        p.setNoGravity(true);
+        p.refreshPositionAndAngles(at.getX() + 3, at.getY(), at.getZ() + 8.5, 0, 0);
+        p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, new ItemStack(hose));
+        ctx.assertTrue(Fuels.hose(p, net.minecraft.util.Hand.MAIN_HAND, a), "hose on source");
+        ctx.assertTrue(Fuels.hose(p, net.minecraft.util.Hand.MAIN_HAND, b), "hose on target");
+        ctx.assertFalse(Fuels.hose(p, net.minecraft.util.Hand.MAIN_HAND, plain), "hose ignores non-tank");
+        ctx.runAtTick(30, () -> ctx.assertTrue(b.fuelAmount() > 0 && b.fuelAmount() < 800, "pours slowly: " + b.fuelAmount()));
+        ctx.runAtTick(160, () -> {
+            ctx.assertTrue(b.fuelAmount() == 800 && a.fuelAmount() == 0, "all moved: " + a.fuelAmount() + "/" + b.fuelAmount());
+            ctx.assertTrue(b.fuelFluid().equals("DIESEL"), "fluid moved");
+            // и обратно
+            ctx.assertTrue(Fuels.hose(p, net.minecraft.util.Hand.MAIN_HAND, b), "hose on b");
+            ctx.assertTrue(Fuels.hose(p, net.minecraft.util.Hand.MAIN_HAND, a), "hose on a");
+        });
+        ctx.runAtTick(290, () -> {
+            ctx.assertTrue(a.fuelAmount() == 800 && b.fuelAmount() == 0, "back: " + a.fuelAmount() + "/" + b.fuelAmount());
+            ctx.complete();
+        });
+    }
 }
