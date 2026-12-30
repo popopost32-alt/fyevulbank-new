@@ -29,4 +29,30 @@ final class Fuels {
             return 0;
         }
     }
+
+    private static Method hose;
+    private static boolean triedHose;
+
+    /** Шланг из ФьевулНефти в руке игрока нажали по цистерне: true, если шланг это обработал. */
+    static boolean hose(net.minecraft.entity.player.PlayerEntity player, net.minecraft.util.Hand hand,
+            net.minecraft.entity.Entity entity) {
+        ItemStack stack = player.getStackInHand(hand);
+        if (stack.isEmpty() || !net.minecraft.registry.Registries.ITEM.getId(stack.getItem()).toString()
+            .equals("fyevuloil:hose")) return false;
+        if (!triedHose) {
+            triedHose = true;
+            try {
+                hose = Class.forName("oil.fyevul.FuelApi").getMethod("hose",
+                    net.minecraft.entity.player.PlayerEntity.class, ItemStack.class, net.minecraft.entity.Entity.class);
+            } catch (ReflectiveOperationException e) {
+                hose = null;
+            }
+        }
+        if (hose == null) return false;
+        try {
+            return (Boolean) hose.invoke(null, player, stack, entity);
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
+    }
 }

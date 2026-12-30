@@ -70,11 +70,51 @@ final class CarEntity extends Entity {
         builder.add(TRAILER_MAT, "steel");
         builder.add(FUEL, 0f);
         builder.add(TRAILER_YAW, 0f);
+        builder.add(TFLUID, "");
+        builder.add(TLITERS, 0);
         builder.add(SPEED, 0f);
         builder.add(FLAGS, (byte) 0);
     }
 
     Models.Model model() { return Models.model(dataTracker.get(MODEL)); }
+
+    static final TrackedData<String> TFLUID = DataTracker.registerData(CarEntity.class, TrackedDataHandlerRegistry.STRING);
+    static final TrackedData<Integer> TLITERS = DataTracker.registerData(CarEntity.class, TrackedDataHandlerRegistry.INTEGER);
+
+    // ---- цистерна-прицеп на седле: методы для шланга из ФьевулНефти (ищутся по имени) ----
+
+    String fuelFluid() { return dataTracker.get(TLITERS) > 0 ? dataTracker.get(TFLUID) : ""; }
+
+    int fuelAmount() { return dataTracker.get(TLITERS); }
+
+    int fuelCapacity() { return Tanks.capacity(trailerId()); }
+
+    int fuelAdd(String fluid, int liters) {
+        int taken = Tanks.add(fuelCapacity(), fuelFluid(), fuelAmount(), fluid, liters);
+        if (taken > 0) {
+            dataTracker.set(TFLUID, fluid);
+            dataTracker.set(TLITERS, fuelAmount() + taken);
+        }
+        return taken;
+    }
+
+    void setTank(String fluid, int liters) {
+        dataTracker.set(TFLUID, fluid);
+        dataTracker.set(TLITERS, Math.max(0, liters));
+    }
+
+    int fuelRemove(int liters) {
+        int taken = Math.min(liters, fuelAmount());
+        dataTracker.set(TLITERS, fuelAmount() - taken);
+        return taken;
+    }
+
+    Vec3d fuelPoint() {
+        Vec3d saddle = saddle();
+        double ty = Math.toRadians(st.trailerYaw);
+        return new Vec3d(saddle.x + Math.sin(ty) * Tanks.VALVE_BACK, getY() + Tanks.VALVE_HEIGHT,
+            saddle.z - Math.cos(ty) * Tanks.VALVE_BACK);
+    }
 
     String trailerId() { return dataTracker.get(TRAILER); }
 
@@ -119,8 +159,10 @@ final class CarEntity extends Entity {
 
     ItemStack asItem() {
         Models.Model model = model();
-        return Parts.car(model, trailerId().isEmpty() ? null : Models.trailer(trailerId()), material(), carId,
+        ItemStack stack = Parts.car(model, trailerId().isEmpty() ? null : Models.trailer(trailerId()), material(), carId,
             Math.round(fuel()));
+        Parts.putFluid(stack, fuelFluid(), fuelAmount());
+        return stack;
     }
 
     boolean hasKey(PlayerEntity player) {
@@ -158,6 +200,7 @@ final class CarEntity extends Entity {
 
     @Override public ActionResult interact(PlayerEntity player, Hand hand) {
         ItemStack held = player.getStackInHand(hand);
+        if (!trailerId().isEmpty() && Fuels.hose(player, hand, this)) return ActionResult.SUCCESS;
         if (player.isSneaking()) {
             if (!getWorld().isClient) {
                 if (hasPassengers()) say(player, "§eВ машине кто-то сидит");
@@ -237,6 +280,8 @@ final class CarEntity extends Entity {
         }
         dataTracker.set(TRAILER, trailer.kind());
         dataTracker.set(TRAILER_MAT, trailer.material());
+        dataTracker.set(TFLUID, trailer.fuelFluid());
+        dataTracker.set(TLITERS, trailer.fuelAmount());
         setTrailerYaw(trailer.getYaw());
         trailer.discard();
         playSound(SoundEvents.BLOCK_ANVIL_PLACE, 0.6f, 0.7f);
@@ -255,8 +300,10 @@ final class CarEntity extends Entity {
         double cx = saddle.x + Math.sin(ty) * TrailerEntity.OFFSET, cz = saddle.z - Math.cos(ty) * TrailerEntity.OFFSET;
         trailer.refreshPositionAndAngles(cx, getY(), cz, st.trailerYaw, 0);
         trailer.setup(trailerId(), trailerMaterial(), st.trailerYaw);
+        trailer.setFluid(fuelFluid(), fuelAmount());
         getWorld().spawnEntity(trailer);
         dataTracker.set(TRAILER, "");
+        dataTracker.set(TLITERS, 0);
         playSound(SoundEvents.BLOCK_ANVIL_PLACE, 0.6f, 0.5f);
         say(player, "Прицеп отцеплен");
     }
@@ -537,6 +584,8 @@ final class CarEntity extends Entity {
         dataTracker.set(MAT, nbt.contains("mat") ? nbt.getString("mat") : "steel");
         dataTracker.set(TRAILER_MAT, nbt.contains("tmat") ? nbt.getString("tmat") : material());
         dataTracker.set(FUEL, nbt.getFloat("fuel"));
+        dataTracker.set(TFLUID, nbt.getString("tfluid"));
+        dataTracker.set(TLITERS, nbt.getInt("tliters"));
         if (nbt.containsUuid("car")) carId = nbt.getUuid("car");
         float ty = nbt.contains("ty") ? nbt.getFloat("ty") : getYaw();
         st.trailerYaw = ty;
@@ -549,6 +598,8 @@ final class CarEntity extends Entity {
         nbt.putString("mat", material());
         nbt.putString("tmat", trailerMaterial());
         nbt.putFloat("fuel", fuel());
+        nbt.putString("tfluid", dataTracker.get(TFLUID));
+        nbt.putInt("tliters", dataTracker.get(TLITERS));
         nbt.putUuid("car", carId);
         nbt.putFloat("ty", st.trailerYaw);
     }

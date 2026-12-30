@@ -129,6 +129,7 @@ public final class Oil implements ModInitializer {
                 entries.add(OIL_SAND);
             })
             .build());
+        Hoses.register();
         ServerTickEvents.END_WORLD_TICK.register(Refinery::tick);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> Refinery.clear());
     }

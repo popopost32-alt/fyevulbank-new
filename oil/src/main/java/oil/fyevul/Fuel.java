@@ -210,6 +210,10 @@ final class Fuel {
         /** Кран: наливает канистру из руки. */
         void tap(PlayerEntity player) {
             ItemStack stack = player.getMainHandStack();
+            if (stack.getItem() instanceof Hose) {
+                Hoses.click(player, stack, new Hoses.BarrelEnd(this));
+                return;
+            }
             if (!(stack.getItem() instanceof Canister)) {
                 say(player, "Бочка, " + fluid().title.toLowerCase() + ": " + amount + " / " + CAPACITY
                     + " л §7(нажми канистрой по крану)");
@@ -386,7 +390,7 @@ final class Fuel {
         void use(PlayerEntity player) {
             ItemStack hand = player.getMainHandStack();
             if (hand.getItem() instanceof Hose) {
-                pour(player);
+                Hoses.click(player, hand, new Hoses.ColumnEnd(this));
             } else if (hand.getItem() instanceof Nozzle) {
                 hand.setCount(0);
                 if (player.getUuid().equals(holder)) release();
@@ -407,7 +411,7 @@ final class Fuel {
         }
 
         /** Из канистры в колонку по шлангу. */
-        private void pour(PlayerEntity player) {
+        void pour(PlayerEntity player) {
             ItemStack can = Canister.find(player,
                 c -> Canister.liters(c) > 0 && (amount == 0 || Canister.fluid(c) == fluid));
             int moved = can.isEmpty() ? 0 : Math.min(Canister.liters(can), CAPACITY - amount);
@@ -493,13 +497,42 @@ final class Fuel {
         }
     }
 
-    /** Шланг: держи в руке и нажми по колонке, чтобы перелить из канистры. */
+    /**
+     * Шланг: нажми по первой ёмкости (бочка, колонка, цистерна-прицеп), потом по второй — топливо
+     * перельётся само. Shift + ПКМ по колонке — залить в неё из канистры.
+     */
     static final class Hose extends Item {
         Hose(Settings settings) { super(settings); }
 
         @Override public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip,
                 TooltipType type) {
-            tooltip.add(Text.literal("§7Нажми по колонке: топливо из канистры перельётся в неё"));
+            tooltip.add(Text.literal("§7ПКМ по ёмкости (бочка, колонка, цистерна) — откуда качать,"));
+            tooltip.add(Text.literal("§7потом ПКМ по второй — куда. Shift + ПКМ по воздуху — отмена"));
+            tooltip.add(Text.literal("§8Shift + ПКМ по колонке — залить из канистры"));
+        }
+
+        @Override public ActionResult useOnBlock(net.minecraft.item.ItemUsageContext context) {
+            World world = context.getWorld();
+            BlockPos pos = context.getBlockPos();
+            if (world.getBlockState(pos).getBlock() instanceof Column
+                    && world.getBlockState(pos).get(HALF) == DoubleBlockHalf.UPPER) pos = pos.down();
+            if (!world.isClient && context.getPlayer() != null
+                    && world.getBlockEntity(pos) instanceof ColumnEntity column) {
+                column.pour(context.getPlayer());
+            }
+            return world.getBlockEntity(pos) instanceof ColumnEntity ? ActionResult.success(world.isClient) : ActionResult.PASS;
+        }
+
+        @Override public TypedActionResult<ItemStack> use(World world, PlayerEntity player, Hand hand) {
+            ItemStack stack = player.getStackInHand(hand);
+            if (player.isSneaking()) {
+                if (!world.isClient) {
+                    Hoses.clear(stack);
+                    say(player, "Шланг отключён");
+                }
+                return TypedActionResult.success(stack, world.isClient);
+            }
+            return TypedActionResult.pass(stack);
         }
     }
 

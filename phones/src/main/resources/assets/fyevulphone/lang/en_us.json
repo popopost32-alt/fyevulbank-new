@@ -15,5 +15,8 @@
  "block.fyevulphone.post_red": "Опора вышки",
  "block.fyevulphone.post_white": "Опора вышки",
  "block.fyevulphone.beam": "Балка вышки",
- "block.fyevulphone.panel": "Панель вышки"
+ "block.fyevulphone.panel": "Панель вышки",
+ "key.fyevulphone.answer": "Answer call",
+ "key.fyevulphone.hangup": "Hang up",
+ "key.categories.fyevulphone": "Phones"
 }

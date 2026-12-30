@@ -18,6 +18,8 @@ final class TrailerItem extends Parts.Part {
     @Override public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         super.appendTooltip(stack, context, tooltip, type);
         tooltip.add(Text.literal("§8ПКМ по земле — поставить отдельно"));
+        NbtCompound data = Parts.data(stack);
+        if (data.getInt("liters") > 0) tooltip.add(Text.literal("§7В цистерне: " + data.getInt("liters") + " л"));
     }
 
     @Override public ActionResult useOnBlock(ItemUsageContext context) {
@@ -41,6 +43,7 @@ final class TrailerItem extends Parts.Part {
             trailer.discard();
             return ActionResult.FAIL;
         }
+        trailer.setFluid(data.getString("fluid"), data.getInt("liters"));
         world.spawnEntity(trailer);
         stack.decrementUnlessCreative(1, player);
         return ActionResult.SUCCESS;

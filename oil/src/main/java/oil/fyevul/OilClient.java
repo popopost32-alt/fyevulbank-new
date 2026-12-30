@@ -2,7 +2,11 @@ package oil.fyevul;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.client.MinecraftClient;
+import java.util.HashMap;
+import java.util.Map;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 import net.minecraft.client.gui.screen.ingame.HandledScreens;
 import net.minecraft.client.render.RenderLayer;
@@ -24,7 +28,40 @@ public final class OilClient implements ClientModInitializer {
         MACHINES[5] = Shapes.machine(5, 0x3f8a66);
     }
 
+    /** Шланги перекачки: номер → линия и время последнего обновления. */
+    private record Seen(Hoses.Line line, long time) {}
+    private static final Map<Integer, Seen> HOSES = new HashMap<>();
+
+    private static void drawHoses(net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext context) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.world == null || HOSES.isEmpty() || context.consumers() == null) return;
+        long now = mc.world.getTime();
+        HOSES.values().removeIf(seen -> now - seen.time > 12);
+        var cam = context.camera().getPos();
+        for (Seen seen : HOSES.values()) {
+            Hoses.Line l = seen.line;
+            double mx = (l.x1() + l.x2()) / 2, mz = (l.z1() + l.z2()) / 2;
+            double low = Math.min(l.y1(), l.y2()) - 0.7;
+            double[] points = new double[13 * 3];
+            for (int i = 0; i <= 12; i++) { // провисающая кривая
+                double t = i / 12.0, a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t;
+                points[i * 3] = a * l.x1() + b * mx + c * l.x2() - cam.x;
+                points[i * 3 + 1] = Math.max(Math.floor(Math.min(l.y1(), l.y2())) + 0.06,
+                    a * l.y1() + b * low + c * l.y2()) - cam.y;
+                points[i * 3 + 2] = a * l.z1() + b * mz + c * l.z2() - cam.z;
+            }
+            draw(Shapes.hose(points), new MatrixStack(), context.consumers(), 15728880,
+                net.minecraft.client.render.OverlayTexture.DEFAULT_UV);
+        }
+    }
+
     @Override public void onInitializeClient() {
+        ClientPlayNetworking.registerGlobalReceiver(Hoses.Line.ID, (payload, context) -> {
+            if (context.client().world != null) {
+                HOSES.put(payload.id(), new Seen(payload, context.client().world.getTime()));
+            }
+        });
+        WorldRenderEvents.AFTER_ENTITIES.register(OilClient::drawHoses);
         HandledScreens.register(Oil.MENU, MachineScreen::new);
         BlockEntityRendererFactories.register(Oil.WELL_ENTITY, context -> new WellRenderer());
         BlockEntityRendererFactories.register(Oil.TANK_ENTITY, context -> new TankRenderer());
