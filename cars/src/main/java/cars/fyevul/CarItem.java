@@ -42,6 +42,7 @@ final class CarItem extends Parts.Part {
         UUID id = data.containsUuid("car") ? data.getUuid("car") : UUID.randomUUID();
         car.setup(model, data.getString("trailer"), data.contains("mat") ? data.getString("mat") : "steel", id,
             data.getInt("fuel"), yaw);
+        car.setTank(data.getString("fluid"), data.getInt("liters"));
         if (!world.isSpaceEmpty(car) || !Hulls.fits(car)) {
             if (player != null) player.sendMessage(Text.literal("§eЗдесь мало места для машины"), true);
             car.discard();

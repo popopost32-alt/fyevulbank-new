@@ -79,6 +79,15 @@ final class Parts {
             "Материал: " + materialName(material) + "|" + model.year() + " год");
     }
 
+    /** Запоминает содержимое цистерны в предмете. */
+    static void putFluid(ItemStack stack, String fluid, int liters) {
+        if (liters <= 0) return;
+        NbtCompound data = data(stack);
+        data.putString("fluid", fluid);
+        data.putInt("liters", liters);
+        stack.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(data));
+    }
+
     static ItemStack trailer(Models.Trailer trailer, String material) {
         NbtCompound data = new NbtCompound();
         data.putString("type", trailer.id());

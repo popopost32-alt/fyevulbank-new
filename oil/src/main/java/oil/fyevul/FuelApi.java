@@ -35,4 +35,17 @@ public final class FuelApi {
         }
         return "";
     }
+
+    /**
+     * Нажатие шлангом по сущности-цистерне (ФьевулАвто). Возвращает true, если шланг обработал нажатие.
+     * Сущность должна иметь методы fuelFluid, fuelAmount, fuelCapacity, fuelAdd, fuelRemove, fuelPoint.
+     */
+    public static boolean hose(net.minecraft.entity.player.PlayerEntity player, ItemStack stack,
+            net.minecraft.entity.Entity entity) {
+        if (!(stack.getItem() instanceof Fuel.Hose)) return false;
+        Hoses.EntityEnd end = Hoses.EntityEnd.of(entity);
+        if (end == null) return false;
+        if (!player.getWorld().isClient) Hoses.click(player, stack, end);
+        return true;
+    }
 }
