@@ -537,7 +537,7 @@ public final class CarsTest implements FabricGameTest {
         truck.command(p, CarEntity.CMD_COUPLE);
         ctx.assertTrue(truck.trailerId().isEmpty(), "uncoupled");
         TrailerEntity back = null;
-        for (net.minecraft.entity.Entity e : Hulls.ALL) if (e instanceof TrailerEntity t && Hulls.live(t) && t != trailer) back = t;
+        for (net.minecraft.entity.Entity e : Hulls.ALL) if (e instanceof TrailerEntity t && Hulls.live(t) && t != trailer && t.material().equals("alu")) back = t;
         ctx.assertTrue(back != null && back.kind().equals("tent") && back.material().equals("alu"), "trailer is standing again");
         ctx.assertTrue(Math.hypot(back.kingpin().x - truck.getX(), back.kingpin().z - truck.getZ()) < 1.2, "in the same place");
         // тягач не въезжает в основной корпус прицепа, но может заехать носом под него
@@ -734,6 +734,9 @@ public final class CarsTest implements FabricGameTest {
         });
         ctx.runAtTick(290, () -> {
             ctx.assertTrue(a.fuelAmount() == 800 && b.fuelAmount() == 0, "back: " + a.fuelAmount() + "/" + b.fuelAmount());
+            a.discard();
+            b.discard();
+            plain.discard();
             ctx.complete();
         });
     }

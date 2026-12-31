@@ -13,7 +13,7 @@ jobs:
       - name: deps from main
         run: |
           git fetch origin main
-          git checkout origin/main -- mine oil
+          git checkout origin/main -- mine
           bash ./gradlew -p mine build --no-daemon
           bash ./gradlew -p oil build --no-daemon
       - run: bash ./gradlew -p cars runGametest -PwithMods --no-daemon
