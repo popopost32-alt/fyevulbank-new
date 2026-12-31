@@ -136,29 +136,19 @@ public final class CarsCheck implements ClientModInitializer {
                 look(server, 94, 6, 12, 94, 0, 6);
             });
             if (ticks == tail + 40) shot(client, "asphalt_slab.png");
-            String[] kinds = {"timber", "tent", "bulk", "tank"};
             if (ticks == tail + 45) server.execute(() -> {
                 var p = server.getPlayerManager().getPlayerList().get(0);
-                for (int i = 0; i < kinds.length; i++) {
-                    TrailerEntity tr = Cars.TRAILER_TYPE.create(p.getServerWorld());
-                    tr.refreshPositionAndAngles(base.getX() + 60, base.getY() + 1, base.getZ() + 6.5 + 20 * i, 0, 0);
-                    tr.setup(kinds[i], "steel", 0);
-                    p.getServerWorld().spawnEntity(tr);
-                    if (i == 3) tr.fuelAdd("DIESEL", 5000);
-                }
+                TrailerEntity tr = Cars.TRAILER_TYPE.create(p.getServerWorld());
+                tr.refreshPositionAndAngles(base.getX() + 60, base.getY() + 1, base.getZ() + 6.5, 0, 0);
+                tr.setup("tent", "steel", 0);
+                System.out.println("SMOKE trailer fits=" + Hulls.fits(tr) + " hulls=" + Hulls.of(tr));
+                p.getServerWorld().spawnEntity(tr);
+                look(server, 52, 4, 14, 60, 1.8, 6.5);
             });
-            for (int i = 0; i < kinds.length; i++) {
-                final int n = i;
-                int t = tail + 60 + i * 80;
-                double zc = 6.5 + 20 * i;
-                if (ticks == t) server.execute(() -> look(server, 46, 3.5, zc, 60, 2.2, zc));
-                if (ticks == t + 12) shot(client, "tr_" + kinds[n] + "_side.png");
-                if (ticks == t + 14) server.execute(() -> look(server, 68, 3.5, zc - 17, 60, 2.2, zc - 5));
-                if (ticks == t + 26) shot(client, "tr_" + kinds[n] + "_rear.png");
-                if (ticks == t + 28) server.execute(() -> look(server, 52, 1.3, zc - 8.5, 60, 0.7, zc - 3.4));
-                if (ticks == t + 40) shot(client, "tr_" + kinds[n] + "_wheels.png");
-            }
-            if (ticks == tail + 60 + kinds.length * 80 + 20) {
+            if (ticks == tail + 90) shot(client, "trailer_alone.png");
+            if (ticks == tail + 92) server.execute(() -> look(server, 68, 3, -2, 60, 1.8, 6.5));
+            if (ticks == tail + 125) shot(client, "trailer_alone2.png");
+            if (ticks == tail + 130) {
                 System.out.println("SMOKE check done");
                 client.scheduleStop();
             }
