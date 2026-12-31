@@ -90,9 +90,7 @@ final class Hoses {
     private static int nextId;
 
     static void register() {
-        PayloadTypeRegistry.playS2C().register(Line.ID, Line.CODEC);
-        ServerTickEvents.END_SERVER_TICK.register(Hoses::tick);
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> JOBS.clear());
+
     }
 
     private static void say(PlayerEntity player, String text) { player.sendMessage(Text.literal(text), true); }
