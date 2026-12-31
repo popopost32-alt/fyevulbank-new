@@ -237,7 +237,7 @@ public final class OilTest implements FabricGameTest {
         player.getInventory().clear();
         player.getInventory().setStack(5, can);
         player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, new net.minecraft.item.ItemStack(Oil.HOSE));
-        column.pour(player);
+        column.use(player);
         ctx.assertTrue(column.amount == 100 && column.fluid == Fluid.DIESEL && Fuel.Canister.liters(can) == 0, "pour");
         player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, net.minecraft.item.ItemStack.EMPTY);
         column.use(player);
